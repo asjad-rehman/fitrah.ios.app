@@ -1,0 +1,5 @@
+# Product brief
+Fitrah: Your journey into Islam, one step at a time. Audience: people exploring Islam, new Muslims and returning learners. Core outcome: a beginner can learn foundations and confidently rehearse basic prayer without being overwhelmed.
+P0: guest onboarding; personalized journey; reusable micro-lessons with explanations, quizzes, feedback, progress and review; directly accessible wudu/prayer guides; first Ramadan pathway; mobile-friendly public demo. P1: account sync, Qaf-grounded assistant, learning milestones and audio with verified licensing. No paywall for core lessons, piety ranking, punitive streaks or compulsory declaration of religion.
+Design: warm ivory, deep forest green, muted gold, generous space, subtle motion, accessible contrast and keyboard navigation, RTL Arabic support. Navigation: Journey, Practice, Ask, Profile. Provide reduced-motion support and clear loading, empty and error states.
+Success: guest can finish a lesson, resume progress, open prayer guide without prerequisites, and learn Ramadan basics. Demonstrate real functionality, not mock screens.
