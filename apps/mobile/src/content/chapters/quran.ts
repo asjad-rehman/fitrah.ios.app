@@ -25,7 +25,7 @@ export const quranSources: SourceRecord[] = [
     type: 'scholarly',
     work: "Al-Jami' li-Ahkam al-Quran, by al-Qurtubi (d. 671 AH)",
     locator:
-      'Introduction on Arabic Wikisource; commentary on each verse on Quran.com. Opened 11 December 2026. Not yet compared with a printed edition.',
+      'Introduction on Arabic Wikisource; commentary on each verse on Quran.com. Opened 11 December 2026. The quoted words were found in a printed edition through Qaf the same day.',
     translationAttribution: 'Sabilo draft English. Not reviewed.',
     license: 'Classical text, public domain',
     url: 'https://ar.wikisource.org/wiki/الجامع_لأحكام_القرآن',
@@ -36,7 +36,7 @@ export const quranSources: SourceRecord[] = [
     type: 'scholarly',
     work: "Ihya' 'Ulum al-Din, the book on reciting the Quran, by al-Ghazali (d. 505 AH)",
     locator:
-      'Chapters two and three, Arabic Wikisource, opened 11 December 2026. Not yet compared with a printed edition.',
+      'Chapters two and three, Arabic Wikisource, opened 11 December 2026. The quoted words were found in a printed edition through Qaf the same day.',
     translationAttribution: 'Sabilo draft English. Not reviewed.',
     license: 'Classical text, public domain',
     url: 'https://ar.wikisource.org/wiki/إحياء_علوم_الدين/كتاب_آداب_تلاوة_القرآن',

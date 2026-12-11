@@ -27,7 +27,7 @@ export const TAHAWI = {
   },
   knows: {
     arabic:
-      'خلق الخلق بعلمه، وقدر لهم أقدارا، وضرب لهم آجالا. لم يخفَ عليه شيء قبل أن يخلقهم، وعلم ما هم عاملون قبل أن يخلقهم',
+      'خلق الخلق بعلمه، وقدر لهم أقدارا، وضرب لهم آجالا. ولم يخفَ عليه شيء قبل أن يخلقهم، وعلم ما هم عاملون قبل أن يخلقهم',
     english:
       'He created creation with His knowledge, set measures for them and fixed their terms. Nothing was hidden from Him before He created them, and He knew what they would do before He created them.',
   },

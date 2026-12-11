@@ -1,4 +1,4 @@
-/** Prints every Arabic passage the app quotes as JSON, for tools/qaf.py to check. */
+/** Every Arabic passage the app quotes. Run directly, it prints them for tools/qaf.py. */
 import { BUKHARI } from '../src/content/chapters/bukhariText';
 import { SCHOLARS } from '../src/content/chapters/quranText';
 import { RIYAD } from '../src/content/chapters/riyadText';
@@ -12,15 +12,32 @@ const groups: Record<string, Record<string, { arabic: string; label?: string }>>
   scholars: SCHOLARS,
   said: SAID,
 };
-console.log(
-  JSON.stringify(
-    Object.entries(groups).flatMap(([group, passages]) =>
-      Object.entries(passages).map(([key, p]) => ({
-        id: `${group}/${key}`,
-        group,
-        label: p.label ?? '',
-        arabic: p.arabic,
-      })),
-    ),
-  ),
+/** Passages that come from a different book than the rest of their group. */
+const BOOK: Record<string, string> = {
+  'scholars/ayah': 'qurtubi',
+  'scholars/surah': 'qurtubi',
+  'scholars/order': 'qurtubi',
+  'scholars/halves': 'qurtubi',
+  'scholars/reflect': 'ihya',
+  'scholars/slow': 'ihya',
+  'scholars/reached': 'ihya',
+  'said/bow': 'riyad',
+  'said/rise': 'riyad',
+  'said/prostrate': 'riyad',
+  'said/shahadah': 'riyad',
+  'said/between': 'wasit',
+  'said/tashahhudMasud': 'ibn-rushd',
+  'said/tashahhudUmar': 'ibn-rushd',
+  'said/tashahhudAbbas': 'ibn-rushd',
+};
+export const passages = Object.entries(groups).flatMap(([group, texts]) =>
+  Object.entries(texts).map(([key, p]) => ({
+    id: `${group}/${key}`,
+    group,
+    book: BOOK[`${group}/${key}`] ?? group,
+    label: p.label ?? '',
+    arabic: p.arabic,
+  })),
 );
+
+if (process.argv[1]?.endsWith('passages.ts')) console.log(JSON.stringify(passages));

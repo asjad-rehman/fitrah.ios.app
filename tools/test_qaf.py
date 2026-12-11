@@ -51,7 +51,7 @@ class Search(unittest.TestCase):
     def test_sends_only_documented_fields_and_saves_the_answer(self):
         found, call = self.run_search(answered({"results": [HIT]}))
         sent = json.loads(call.call_args[0][0].data)
-        self.assertEqual(sent, {"query": "سؤال", "limit": 10, "locale": "ar", "filters": {"genres": ["creed"]}})
+        self.assertEqual(sent, {"query": "سؤال", "limit": 20, "locale": "ar", "filters": {"genres": ["creed"]}})
         self.assertEqual(found, [HIT])
         again, call = self.run_search()
         self.assertEqual(again, [HIT])
@@ -77,9 +77,13 @@ class Search(unittest.TestCase):
 class Compare(unittest.TestCase):
     def test_ignores_vowels_and_spelling_but_not_words(self):
         self.assertEqual(qaf.compare("إِنَّ الصِّدْقَ يَهْدِي", "قال إن الصدق يهدى إلى البر")[0], 1)
-        score, missing = qaf.compare("الصدق يهدي إلى البر", "الكذب يهدي إلى البر")
-        self.assertEqual((score, missing), (0.75, ["الصدق"]))
+        score, missing, extra = qaf.compare("الصدق يهدي إلى البر", "الكذب يهدي إلى البر")
+        self.assertEqual((score, missing, extra), (0.75, ["الصدق"], []))
         self.assertEqual(qaf.compare("الصدق", "")[0], 0)
+
+    def test_shows_a_word_the_book_has_and_we_dropped(self):
+        score, missing, extra = qaf.compare("بني الإسلام خمس", "قال بني الإسلام على خمس شهادة")
+        self.assertEqual((score, missing, extra), (1, [], ["علي"]))
 
     def test_words_scattered_through_a_page_are_not_a_match(self):
         ours = "من صام رمضان ثم اتبعه ستا"
@@ -88,17 +92,17 @@ class Compare(unittest.TestCase):
         self.assertLess(qaf.compare(ours, page)[0], 0.5)
         self.assertEqual(qaf.compare(ours, gap + " " + ours + gap)[0], 1)
 
-    def test_looks_in_every_book_when_the_expected_ones_do_not_match(self):
+    def test_looks_in_every_book_when_the_cited_one_does_not_match(self):
         asked = []
 
-        def find(query, genres):
-            asked.append(genres)
-            return [] if genres else [HIT]
+        def find(query, books):
+            asked.append(books)
+            return [] if books else [HIT]
 
-        ranked = qaf.best({"group": "tahawi", "arabic": HIT["text"]}, find)
-        self.assertEqual(asked, [["creed"], None])
+        ranked = qaf.best({"book": "tahawi", "arabic": HIT["text"]}, find)
+        self.assertEqual(asked, [["tahawi"], None])
         self.assertEqual(ranked[0][0], 1)
-        self.assertIn("vol. 4, p. 233", qaf.where(ranked[0][2]))
+        self.assertIn("vol. 4, p. 233", qaf.where(ranked[0][3]))
 
 
 if __name__ == "__main__":

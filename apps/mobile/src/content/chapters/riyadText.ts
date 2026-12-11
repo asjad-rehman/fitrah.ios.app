@@ -1,8 +1,10 @@
 /**
  * Hadith from Riyad al-Salihin by al-Nawawi (d. 676 AH), marked there as agreed
- * upon by al-Bukhari and Muslim unless the label says otherwise. The Arabic is copied by script from Arabic Wikisource
- * (opened 2026-12-11). Do not retype or edit it by hand. It still needs comparing with
- * a printed edition. The English is Sabilo's own draft and has not been reviewed.
+ * upon by al-Bukhari and Muslim unless the label says otherwise. The Arabic is copied by
+ * script from Arabic Wikisource (opened 2026-12-11) and compared word for word with a
+ * printed edition through Qaf on the same day. `body`, `farewell` and `home` follow the
+ * printed edition, because the Wikisource copy had lost or changed a word. Do not retype
+ * or edit it by hand. The English is Sabilo's own draft and has not been reviewed.
  */
 export const RIYAD = {
   truth: {
@@ -190,16 +192,16 @@ export const RIYAD = {
   body: {
     label: 'Riyad al-Salihin, hadith 224',
     arabic:
-      'مثل المؤمنين في توادهم وتراحمهم وتعاطفهم مثل الجسد إذا اشتكى منه عضو تداعى سائر الجسد بالسهر والحمى',
+      'مثل المؤمنين في توادهم وتراحمهم وتعاطفهم، مثل الجسد إذا اشتكى منه عضو تداعى له سائر الجسد بالسهر والحمى',
     english:
       'The believers, in their love, mercy and care for each other, are like one body. When one part of it hurts, the rest of the body answers with sleeplessness and fever.',
   },
   home: {
     label: 'Riyad al-Salihin, hadith 606, narrated by al-Bukhari',
     arabic:
-      'سألت عائشة رَضِيَ اللَّهُ عَنها: ما كان النبي صلى الله عليه وسلم يصنع في بيته قالت: كان يكون في مهنة أهله تعني خدمة أهله فإذا حضرت الصلاة خرج إلى الصلاة',
+      'سئلت عائشة رضي الله عنها: ما كان النبي صلى الله عليه وسلم يصنع في بيته؟ قالت: كان يكون في مهنة أهله يعني: خدمة أهله فإذا حضرت الصلاة، خرج إلى الصلاة',
     english:
-      'I asked Aisha (may God be pleased with her), "What did the Prophet (peace be upon him) do in his house?" She said, "He would be busy with his family\'s work," meaning serving his family. "Then, when it was time for prayer, he went out to pray."',
+      'Aisha (may God be pleased with her) was asked, "What did the Prophet (peace be upon him) do in his house?" She said, "He would be busy with his family\'s work," meaning serving his family. "Then, when it was time for prayer, he went out to pray."',
   },
   cloak: {
     label: 'Riyad al-Salihin, hadith 645',
@@ -224,9 +226,9 @@ export const RIYAD = {
   },
   farewell: {
     label: 'Riyad al-Salihin, hadith 213',
-    arabic: 'فإن دماءكم وأموالكم وأعراضكم حرام كحرمة يومكم هذا في بلدكم هذا في شهركم هذا',
+    arabic: 'فإن دماءكم وأموالكم وأعراضكم عليكم حرام، كحرمة يومكم هذا في بلدكم هذا في شهركم هذا',
     english:
-      'Your lives, your property and your honour are sacred, like the sacredness of this day of yours, in this land of yours, in this month of yours.',
+      'Your lives, your property and your honour are sacred among you, like the sacredness of this day of yours, in this land of yours, in this month of yours.',
   },
   passOn: {
     label: 'Riyad al-Salihin, hadith 213',
