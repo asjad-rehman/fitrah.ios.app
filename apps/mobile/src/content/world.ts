@@ -1,0 +1,269 @@
+/** The map: chapters are places, units are stretches of path. See docs/GAME_PLAN.md. */
+export type HostName = 'fanoos' | 'jamal' | 'mishmish' | 'nahla';
+export type ChapterId =
+  'camp' | 'belief' | 'obligations' | 'morals' | 'prophet' | 'quran' | 'everyday';
+
+export interface Unit {
+  id: string;
+  title: string;
+  /** What someone can explain after this unit. Shown instead of a score. */
+  mastery: string;
+  lessonIds: string[];
+  /** Topics with no written lesson yet. Shown as planned, never as locked. */
+  planned: string[];
+  chest?: { sparks: number; outfitId: string };
+}
+
+export interface Chapter {
+  id: ChapterId;
+  order: number;
+  title: string;
+  place: string;
+  intro: string;
+  host: HostName;
+  colors: {
+    sky: string;
+    skyLow: string;
+    land: string;
+    landDark: string;
+    fill: string;
+    edge: string;
+    soft: string;
+    /** Text on the sky. */
+    onSky: string;
+  };
+  units: Unit[];
+}
+
+export const CHAPTERS: Chapter[] = [
+  {
+    id: 'camp',
+    order: 0,
+    title: 'Base camp',
+    place: 'Where every trip starts',
+    intro: 'A short first lesson to see how everything works.',
+    host: 'fanoos',
+    colors: {
+      sky: '#FFB26B',
+      skyLow: '#FFE0A3',
+      land: '#E9A45B',
+      landDark: '#C77C3A',
+      fill: '#0B7A63',
+      edge: '#075445',
+      soft: '#D9F2EB',
+      onSky: '#3D2A00',
+    },
+    units: [
+      {
+        id: 'camp-1',
+        title: 'Set out',
+        mastery: 'You can find your way around a lesson and check a source.',
+        lessonIds: ['lesson-believe-who-is-allah'],
+        planned: [],
+        chest: { sparks: 20, outfitId: 'fanoos-coral' },
+      },
+    ],
+  },
+  {
+    id: 'belief',
+    order: 1,
+    title: 'Belief',
+    place: 'The observatory',
+    intro: "Imam al-Tahawi's creed, one line at a time, with al-Maydani's explanation.",
+    host: 'fanoos',
+    colors: {
+      sky: '#231A5E',
+      skyLow: '#6544C4',
+      land: '#3A2C86',
+      landDark: '#1B1450',
+      fill: '#6544C4',
+      edge: '#472D92',
+      soft: '#EBE5FC',
+      onSky: '#FFFFFF',
+    },
+    units: [
+      {
+        id: 'belief-1',
+        title: 'One, with nothing like Him',
+        mastery: 'You can explain what "one" means here, and why it is not a number.',
+        lessonIds: ['tahawi-one', 'tahawi-eternal', 'tahawi-creator'],
+        planned: [],
+        chest: { sparks: 40, outfitId: 'jamal-night' },
+      },
+      {
+        id: 'belief-2',
+        title: 'Knowledge, will and choice',
+        mastery: "You can explain how God's knowledge and will relate to what happens.",
+        lessonIds: ['tahawi-knows', 'tahawi-will', 'tahawi-guides'],
+        planned: [],
+        chest: { sparks: 40, outfitId: 'mishmish-gold' },
+      },
+      {
+        id: 'belief-3',
+        title: 'The Messenger and the message',
+        mastery: "You can explain the Prophet's place, and why the Quran is called God's speech.",
+        lessonIds: ['tahawi-prophet', 'tahawi-quran', 'tahawi-unlike'],
+        planned: [],
+        chest: { sparks: 40, outfitId: 'nahla-water' },
+      },
+      {
+        id: 'belief-4',
+        title: 'What we are told of the unseen',
+        mastery: '',
+        lessonIds: [],
+        planned: [
+          'Seeing God in Paradise',
+          'The night journey',
+          'The Basin and intercession',
+          'The Tablet and the Pen',
+        ],
+      },
+      {
+        id: 'belief-5',
+        title: 'Faith and the community',
+        mastery: '',
+        lessonIds: [],
+        planned: ['What faith is', 'Sin and hope', 'The Companions', 'Balance'],
+      },
+    ],
+  },
+  {
+    id: 'obligations',
+    order: 2,
+    title: 'Obligations',
+    place: 'The caravan road',
+    intro: 'What worship asks of you, one stop at a time.',
+    host: 'jamal',
+    colors: {
+      sky: '#FF8A5C',
+      skyLow: '#FFD08A',
+      land: '#E7A35A',
+      landDark: '#B9682F',
+      fill: '#C8442E',
+      edge: '#932E1E',
+      soft: '#FFE6E0',
+      onSky: '#3D1408',
+    },
+    units: ['Purification', 'Prayer', 'Zakah', 'Fasting', 'Hajj'].map((title, i) => ({
+      id: `obligations-${i + 1}`,
+      title,
+      mastery: '',
+      lessonIds: [],
+      planned: [
+        ['Why clean matters', 'What breaks wudu', 'Washing well'],
+        ['The five times', 'What a prayer contains', 'Praying with others'],
+        ['Who gives', 'Who receives', 'Giving well'],
+        ['Who fasts', 'A fasting day', 'When you cannot fast'],
+        ['What Hajj is', 'The days of Hajj', 'Coming home'],
+      ][i]!,
+    })),
+  },
+  {
+    id: 'morals',
+    order: 3,
+    title: 'Morals',
+    place: 'The walled garden',
+    intro: 'Character, practised in small moments.',
+    host: 'mishmish',
+    colors: {
+      sky: '#8FDCC2',
+      skyLow: '#E2F7D8',
+      land: '#4FAE6F',
+      landDark: '#2C7F4D',
+      fill: '#0B7A63',
+      edge: '#075445',
+      soft: '#D9F2EB',
+      onSky: '#0C3B30',
+    },
+    units: ['Truthfulness', 'Parents', 'Neighbours', 'Anger', 'Mercy', 'Trust'].map((title, i) => ({
+      id: `morals-${i + 1}`,
+      title,
+      mastery: '',
+      lessonIds: [],
+      planned: [title],
+    })),
+  },
+  {
+    id: 'prophet',
+    order: 4,
+    title: "The Prophet's life",
+    place: 'The old city',
+    intro: 'Makkah, the migration and Madinah.',
+    host: 'jamal',
+    colors: {
+      sky: '#F6C667',
+      skyLow: '#FFF0C9',
+      land: '#D8A25B',
+      landDark: '#A8733A',
+      fill: '#8A5A00',
+      edge: '#5E3D00',
+      soft: '#FFF3D1',
+      onSky: '#3D2A00',
+    },
+    units: ['Makkah', 'The migration', 'Madinah', 'His character'].map((title, i) => ({
+      id: `prophet-${i + 1}`,
+      title,
+      mastery: '',
+      lessonIds: [],
+      planned: [title],
+    })),
+  },
+  {
+    id: 'quran',
+    order: 5,
+    title: 'The Quran',
+    place: 'The library',
+    intro: 'What it is, how it is arranged and how to approach it.',
+    host: 'nahla',
+    colors: {
+      sky: '#1670B0',
+      skyLow: '#8CC8EE',
+      land: '#2F6E96',
+      landDark: '#174A69',
+      fill: '#1670B0',
+      edge: '#0E4F7E',
+      soft: '#DDF0FC',
+      onSky: '#FFFFFF',
+    },
+    units: ['What it is', 'How it is arranged', 'Short chapters', 'Good manners with it'].map(
+      (title, i) => ({
+        id: `quran-${i + 1}`,
+        title,
+        mastery: '',
+        lessonIds: [],
+        planned: [title],
+      }),
+    ),
+  },
+  {
+    id: 'everyday',
+    order: 6,
+    title: 'Everyday life',
+    place: 'The market',
+    intro: 'Food, money, family and finding your people.',
+    host: 'mishmish',
+    colors: {
+      sky: '#F27A8A',
+      skyLow: '#FFD9CF',
+      land: '#B8566A',
+      landDark: '#7E3347',
+      fill: '#A63A55',
+      edge: '#74253A',
+      soft: '#FDE7EB',
+      onSky: '#3F0E1B',
+    },
+    units: ['Food', 'Money', 'Family', 'The mosque', 'Community'].map((title, i) => ({
+      id: `everyday-${i + 1}`,
+      title,
+      mastery: '',
+      lessonIds: [],
+      planned: [title],
+    })),
+  },
+];
+
+export const chapterOf = (lessonId: string) =>
+  CHAPTERS.find((c) => c.units.some((u) => u.lessonIds.includes(lessonId)));
+export const unitOf = (lessonId: string) =>
+  CHAPTERS.flatMap((c) => c.units).find((u) => u.lessonIds.includes(lessonId));
+export const chapterById = (id: string) => CHAPTERS.find((c) => c.id === id);

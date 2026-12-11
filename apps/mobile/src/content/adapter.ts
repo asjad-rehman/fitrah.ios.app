@@ -1,3 +1,5 @@
+import { activityFromExercise, type Beat } from './activities';
+import { beliefBeats } from './chapters/belief';
 import {
   CONTRACT_VERSION,
   indexCatalogResponse,
@@ -84,6 +86,8 @@ export interface ContentAdapter {
   getGuideBySlug(slug: string, options: { includeDraftSandbox: boolean }): Guide | undefined;
   getExerciseById(id: string, options: { includeDraftSandbox: boolean }): Exercise | undefined;
   getSourcesByIds(ids: string[], options: { includeDraftSandbox: boolean }): SourceRecord[];
+  /** The cards and exercises of a lesson, in playing order. Empty if it is not visible. */
+  getBeats(lesson: Lesson, options: { includeDraftSandbox: boolean }): Beat[];
   getPublishedCount(): { lessons: number; guides: number };
 }
 
@@ -118,6 +122,19 @@ export const mobileContentAdapter: ContentAdapter = {
     return ids
       .map((id) => view.sourcesById.get(id))
       .filter((s): s is SourceRecord => s !== undefined);
+  },
+
+  getBeats(lesson, options) {
+    if (!this.getLessonBySlug(lesson.slug, options)) return [];
+    const written = beliefBeats[lesson.id];
+    if (written) return written;
+    return [
+      ...lesson.steps.map((_, step): Beat => ({ type: 'read', step })),
+      ...lesson.exerciseIds.flatMap((id): Beat[] => {
+        const exercise = this.getExerciseById(id, options);
+        return exercise ? [{ type: 'do', activity: activityFromExercise(exercise) }] : [];
+      }),
+    ];
   },
 
   getPublishedCount() {
