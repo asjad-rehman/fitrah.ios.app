@@ -1,0 +1,53 @@
+:root {
+  /* Core palette tokens from docs/DESIGN.md */
+  --color-canvas: #f8f5ed;
+  --color-surface: #ffffff;
+  --color-forest: #173d32;
+  --color-forest-hover: #245345;
+  --color-gold: #b17b32;
+  --color-ink: #1d2925;
+  --color-muted: #52615b;
+  --color-border: #d8e0d9;
+  --color-error: #a4342a;
+  --color-focus: #226bbd;
+
+  /* Semantic aliases derived from core palette (WCAG 2.2 AA verified) */
+  --color-surface-subtle: #f2ede0;
+  --color-surface-elevated: #ffffff;
+  --color-forest-soft: #eaf1ee;
+  --color-gold-soft: #f7efe2;
+  --color-gold-ink: #6e4814; /* High-contrast dark amber/gold for small text on ivory/gold-soft */
+  --color-error-soft: #fbeeed;
+  --color-success: #173d32;
+  --color-success-soft: #e7f2ed;
+  --color-info-soft: #ecf3fb;
+  --color-info-ink: #174982;
+
+  /* Radii & Spacing */
+  --radius-card: 20px;
+  --radius-control: 12px;
+  --radius-pill: 999px;
+  --space-unit: 4px;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* Typography */
+  --font-sans:
+    system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
+    sans-serif;
+  --font-arabic:
+    'Geeza Pro', 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Traditional Arabic', 'Times New Roman',
+    serif;
+  --measure-lesson: 68ch;
+
+  /* Interaction & Motion */
+  --tap-target-min: 44px;
+  --transition-fast: 150ms cubic-bezier(0.2, 0, 0, 1);
+  --shadow-card: 0 2px 10px rgba(23, 61, 50, 0.05);
+}

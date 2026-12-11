@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Sabilo emblem">
+  <rect width="512" height="512" rx="112" fill="#173D32" />
+  <rect x="28" y="28" width="456" height="456" rx="92" fill="none" stroke="#B17B32" stroke-opacity="0.45" stroke-width="6" />
+  <!-- Calm arched doorway / path -->
+  <path
+    d="M152 384V232c0-57.4 46.6-104 104-104s104 46.6 104 104v152"
+    fill="none"
+    stroke="#F8F5ED"
+    stroke-width="26"
+    stroke-linecap="round"
+  />
+  <!-- Stepping path inside the arch -->
+  <path
+    d="M206 384c12-40 34-66 50-80 16 14 38 40 50 80"
+    fill="none"
+    stroke="#B17B32"
+    stroke-width="22"
+    stroke-linecap="round"
+    stroke-linejoin="round"
+  />
+  <!-- Quiet guiding star / lantern dot -->
+  <circle cx="256" cy="216" r="20" fill="#F8F5ED" />
+</svg>
