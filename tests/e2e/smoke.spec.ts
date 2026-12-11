@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-test.describe('Sabilo foundation shell smoke', () => {
+test.describe('Sabilo guest learning & accessibility smoke', () => {
   test('renders mobile 320px without horizontal overflow and navigates via keyboard', async ({
     page,
   }) => {
@@ -36,9 +36,58 @@ test.describe('Sabilo foundation shell smoke', () => {
     );
     expect(overflow).toBe(false);
 
-    // Verify skip link becomes visible and targets main content
     await page.keyboard.press('Tab');
     const skipLink = page.getByRole('link', { name: 'Skip to main content' });
     await expect(skipLink).toBeFocused();
+  });
+
+  test('completes guest onboarding, draft lesson, refresh/resume, and corrupt-data recovery', async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto('/');
+
+    // Public view keeps drafts hidden until Draft Review Sandbox is explicitly opened
+    await expect(
+      page.getByText('Authoritative lessons awaiting qualified human review'),
+    ).toBeVisible();
+
+    // Onboarding without declaring religious identity
+    await page.getByRole('button', { name: /Exploring & curious/i }).click();
+    await expect(page.getByText(/Current focus:.*Exploring & curious/i)).toBeVisible();
+
+    // Enter Draft Review Sandbox and start lesson
+    await page.getByRole('button', { name: /Open Draft Review Sandbox/i }).click();
+    await page.getByRole('button', { name: /Start lesson/i }).click();
+
+    await expect(page.getByText('Step 1 of 3')).toBeVisible();
+    await page.getByRole('button', { name: /Next step/i }).click();
+    await expect(page.getByText('Step 2 of 3')).toBeVisible();
+
+    // Refresh mid-lesson and verify saved progress resumes cleanly
+    await page.reload();
+    await expect(page.getByText('Step 2 saved')).toBeVisible();
+    await page.getByRole('button', { name: /Resume lesson/i }).click();
+    await expect(page.getByText('Step 2 of 3')).toBeVisible();
+
+    // Finish lesson & check understanding
+    await page.getByRole('button', { name: /Next step/i }).click();
+    await page.getByRole('button', { name: /Continue to check/i }).click();
+    await page.getByRole('button', { name: /Compassion and mercy/i }).click();
+    await page.getByRole('button', { name: 'Check understanding' }).click();
+    await expect(page.getByText('Lesson saved to this device')).toBeVisible();
+
+    // Refresh after completion and verify Completed badge persists
+    await page.getByRole('button', { name: 'Return to Journey' }).click();
+    await expect(page.getByText('Completed', { exact: true })).toBeVisible();
+    await page.reload();
+    await expect(page.getByText('Completed', { exact: true })).toBeVisible();
+
+    // Corrupt localStorage and verify safe recovery
+    await page.evaluate(() => {
+      window.localStorage.setItem('sabilo.guest_progress.v1', '{broken-json');
+    });
+    await page.reload();
+    await expect(page.getByText('Local progress recovered')).toBeVisible();
   });
 });

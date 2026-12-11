@@ -1,0 +1,181 @@
+import {
+  ContentCatalogSchema,
+  type ContentCatalog,
+  type Exercise,
+  type Guide,
+  type Lesson,
+  type ReviewMetadata,
+  type SourceRecord,
+  type Stage,
+} from './schema';
+
+export interface PublicationCheckResult {
+  allowed: boolean;
+  reasons: string[];
+}
+
+function hasValidHumanApproval(
+  version: number,
+  status: Lesson['status'],
+  review: ReviewMetadata,
+  sourceIds: string[],
+  sourceMap: Map<string, SourceRecord>,
+): PublicationCheckResult {
+  const reasons: string[] = [];
+
+  if (status !== 'published') {
+    reasons.push(`Status is "${status}", must be "published"`);
+  }
+  if (review.decision !== 'approved') {
+    reasons.push(`Review decision is "${review.decision}", must be "approved"`);
+  }
+  if (!review.reviewerName || !review.reviewerRole || !review.reviewedAt) {
+    reasons.push('Missing reviewer identity, role, or review date');
+  }
+  if (review.approvedVersion !== version) {
+    reasons.push('Approved version does not match item version');
+  }
+  if (sourceIds.length === 0) {
+    reasons.push('At least one verified source record is required');
+  }
+  for (const sourceId of sourceIds) {
+    const src = sourceMap.get(sourceId);
+    if (!src) {
+      reasons.push(`Missing source record "${sourceId}"`);
+    } else if (src.verificationStatus !== 'verified' || src.type === 'editorial_placeholder') {
+      reasons.push(`Source "${sourceId}" is not human-verified`);
+    }
+  }
+
+  return { allowed: reasons.length === 0, reasons };
+}
+
+/**
+ * Validates raw catalog data at runtime and rejects broken foreign keys or invalid published entries.
+ */
+export function parseAndValidateCatalog(raw: unknown): ContentCatalog {
+  const catalog = ContentCatalogSchema.parse(raw);
+
+  const stageIds = new Set(catalog.stages.map((s) => s.id));
+  const sourceMap = new Map(catalog.sources.map((s) => [s.id, s]));
+  const exerciseMap = new Map(catalog.exercises.map((e) => [e.id, e]));
+
+  for (const lesson of catalog.lessons) {
+    if (!stageIds.has(lesson.stageId)) {
+      throw new Error(`Lesson "${lesson.id}" references unknown stage "${lesson.stageId}"`);
+    }
+    for (const exId of lesson.exerciseIds) {
+      const ex = exerciseMap.get(exId);
+      if (!ex) {
+        throw new Error(`Lesson "${lesson.id}" references missing exercise "${exId}"`);
+      }
+      if (ex.lessonId !== lesson.id) {
+        throw new Error(`Exercise "${exId}" lessonId mismatch for "${lesson.id}"`);
+      }
+      if (!ex.options.some((o) => o.id === ex.correctOptionId)) {
+        throw new Error(`Exercise "${exId}" correctOptionId does not match any option`);
+      }
+    }
+    for (const srcId of lesson.sourceIds) {
+      if (!sourceMap.has(srcId)) {
+        throw new Error(`Lesson "${lesson.id}" references missing source "${srcId}"`);
+      }
+    }
+    if (lesson.status === 'published') {
+      const check = hasValidHumanApproval(
+        lesson.version,
+        lesson.status,
+        lesson.review,
+        lesson.sourceIds,
+        sourceMap,
+      );
+      if (!check.allowed) {
+        throw new Error(
+          `Published lesson "${lesson.id}" failed publication gate: ${check.reasons.join('; ')}`,
+        );
+      }
+    }
+  }
+
+  for (const guide of catalog.guides) {
+    for (const srcId of guide.sourceIds) {
+      if (!sourceMap.has(srcId)) {
+        throw new Error(`Guide "${guide.id}" references missing source "${srcId}"`);
+      }
+    }
+    if (guide.status === 'published') {
+      const check = hasValidHumanApproval(
+        guide.version,
+        guide.status,
+        guide.review,
+        guide.sourceIds,
+        sourceMap,
+      );
+      if (!check.allowed) {
+        throw new Error(
+          `Published guide "${guide.id}" failed publication gate: ${check.reasons.join('; ')}`,
+        );
+      }
+    }
+  }
+
+  return catalog;
+}
+
+export interface PublishedCatalogView {
+  stages: Stage[];
+  lessons: Lesson[];
+  guides: Guide[];
+  exercisesById: Map<string, Exercise>;
+  sourcesById: Map<string, SourceRecord>;
+}
+
+/**
+ * Authoritative public query: strictly excludes drafts, withdrawn, superseded, and unreviewed items.
+ */
+export function getPublishedCatalog(catalog: ContentCatalog): PublishedCatalogView {
+  const sourceMap = new Map(catalog.sources.map((s) => [s.id, s]));
+  const exercisesById = new Map(catalog.exercises.map((e) => [e.id, e]));
+
+  const publishedLessons = catalog.lessons.filter(
+    (lesson) =>
+      hasValidHumanApproval(
+        lesson.version,
+        lesson.status,
+        lesson.review,
+        lesson.sourceIds,
+        sourceMap,
+      ).allowed,
+  );
+
+  const publishedGuides = catalog.guides.filter(
+    (guide) =>
+      hasValidHumanApproval(guide.version, guide.status, guide.review, guide.sourceIds, sourceMap)
+        .allowed,
+  );
+
+  return {
+    stages: [...catalog.stages].sort((a, b) => a.order - b.order),
+    lessons: publishedLessons,
+    guides: publishedGuides,
+    exercisesById,
+    sourcesById: sourceMap,
+  };
+}
+
+/**
+ * Non-authoritative sandbox query for product testing & pre-publication human review only.
+ * Never use for authoritative public guidance.
+ */
+export function getDraftSandboxCatalog(catalog: ContentCatalog): PublishedCatalogView {
+  const sourceMap = new Map(catalog.sources.map((s) => [s.id, s]));
+  const exercisesById = new Map(catalog.exercises.map((e) => [e.id, e]));
+
+  return {
+    stages: [...catalog.stages].sort((a, b) => a.order - b.order),
+    lessons: catalog.lessons.filter((l) => l.status !== 'withdrawn' && l.status !== 'superseded'),
+    guides: catalog.guides.filter((g) => g.status !== 'withdrawn' && g.status !== 'superseded'),
+    exercisesById,
+    sourcesById: sourceMap,
+  };
+}
