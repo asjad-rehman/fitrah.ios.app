@@ -1,5 +1,5 @@
 import { Tabs } from 'expo-router';
-import { colors } from '../../design/tokens';
+import { colors, fonts } from '../../design/tokens';
 import { TabGlyph } from '../../design/ui';
 
 export default function TabLayout() {
@@ -8,7 +8,7 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.forest,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarLabelStyle: { fontSize: 13, fontFamily: fonts.displaySemi },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
@@ -17,7 +17,7 @@ export default function TabLayout() {
         },
         headerStyle: { backgroundColor: colors.canvas },
         headerTintColor: colors.forest,
-        headerTitleStyle: { fontWeight: '700' },
+        headerTitleStyle: { fontFamily: fonts.display, fontSize: 20 },
         // The bar has a fixed height, so a scaled title is cut off; the lesson and
         // guide headers are native and already stay at this size.
         headerTitleAllowFontScaling: false,

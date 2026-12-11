@@ -475,12 +475,11 @@ export function Action({
         <Text
           style={[
             styles.buttonLabel,
-            (variant === 'primary' || variant === 'danger' || variant === 'gold') &&
-              styles.buttonLabelLight,
-            variant === 'onDark' && styles.buttonLabelOnDark,
+            (variant === 'primary' || variant === 'danger') && styles.buttonLabelLight,
+            (variant === 'onDark' || variant === 'gold') && styles.buttonLabelOnDark,
             (variant === 'secondary' || variant === 'text') && styles.buttonLabelDark,
             disabled && styles.buttonLabelDisabled,
-            { fontSize: Math.round(16 * textMultiplier) },
+            { fontSize: Math.round(18 * textMultiplier) },
           ]}
           maxFontSizeMultiplier={1.4}
         >
@@ -572,7 +571,7 @@ export function StatusBadge({
 }
 
 /**
- * Segmented Duolingo-inspired progress indicator for short interactive sessions.
+ * Segmented progress for short lessons.
  */
 export function SegmentedProgressBar({
   current,
@@ -1033,21 +1032,17 @@ const styles = StyleSheet.create({
   screenStatic: { paddingHorizontal: spacing.lg, gap: spacing.lg },
   eyebrow: {
     color: colors.goldDark,
-    fontWeight: '700',
-    letterSpacing: 1.3,
-    textTransform: 'uppercase',
+    fontFamily: fonts.displaySemi,
   },
   eyebrowOnDark: { color: colors.goldLight },
   heading: {
     color: colors.ink,
     fontFamily: fonts.display,
-    fontWeight: '700',
   },
   headingOnDark: { color: colors.inkOnDark },
   subheading: {
     color: colors.ink,
     fontFamily: fonts.display,
-    fontWeight: '700',
   },
   body: {
     color: colors.ink,
@@ -1102,43 +1097,43 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     borderRadius: radii.control,
     justifyContent: 'center',
-    minHeight: 50,
+    minHeight: 56,
     paddingHorizontal: spacing.lg,
     paddingVertical: spacing.md,
   },
   buttonPrimary: {
     backgroundColor: colors.forest,
-    borderBottomWidth: 3,
+    borderBottomWidth: 4,
     borderBottomColor: colors.forestDark,
   },
   buttonGold: {
     backgroundColor: colors.gold,
-    borderBottomWidth: 3,
-    borderBottomColor: colors.goldDark,
+    borderBottomWidth: 4,
+    borderBottomColor: colors.goldEdge,
   },
   buttonOnDark: {
-    backgroundColor: colors.goldLight,
-    borderBottomWidth: 3,
-    borderBottomColor: colors.gold,
+    backgroundColor: colors.gold,
+    borderBottomWidth: 4,
+    borderBottomColor: colors.goldEdge,
   },
   buttonSecondary: {
     backgroundColor: colors.surface,
     borderColor: colors.borderStrong,
-    borderWidth: 1,
-    borderBottomWidth: 3,
+    borderWidth: 2,
+    borderBottomWidth: 5,
     borderBottomColor: colors.borderStrong,
   },
   buttonDanger: {
     backgroundColor: colors.error,
-    borderBottomWidth: 3,
+    borderBottomWidth: 4,
     borderBottomColor: colors.errorDark,
   },
   buttonText: { backgroundColor: 'transparent', minHeight: 48 },
-  buttonPressed: { opacity: 0.9 },
+  buttonPressed: { borderBottomWidth: 2, marginTop: 2 },
   buttonDisabled: { opacity: 0.45 },
-  buttonLabel: { fontWeight: '700', textAlign: 'center' },
+  buttonLabel: { fontFamily: fonts.display, textAlign: 'center' },
   buttonLabelLight: { color: colors.surface },
-  buttonLabelOnDark: { color: colors.forestDark },
+  buttonLabelOnDark: { color: colors.goldInk },
   buttonLabelDark: { color: colors.forest },
   buttonLabelDisabled: { color: colors.muted },
   notice: {

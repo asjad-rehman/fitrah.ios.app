@@ -1,7 +1,12 @@
+import {
+  BalooBhaijaan2_600SemiBold,
+  BalooBhaijaan2_700Bold,
+  useFonts,
+} from '@expo-google-fonts/baloo-bhaijaan-2';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { colors } from '../design/tokens';
+import { colors, fonts } from '../design/tokens';
 import { LoadingScreen } from '../design/ui';
 import { GuestProvider } from '../state/guest';
 import { useGuest } from '../state/guest-context';
@@ -25,14 +30,19 @@ export default function RootLayout() {
 // loaded. Otherwise a cold start into a lesson overwrites it with an empty one.
 function RootNavigator() {
   const { ready } = useGuest();
-  if (!ready) return <LoadingScreen />;
+  const [fontsLoaded, fontError] = useFonts({
+    BalooBhaijaan2_600SemiBold,
+    BalooBhaijaan2_700Bold,
+  });
+  // A missing font falls back to the system face; it must not block learning.
+  if (!ready || (!fontsLoaded && !fontError)) return <LoadingScreen />;
 
   return (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.canvas },
         headerTintColor: colors.forest,
-        headerTitleStyle: { fontWeight: '700' },
+        headerTitleStyle: { fontFamily: fonts.display },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.canvas },
       }}
