@@ -1,5 +1,6 @@
 import { Tabs } from 'expo-router';
 import { colors } from '../../design/tokens';
+import { TabGlyph } from '../../design/ui';
 
 export default function TabLayout() {
   return (
@@ -7,16 +8,66 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.forest,
         tabBarInactiveTintColor: colors.muted,
-        tabBarStyle: { backgroundColor: colors.surface, borderTopColor: colors.border },
+        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        tabBarStyle: {
+          backgroundColor: colors.surface,
+          borderTopColor: colors.border,
+          minHeight: 60,
+          paddingTop: 6,
+        },
         headerStyle: { backgroundColor: colors.canvas },
         headerTintColor: colors.forest,
         headerTitleStyle: { fontWeight: '700' },
+        // The bar has a fixed height, so a scaled title is cut off; the lesson and
+        // guide headers are native and already stay at this size.
+        headerTitleAllowFontScaling: false,
+        headerShadowVisible: false,
       }}
     >
-      <Tabs.Screen name="index" options={{ title: 'Journey', tabBarLabel: 'Journey' }} />
-      <Tabs.Screen name="practice" options={{ title: 'Practice' }} />
-      <Tabs.Screen name="ask" options={{ title: 'Ask' }} />
-      <Tabs.Screen name="profile" options={{ title: 'Profile' }} />
+      <Tabs.Screen
+        name="index"
+        options={{
+          title: 'Journey',
+          tabBarLabel: 'Journey',
+          tabBarAccessibilityLabel: 'Journey tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabGlyph kind="journey" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="practice"
+        options={{
+          title: 'Practice',
+          tabBarLabel: 'Practice',
+          tabBarAccessibilityLabel: 'Practice tab — directly accessible guides',
+          tabBarIcon: ({ color, focused }) => (
+            <TabGlyph kind="practice" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="ask"
+        options={{
+          title: 'Ask',
+          tabBarLabel: 'Ask',
+          tabBarAccessibilityLabel: 'Ask tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabGlyph kind="ask" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="profile"
+        options={{
+          title: 'Profile',
+          tabBarLabel: 'Profile',
+          tabBarAccessibilityLabel: 'Profile and preferences tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabGlyph kind="profile" color={color} focused={focused} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }
