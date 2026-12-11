@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Rect } from 'react-native-svg';
+import { useOutfit } from '../state/game-context';
 import { useGuest } from '../state/guest-context';
 
 export type CharacterName = 'fanoos' | 'jamal' | 'mishmish' | 'nahla';
@@ -151,7 +152,8 @@ function Face({
   );
 }
 
-type Drawing = (props: { mood: Mood; blink: boolean }) => ReactNode;
+type Trim = { fill: string; edge: string };
+type Drawing = (props: { mood: Mood; blink: boolean; trim?: Trim }) => ReactNode;
 
 const arms = (mood: Mood, x: number, y: number, reach: number, color: string) => {
   const up = mood === 'celebrating';
@@ -185,7 +187,7 @@ const FLAME: Record<Mood, number> = {
   resting: 0.65,
 };
 
-const Fanoos: Drawing = ({ mood, blink }) => {
+const Fanoos: Drawing = ({ mood, blink, trim }) => {
   const f = FLAME[mood];
   return (
     <G>
@@ -215,7 +217,7 @@ const Fanoos: Drawing = ({ mood, blink }) => {
         />
         <Path d="M0 -12 C2 -8 5 -7 5 -4 A5 4 0 0 1 -5 -4 C-5 -7 -2 -8 0 -12 Z" fill="#FFF3B8" />
       </G>
-      <Path d="M33 41 Q35 17 60 17 Q85 17 87 41 Z" fill={GREEN} />
+      <Path d="M33 41 Q35 17 60 17 Q85 17 87 41 Z" fill={trim?.fill ?? GREEN} />
       <Path
         d="M43 34 Q46 24 56 22"
         stroke="#FFFFFF"
@@ -224,15 +226,15 @@ const Fanoos: Drawing = ({ mood, blink }) => {
         opacity={0.45}
         fill="none"
       />
-      <Rect x={25} y={38} width={70} height={11} rx={5.5} fill={GREEN_DARK} />
-      <Rect x={25} y={103} width={70} height={11} rx={5.5} fill={GREEN_DARK} />
+      <Rect x={25} y={38} width={70} height={11} rx={5.5} fill={trim?.edge ?? GREEN_DARK} />
+      <Rect x={25} y={103} width={70} height={11} rx={5.5} fill={trim?.edge ?? GREEN_DARK} />
       <Face mood={mood} blink={blink} x={60} y={64} gap={27} r={6.6} mouthY={12} />
     </G>
   );
 };
 
 const TAN_DARK = '#B9783C';
-const Jamal: Drawing = ({ mood, blink }) => (
+const Jamal: Drawing = ({ mood, blink, trim }) => (
   <G>
     <Path
       d="M24 84 Q14 88 15 100"
@@ -250,7 +252,7 @@ const Jamal: Drawing = ({ mood, blink }) => (
     {[26, 56].map((x) => (
       <Rect key={x} x={x} y={94} width={11} height={30} rx={5.5} fill={TAN} />
     ))}
-    <Path d="M30 60 Q46 50 62 62 L65 92 Q48 100 28 91 Z" fill={CORAL} />
+    <Path d="M30 60 Q46 50 62 62 L65 92 Q48 100 28 91 Z" fill={trim?.fill ?? CORAL} />
     <Path
       d="M30 76 L37 70 L44 77 L51 70 L58 77 L64 71"
       stroke="#FFD45E"
@@ -294,7 +296,7 @@ const Jamal: Drawing = ({ mood, blink }) => (
 const APRICOT = '#FF9F55';
 const APRICOT_DARK = '#E5742B';
 const CREAM = '#FFF0DD';
-const Mishmish: Drawing = ({ mood, blink }) => (
+const Mishmish: Drawing = ({ mood, blink, trim }) => (
   <G>
     <Path
       d="M84 114 Q112 112 108 88 Q105 76 96 82"
@@ -352,14 +354,14 @@ const Mishmish: Drawing = ({ mood, blink }) => (
       stroke="#D9523F"
       strokeWidth={1.5}
     />
-    <Path d="M34 84 Q60 98 86 84 L84 92 Q60 105 36 92 Z" fill="#1670B0" />
-    <Path d="M74 92 L82 110 L72 108 Z" fill="#0E4F7E" />
+    <Path d="M34 84 Q60 98 86 84 L84 92 Q60 105 36 92 Z" fill={trim?.fill ?? '#1670B0'} />
+    <Path d="M74 92 L82 110 L72 108 Z" fill={trim?.edge ?? '#0E4F7E'} />
     <Face mood={mood} blink={blink} x={60} y={52} gap={32} r={6.6} mouthY={18} mouth={10} />
   </G>
 );
 
 const STRIPE = '#4A3200';
-const Nahla: Drawing = ({ mood, blink }) => (
+const Nahla: Drawing = ({ mood, blink, trim }) => (
   <G>
     <Defs>
       <ClipPath id="nahla-body">
@@ -409,9 +411,23 @@ const Nahla: Drawing = ({ mood, blink }) => (
     </G>
     {arms(mood, 33, 82, 10, STRIPE)}
     <Face mood={mood} blink={blink} x={60} y={65} gap={29} r={6} mouthY={15} mouth={10} />
-    <Circle cx={45.5} cy={65} r={11.5} fill="none" stroke={STRIPE} strokeWidth={2.8} />
-    <Circle cx={74.5} cy={65} r={11.5} fill="none" stroke={STRIPE} strokeWidth={2.8} />
-    <Path d="M57 64 Q60 61 63 64" stroke={STRIPE} strokeWidth={2.8} fill="none" />
+    <Circle
+      cx={45.5}
+      cy={65}
+      r={11.5}
+      fill="none"
+      stroke={trim?.fill ?? STRIPE}
+      strokeWidth={2.8}
+    />
+    <Circle
+      cx={74.5}
+      cy={65}
+      r={11.5}
+      fill="none"
+      stroke={trim?.fill ?? STRIPE}
+      strokeWidth={2.8}
+    />
+    <Path d="M57 64 Q60 61 63 64" stroke={trim?.fill ?? STRIPE} strokeWidth={2.8} fill="none" />
   </G>
 );
 
@@ -431,13 +447,18 @@ export function Character({
   mood = 'idle',
   size = 120,
   still = false,
+  trim,
 }: {
   name: CharacterName;
   mood?: Mood;
   size?: number;
   still?: boolean;
+  /** Overrides what the character is wearing, for previews. */
+  trim?: Trim;
 }) {
   const { effectiveReduceMotion } = useGuest();
+  const worn = useOutfit(name);
+  const outfit = trim ?? worn;
   const calm = still || effectiveReduceMotion;
   const bob = useRef(new Animated.Value(0)).current;
   const hop = useRef(new Animated.Value(0)).current;
@@ -455,7 +476,10 @@ export function Character({
         useNativeDriver: true,
       });
     const pace = name === 'nahla' ? 520 : mood === 'resting' ? 2200 : 1500;
-    const loop = Animated.loop(Animated.sequence([ease(bob, 1, pace), ease(bob, 0, pace)]));
+    // A few breaths, then still: endless motion drains the battery and distracts.
+    const loop = Animated.loop(Animated.sequence([ease(bob, 1, pace), ease(bob, 0, pace)]), {
+      iterations: name === 'nahla' ? 12 : 5,
+    });
     loop.start();
     const jump =
       mood === 'celebrating' || mood === 'happy'
@@ -503,7 +527,7 @@ export function Character({
         }}
       >
         <Svg width={size} height={size * (130 / 120)} viewBox="0 0 120 130">
-          {DRAWINGS[name]({ mood, blink })}
+          {DRAWINGS[name]({ mood, blink, trim: outfit })}
         </Svg>
       </Animated.View>
     </View>

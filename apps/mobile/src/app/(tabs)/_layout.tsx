@@ -1,12 +1,12 @@
 import { Tabs } from 'expo-router';
 import { colors, fonts } from '../../design/tokens';
-import { TabGlyph } from '../../design/ui';
+import { TabGlyph } from '../../design/icons';
 
 export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.forest,
+        tabBarActiveTintColor: colors.forestDark,
         tabBarInactiveTintColor: colors.muted,
         tabBarLabelStyle: { fontSize: 13, fontFamily: fonts.displaySemi },
         tabBarStyle: {
@@ -28,6 +28,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Journey',
+          headerShown: false,
           tabBarLabel: 'Journey',
           tabBarAccessibilityLabel: 'Journey tab',
           tabBarIcon: ({ color, focused }) => (
@@ -43,6 +44,17 @@ export default function TabLayout() {
           tabBarAccessibilityLabel: 'Practice tab — directly accessible guides',
           tabBarIcon: ({ color, focused }) => (
             <TabGlyph kind="practice" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="quests"
+        options={{
+          title: 'Quests',
+          tabBarLabel: 'Quests',
+          tabBarAccessibilityLabel: 'Quests tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabGlyph kind="quests" color={color} focused={focused} />
           ),
         }}
       />

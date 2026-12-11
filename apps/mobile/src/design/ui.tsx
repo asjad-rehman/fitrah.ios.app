@@ -809,9 +809,10 @@ export function ArabicPassage({
         style={[
           styles.arabicText,
           {
-            fontSize: Math.round(28 * textMultiplier),
+            // Long passages are set smaller; they carry few vowel marks.
+            fontSize: Math.round((arabic.length > 70 ? 23 : 28) * textMultiplier),
             // Tall enough for stacked vowel marks; 46 cut them off above and below.
-            lineHeight: Math.round(68 * textMultiplier),
+            lineHeight: Math.round((arabic.length > 70 ? 50 : 68) * textMultiplier),
           },
         ]}
         accessibilityLanguage="ar"
@@ -846,7 +847,13 @@ export function CollapsibleSection({
   subtitle,
   children,
   defaultOpen = false,
-}: PropsWithChildren<{ title: string; subtitle?: string; defaultOpen?: boolean }>) {
+  onOpen,
+}: PropsWithChildren<{
+  title: string;
+  subtitle?: string;
+  defaultOpen?: boolean;
+  onOpen?: () => void;
+}>) {
   const [open, setOpen] = useState(defaultOpen);
   const { textMultiplier } = useGuest();
   return (
@@ -854,7 +861,10 @@ export function CollapsibleSection({
       <Pressable
         accessibilityRole="button"
         accessibilityState={{ expanded: open }}
-        onPress={() => setOpen((v) => !v)}
+        onPress={() => {
+          if (!open) onOpen?.();
+          setOpen(!open);
+        }}
         style={styles.collapsibleHeader}
       >
         <View style={{ flex: 1, gap: 2 }}>
@@ -930,11 +940,13 @@ export function BadgeMedallion({
  */
 export function SandboxBanner({ onExit }: { onExit: () => void }) {
   return (
-    <View style={styles.sandboxBanner} accessibilityRole="alert">
-      <View style={styles.sandboxTextWrap}>
-        <Text style={styles.sandboxTitle}>DRAFT REVIEW SANDBOX · NON-AUTHORITATIVE</Text>
-        <Text style={styles.sandboxCopy}>
-          Unreviewed preview fixtures only — not published Sabilo religious guidance.
+    <View style={styles.sandboxBanner}>
+      <View style={styles.sandboxTextWrap} accessible accessibilityRole="alert">
+        <Text style={styles.sandboxTitle} maxFontSizeMultiplier={1.4}>
+          Draft review sandbox
+        </Text>
+        <Text style={styles.sandboxCopy} maxFontSizeMultiplier={1.4}>
+          No scholar has reviewed this. Not guidance.
         </Text>
       </View>
       <Pressable
@@ -943,7 +955,9 @@ export function SandboxBanner({ onExit }: { onExit: () => void }) {
         onPress={onExit}
         style={styles.sandboxExit}
       >
-        <Text style={styles.sandboxExitText}>Exit</Text>
+        <Text style={styles.sandboxExitText} maxFontSizeMultiplier={1.4}>
+          Exit
+        </Text>
       </Pressable>
     </View>
   );
@@ -975,48 +989,6 @@ export function FadeStepView({
     <Animated.View style={{ opacity, transform: [{ translateY }], gap: spacing.lg }}>
       {children}
     </Animated.View>
-  );
-}
-
-export function TabGlyph({
-  kind,
-  color,
-  focused,
-}: {
-  kind: 'journey' | 'practice' | 'ask' | 'profile';
-  color: ColorValue;
-  focused: boolean;
-}) {
-  return (
-    <View
-      style={[
-        styles.glyphWrap,
-        focused && { backgroundColor: colors.forestSoft, borderRadius: 10 },
-      ]}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      {kind === 'journey' ? (
-        <View style={[styles.glyphCircle, { borderColor: color }]}>
-          <View style={[styles.glyphDot, { backgroundColor: color }]} />
-        </View>
-      ) : kind === 'practice' ? (
-        <View style={styles.glyphBars}>
-          <View style={[styles.glyphBar, { backgroundColor: color, width: 14 }]} />
-          <View style={[styles.glyphBar, { backgroundColor: color, width: 10 }]} />
-          <View style={[styles.glyphBar, { backgroundColor: color, width: 14 }]} />
-        </View>
-      ) : kind === 'ask' ? (
-        <View style={[styles.glyphBubble, { borderColor: color }]}>
-          <View style={[styles.glyphDotSmall, { backgroundColor: color }]} />
-        </View>
-      ) : (
-        <View style={styles.glyphProfile}>
-          <View style={[styles.glyphHead, { borderColor: color }]} />
-          <View style={[styles.glyphShoulders, { borderColor: color }]} />
-        </View>
-      )}
-    </View>
   );
 }
 
@@ -1370,58 +1342,23 @@ const styles = StyleSheet.create({
   medallionTitleMuted: { color: colors.muted },
   medallionSub: { color: colors.muted, fontSize: 12 },
   sandboxBanner: {
-    alignItems: 'center',
-    backgroundColor: colors.warningSoft,
-    borderColor: colors.gold,
-    borderRadius: radii.control,
-    borderWidth: 1.5,
     flexDirection: 'row',
-    gap: spacing.sm,
-    justifyContent: 'space-between',
-    padding: spacing.md,
+    alignItems: 'center',
+    gap: spacing.md,
+    backgroundColor: colors.gold,
+    paddingLeft: spacing.lg,
+    paddingRight: spacing.md,
+    paddingVertical: 6,
   },
   sandboxTextWrap: { flex: 1, gap: 2 },
-  sandboxTitle: { color: colors.warning, fontSize: 11, fontWeight: '800', letterSpacing: 0.6 },
-  sandboxCopy: { color: colors.ink, fontSize: 13 },
+  sandboxTitle: { color: colors.goldInk, fontFamily: fonts.display, fontSize: 16 },
+  sandboxCopy: { color: colors.goldInk, fontSize: 14, lineHeight: 19 },
   sandboxExit: {
     backgroundColor: colors.surface,
-    borderColor: colors.gold,
     borderRadius: radii.pill,
-    borderWidth: 1,
     minHeight: 48,
     justifyContent: 'center',
-    paddingHorizontal: 14,
+    paddingHorizontal: 18,
   },
-  sandboxExitText: { color: colors.warning, fontSize: 13, fontWeight: '700' },
-  glyphWrap: { width: 32, height: 26, alignItems: 'center', justifyContent: 'center' },
-  glyphCircle: {
-    width: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  glyphDot: { width: 6, height: 6, borderRadius: 3 },
-  glyphBars: { gap: 3, alignItems: 'flex-start' },
-  glyphBar: { height: 2.2, borderRadius: 2 },
-  glyphBubble: {
-    width: 18,
-    height: 15,
-    borderRadius: 6,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  glyphDotSmall: { width: 4, height: 4, borderRadius: 2 },
-  glyphProfile: { alignItems: 'center', gap: 2 },
-  glyphHead: { width: 8, height: 8, borderRadius: 4, borderWidth: 2 },
-  glyphShoulders: {
-    width: 16,
-    height: 7,
-    borderTopLeftRadius: 8,
-    borderTopRightRadius: 8,
-    borderWidth: 2,
-    borderBottomWidth: 0,
-  },
+  sandboxExitText: { color: colors.goldInk, fontFamily: fonts.display, fontSize: 16 },
 });

@@ -8,6 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { colors, fonts } from '../design/tokens';
 import { LoadingScreen } from '../design/ui';
+import { GameProvider, useGame } from '../state/game-context';
 import { GuestProvider } from '../state/guest';
 import { useGuest } from '../state/guest-context';
 
@@ -20,7 +21,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <GuestProvider>
         <StatusBar style="dark" />
-        <RootNavigator />
+        <GameProvider>
+          <RootNavigator />
+        </GameProvider>
       </GuestProvider>
     </SafeAreaProvider>
   );
@@ -30,12 +33,13 @@ export default function RootLayout() {
 // loaded. Otherwise a cold start into a lesson overwrites it with an empty one.
 function RootNavigator() {
   const { ready } = useGuest();
+  const { ready: gameReady } = useGame();
   const [fontsLoaded, fontError] = useFonts({
     BalooBhaijaan2_600SemiBold,
     BalooBhaijaan2_700Bold,
   });
   // A missing font falls back to the system face; it must not block learning.
-  if (!ready || (!fontsLoaded && !fontError)) return <LoadingScreen />;
+  if (!ready || !gameReady || (!fontsLoaded && !fontError)) return <LoadingScreen />;
 
   return (
     <Stack
@@ -48,10 +52,11 @@ function RootNavigator() {
       }}
     >
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="lesson/[slug]"
-        options={{ title: 'Lesson', headerBackTitle: 'Journey' }}
-      />
+      <Stack.Screen name="lesson/[slug]" options={{ headerShown: false }} />
+      <Stack.Screen name="review" options={{ headerShown: false }} />
+      <Stack.Screen name="map" options={{ headerShown: false }} />
+      <Stack.Screen name="support" options={{ title: 'Support Sabilo' }} />
+      <Stack.Screen name="dev-cast" options={{ title: 'Cast (development)' }} />
       <Stack.Screen
         name="practice/[slug]"
         options={{ title: 'Practice Guide', headerBackTitle: 'Practice' }}
