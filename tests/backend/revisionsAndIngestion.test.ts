@@ -130,8 +130,8 @@ describe('Content revisions, withdrawals & progress reconciliation', () => {
 });
 
 describe('Editor content ingestion & validation workflow', () => {
-  it('ingests SAMPLE_DRAFT_CATALOG into an empty authoritative catalog and isolated draft bundle', () => {
-    const result = ingestCatalogBundle(SAMPLE_DRAFT_CATALOG, '2026-12-10T19:00:00Z');
+  it('ingests SAMPLE_DRAFT_CATALOG into an empty authoritative catalog and isolated draft bundle', async () => {
+    const result = await ingestCatalogBundle(SAMPLE_DRAFT_CATALOG, '2026-12-10T19:00:00Z');
     expect(result.ok).toBe(true);
     if (!result.ok) return;
 
@@ -149,17 +149,17 @@ describe('Editor content ingestion & validation workflow', () => {
     expect(result.report.items.every((item) => !item.includedInPublishedCatalog)).toBe(true);
   });
 
-  it('rejects malformed references, duplicate IDs, and unreviewed published attempts', () => {
+  it('rejects malformed references, duplicate IDs, and unreviewed published attempts', async () => {
     const brokenRef = structuredClone(SAMPLE_DRAFT_CATALOG);
     brokenRef.lessons[0] = { ...brokenRef.lessons[0]!, sourceIds: ['missing-src'] };
-    expect(ingestCatalogBundle(brokenRef).ok).toBe(false);
+    expect((await ingestCatalogBundle(brokenRef)).ok).toBe(false);
 
     const dupIds = structuredClone(SAMPLE_DRAFT_CATALOG);
     dupIds.sources.push({ ...dupIds.sources[0]! });
-    expect(ingestCatalogBundle(dupIds).ok).toBe(false);
+    expect((await ingestCatalogBundle(dupIds)).ok).toBe(false);
 
     const unreviewedPub = structuredClone(SAMPLE_DRAFT_CATALOG);
     unreviewedPub.lessons[0] = { ...unreviewedPub.lessons[0]!, status: 'published' };
-    expect(ingestCatalogBundle(unreviewedPub).ok).toBe(false);
+    expect((await ingestCatalogBundle(unreviewedPub)).ok).toBe(false);
   });
 });

@@ -3,8 +3,9 @@ import path from 'node:path';
 import {
   CONTRACT_VERSION,
   SAMPLE_DRAFT_CATALOG,
+  buildLifecycleReadinessReport,
   projectDraftSandboxCatalog,
-  projectPublishedCatalog,
+  projectPublishedCatalogVerified,
   validateContentCatalog,
   validatePublishedCatalogResponse,
   type ContentCatalog,
@@ -37,6 +38,7 @@ export interface IngestionItemReport {
   status: string;
   includedInPublishedCatalog: boolean;
   reasons: string[];
+  computedIntegrityHash?: string;
 }
 
 export interface IngestionReport {
@@ -69,22 +71,33 @@ export type IngestionResult =
       report: IngestionReport;
     };
 
+export interface IngestionOptions {
+  /** Require SHA-256 approvedContentHash on published items (default true). */
+  requireIntegritySeal?: boolean;
+}
+
 /**
- * Validates raw editor catalog input, enforces schema/revision/publication rules,
- * emits a strictly authoritative published catalog, and isolates unreviewed drafts
- * into a clearly marked non-authoritative review bundle.
+ * Validates raw editor catalog input, enforces schema/revision/publication & integrity-seal rules,
+ * emits a strictly authoritative published catalog, and isolates unreviewed or seal-invalid items
+ * into exclusion reports and non-authoritative draft review bundles.
  */
-export function ingestCatalogBundle(
+export async function ingestCatalogBundle(
   rawCatalog: unknown,
   generatedAt: string = new Date().toISOString(),
-): IngestionResult {
+  options: IngestionOptions = {},
+): Promise<IngestionResult> {
   const validation = validateContentCatalog(rawCatalog);
   if (!validation.ok) {
     return { ok: false, issues: validation.issues };
   }
 
   const catalog: ContentCatalog = validation.data;
-  const authoritativeCatalog = projectPublishedCatalog(catalog, generatedAt);
+  const requireIntegritySeal = options.requireIntegritySeal ?? true;
+  const { catalog: authoritativeCatalog, excluded } = await projectPublishedCatalogVerified(
+    catalog,
+    generatedAt,
+    { requireIntegritySeal },
+  );
   const authoritativeCheck = validatePublishedCatalogResponse(authoritativeCatalog);
   if (!authoritativeCheck.ok) {
     return { ok: false, issues: authoritativeCheck.issues };
@@ -104,71 +117,51 @@ export function ingestCatalogBundle(
     sources: Array.from(sandbox.sourcesById.values()),
   };
 
-  const publishedLessonIds = new Set(
-    authoritativeCatalog.lessons.map((l) => `${l.id}::v${l.version}`),
+  const readiness = await buildLifecycleReadinessReport(catalog);
+  const readinessByKey = new Map(
+    readiness.map(
+      (entry) => [`${entry.contentType}:${entry.id}::v${entry.version}`, entry] as const,
+    ),
   );
-  const publishedGuideIds = new Set(
-    authoritativeCatalog.guides.map((g) => `${g.id}::v${g.version}`),
+  const excludedByKey = new Map(
+    excluded.map(
+      (entry) => [`${entry.contentType}:${entry.id}::v${entry.version}`, entry] as const,
+    ),
   );
-  const sourceMap = new Map(catalog.sources.map((s) => [s.id, s]));
 
   const items: IngestionItemReport[] = [
     ...catalog.lessons.map((lesson): IngestionItemReport => {
-      const included = publishedLessonIds.has(`${lesson.id}::v${lesson.version}`);
-      const reasons: string[] = [];
-      if (!included) {
-        if (lesson.status !== 'published') reasons.push(`status is "${lesson.status}"`);
-        if (lesson.review.decision !== 'approved') {
-          reasons.push(`review decision is "${lesson.review.decision}"`);
-        }
-        for (const srcId of lesson.sourceIds) {
-          const src = sourceMap.get(srcId);
-          if (
-            !src ||
-            src.verificationStatus !== 'verified' ||
-            src.type === 'editorial_placeholder'
-          ) {
-            reasons.push(`source "${srcId}" pending verification`);
-          }
-        }
-      }
+      const key = `lesson:${lesson.id}::v${lesson.version}`;
+      const excl = excludedByKey.get(key);
+      const ready = readinessByKey.get(key);
       return {
         contentType: 'lesson',
         id: lesson.id,
         slug: lesson.slug,
         version: lesson.version,
         status: lesson.status,
-        includedInPublishedCatalog: included,
-        reasons,
+        includedInPublishedCatalog: excl === undefined,
+        reasons: excl ? excl.reasons : [],
+        ...(ready?.computedIntegrityHash
+          ? { computedIntegrityHash: ready.computedIntegrityHash }
+          : {}),
       };
     }),
     ...catalog.guides.map((guide): IngestionItemReport => {
-      const included = publishedGuideIds.has(`${guide.id}::v${guide.version}`);
-      const reasons: string[] = [];
-      if (!included) {
-        if (guide.status !== 'published') reasons.push(`status is "${guide.status}"`);
-        if (guide.review.decision !== 'approved') {
-          reasons.push(`review decision is "${guide.review.decision}"`);
-        }
-        for (const srcId of guide.sourceIds) {
-          const src = sourceMap.get(srcId);
-          if (
-            !src ||
-            src.verificationStatus !== 'verified' ||
-            src.type === 'editorial_placeholder'
-          ) {
-            reasons.push(`source "${srcId}" pending verification`);
-          }
-        }
-      }
+      const key = `guide:${guide.id}::v${guide.version}`;
+      const excl = excludedByKey.get(key);
+      const ready = readinessByKey.get(key);
       return {
         contentType: 'guide',
         id: guide.id,
         slug: guide.slug,
         version: guide.version,
         status: guide.status,
-        includedInPublishedCatalog: included,
-        reasons,
+        includedInPublishedCatalog: excl === undefined,
+        reasons: excl ? excl.reasons : [],
+        ...(ready?.computedIntegrityHash
+          ? { computedIntegrityHash: ready.computedIntegrityHash }
+          : {}),
       };
     }),
   ];
@@ -229,40 +222,42 @@ const isMainEntry =
   process.argv.some((arg) => arg.endsWith('ingestCatalog.ts'));
 
 if (isMainEntry) {
-  const scriptIdx = process.argv.findIndex((arg) => arg.endsWith('ingestCatalog.ts'));
-  const { inputPath, outDir } = parseCliArgs(process.argv.slice(scriptIdx + 1));
-  let rawInput: unknown = SAMPLE_DRAFT_CATALOG;
+  void (async () => {
+    const scriptIdx = process.argv.findIndex((arg) => arg.endsWith('ingestCatalog.ts'));
+    const { inputPath, outDir } = parseCliArgs(process.argv.slice(scriptIdx + 1));
+    let rawInput: unknown = SAMPLE_DRAFT_CATALOG;
 
-  if (inputPath) {
-    const resolved = path.resolve(process.cwd(), inputPath);
-    rawInput = JSON.parse(fs.readFileSync(resolved, 'utf8')) as unknown;
-  }
+    if (inputPath) {
+      const resolved = path.resolve(process.cwd(), inputPath);
+      rawInput = JSON.parse(fs.readFileSync(resolved, 'utf8')) as unknown;
+    }
 
-  const res = ingestCatalogBundle(rawInput);
-  if (!res.ok) {
-    console.error('Content ingestion validation failed:', JSON.stringify(res.issues, null, 2));
-    process.exit(1);
-  }
+    const res = await ingestCatalogBundle(rawInput);
+    if (!res.ok) {
+      console.error('Content ingestion validation failed:', JSON.stringify(res.issues, null, 2));
+      process.exit(1);
+    }
 
-  if (outDir) {
-    const targetDir = path.resolve(process.cwd(), outDir);
-    fs.mkdirSync(targetDir, { recursive: true });
-    fs.writeFileSync(
-      path.join(targetDir, 'published-catalog.json'),
-      JSON.stringify(res.authoritativeCatalog, null, 2) + '\n',
-      'utf8',
-    );
-    fs.writeFileSync(
-      path.join(targetDir, 'draft-review-bundle.json'),
-      JSON.stringify(res.draftReviewBundle, null, 2) + '\n',
-      'utf8',
-    );
-    fs.writeFileSync(
-      path.join(targetDir, 'ingestion-report.json'),
-      JSON.stringify(res.report, null, 2) + '\n',
-      'utf8',
-    );
-  }
+    if (outDir) {
+      const targetDir = path.resolve(process.cwd(), outDir);
+      fs.mkdirSync(targetDir, { recursive: true });
+      fs.writeFileSync(
+        path.join(targetDir, 'published-catalog.json'),
+        JSON.stringify(res.authoritativeCatalog, null, 2) + '\n',
+        'utf8',
+      );
+      fs.writeFileSync(
+        path.join(targetDir, 'draft-review-bundle.json'),
+        JSON.stringify(res.draftReviewBundle, null, 2) + '\n',
+        'utf8',
+      );
+      fs.writeFileSync(
+        path.join(targetDir, 'ingestion-report.json'),
+        JSON.stringify(res.report, null, 2) + '\n',
+        'utf8',
+      );
+    }
 
-  console.log(JSON.stringify(res.report, null, 2));
+    console.log(JSON.stringify(res.report, null, 2));
+  })();
 }

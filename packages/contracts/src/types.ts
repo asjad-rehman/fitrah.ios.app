@@ -54,6 +54,11 @@ export interface ReviewMetadata {
   reviewerRole?: string;
   reviewedAt?: string;
   approvedVersion?: number;
+  /**
+   * Lowercase 64-hex SHA-256 integrity seal computed over canonical claim-bearing fields
+   * of the reviewed item (steps, Arabic/translations, school scope, exercises, verified sources).
+   */
+  approvedContentHash?: string;
   notes?: string;
 }
 

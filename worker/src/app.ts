@@ -3,7 +3,7 @@ import {
   SAMPLE_DRAFT_CATALOG,
   buildAskAbstentionResponse,
   parseContentCatalog,
-  projectPublishedCatalog,
+  projectPublishedCatalogVerified,
   validateAskRequest,
   validateAskSuccessResponse,
   verifyAskCitations,
@@ -31,6 +31,8 @@ export interface WorkerAppOptions {
   maxAskBodyBytes?: number;
   askTimeoutMs?: number;
   enableLocalTestScenarios?: boolean;
+  /** When true, published items without approvedContentHash are excluded (mismatched hashes are always excluded). */
+  requireIntegritySeal?: boolean;
   now?: () => Date;
   generateRequestId?: () => string;
 }
@@ -189,11 +191,15 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
   const maxAskBodyBytes = options.maxAskBodyBytes ?? DEFAULT_MAX_ASK_BODY_BYTES;
   const askTimeoutMs = options.askTimeoutMs ?? DEFAULT_ASK_TIMEOUT_MS;
   const enableLocalTestScenarios = options.enableLocalTestScenarios ?? false;
+  const requireIntegritySeal = options.requireIntegritySeal ?? false;
   const now = options.now ?? (() => new Date());
   const generateRequestId = options.generateRequestId ?? defaultRequestId;
 
-  function buildPublishedCatalog(): PublishedCatalogResponse {
-    return projectPublishedCatalog(validatedCatalog, now().toISOString());
+  async function buildPublishedCatalog(): Promise<PublishedCatalogResponse> {
+    const result = await projectPublishedCatalogVerified(validatedCatalog, now().toISOString(), {
+      requireIntegritySeal,
+    });
+    return result.catalog;
   }
 
   async function handleAsk(request: Request, requestId: string): Promise<Response> {
@@ -234,7 +240,7 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
       return errorResponse(400, 'invalid_request', 'Malformed JSON request body.', requestId);
     }
 
-    const published = buildPublishedCatalog();
+    const published = await buildPublishedCatalog();
     const publishedLessonIds = new Set(published.lessons.map((l) => l.id));
     const validatedRequest = validateAskRequest(parsedJson, publishedLessonIds);
     if (!validatedRequest.ok) {
@@ -337,7 +343,7 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
         if (request.method !== 'GET') {
           return errorResponse(405, 'method_not_allowed', 'Use GET for /api/health.', requestId);
         }
-        const published = buildPublishedCatalog();
+        const published = await buildPublishedCatalog();
         return jsonResponse(
           {
             status: 'ok',
@@ -356,7 +362,7 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
         if (request.method !== 'GET') {
           return errorResponse(405, 'method_not_allowed', 'Use GET for /api/catalog.', requestId);
         }
-        return jsonResponse(buildPublishedCatalog(), 200, {
+        return jsonResponse(await buildPublishedCatalog(), 200, {
           'Cache-Control': 'public, max-age=60',
         });
       }

@@ -25,8 +25,10 @@ export function validateCatalogRevisions(catalog: ContentCatalog): RevisionValid
       slug: string;
       version: number;
       status: string;
+      schoolScope: string;
       supersededByVersion?: number;
       withdrawnAt?: string;
+      correctionNote?: string;
       review: { decision: string };
     },
   >(
@@ -79,6 +81,14 @@ export function validateCatalogRevisions(catalog: ContentCatalog): RevisionValid
               issues.push({
                 path: `${label}[${index}].supersededByVersion`,
                 message: `Superseded ${label.slice(0, -1)} "${item.id}" cannot point to unapproved status "${replacement.status}".`,
+              });
+            } else if (
+              replacement.schoolScope !== item.schoolScope &&
+              (!item.correctionNote || !item.correctionNote.toLowerCase().includes('scope'))
+            ) {
+              issues.push({
+                path: `${label}[${index}].supersededByVersion`,
+                message: `Superseded ${label.slice(0, -1)} "${item.id}" changed schoolScope ("${item.schoolScope}" -> "${replacement.schoolScope}") without documenting the scope change in correctionNote.`,
               });
             }
           }

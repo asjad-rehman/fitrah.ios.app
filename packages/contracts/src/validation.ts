@@ -1,3 +1,4 @@
+import { SHA256_HEX_RE } from './integrity';
 import { checkHumanApproval } from './publicationGate';
 import { validateCatalogRevisions } from './revisions';
 import {
@@ -167,6 +168,17 @@ function validateReviewMetadata(
       path: `${path}.approvedVersion`,
       message: 'approvedVersion must be a positive integer.',
     });
+  }
+  if (raw.approvedContentHash !== undefined) {
+    if (
+      typeof raw.approvedContentHash !== 'string' ||
+      !SHA256_HEX_RE.test(raw.approvedContentHash)
+    ) {
+      issues.push({
+        path: `${path}.approvedContentHash`,
+        message: 'approvedContentHash must be a 64-character lowercase hex SHA-256 digest.',
+      });
+    }
   }
   if (raw.notes !== undefined && typeof raw.notes !== 'string') {
     issues.push({ path: `${path}.notes`, message: 'notes must be a string.' });
