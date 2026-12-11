@@ -9,55 +9,35 @@ import type { Scene, School } from './scene';
 
 const WET = '#4FB3EE';
 
-/** Tiles, a tap and a basin. `flow` opens the tap. */
-function Washroom({
-  children,
-  tap = 160,
-  flow = 1,
-  t = 0,
-  basin = true,
-  to = 196,
-}: {
-  children?: ReactNode;
-  tap?: number | null;
-  flow?: number;
-  t?: number;
-  basin?: boolean;
-  /** Where the stream lands. */
-  to?: number;
-}) {
-  return (
-    <G>
-      <Rect width={320} height={240} fill="#DDF0FC" />
-      {[0, 1, 2, 3, 4].map((row) => (
-        <Path key={row} d={`M0 ${row * 48 + 24} H320`} stroke="#C7E4F6" strokeWidth={2} />
-      ))}
-      {[0, 1, 2, 3, 4, 5, 6].map((col) => (
-        <Path key={col} d={`M${col * 48 + 16} 0 V240`} stroke="#C7E4F6" strokeWidth={2} />
-      ))}
-      {basin ? (
-        <G>
-          <Path d="M34 204 H286 Q278 250 236 252 H84 Q42 250 34 204 Z" fill="#FFFFFF" />
-          <Rect x={26} y={196} width={268} height={13} rx={6.5} fill="#F2E7CF" />
-        </G>
-      ) : null}
-      {tap === null ? null : (
-        <G>
-          <Path
-            d={`M${tap + 96} -8 V22 Q${tap + 96} 34 ${tap + 80} 34 H${tap + 16} Q${tap} 34 ${tap} 48 V54`}
-            stroke="#E0A010"
-            strokeWidth={15}
-            strokeLinejoin="round"
-            fill="none"
-          />
-          <Rect x={tap - 11} y={46} width={22} height={11} rx={4} fill="#B97A06" />
-          {flow > 0.02 ? <Stream x={tap} from={57} to={to} width={9 * flow} t={t} /> : null}
-        </G>
-      )}
-      {children}
-    </G>
-  );
-}
+/** Tiles, a basin, and a tap over `tap` when the step uses one. */
+const washroom = (tap: number | null, basin = true) => (
+  <G>
+    <Rect width={320} height={240} fill="#DDF0FC" />
+    <Path
+      d={`${[0, 1, 2, 3, 4].map((row) => `M0 ${row * 48 + 24} H320`).join(' ')} ${[0, 1, 2, 3, 4, 5, 6].map((col) => `M${col * 48 + 16} 0 V240`).join(' ')}`}
+      stroke="#C7E4F6"
+      strokeWidth={2}
+    />
+    {basin ? (
+      <G>
+        <Path d="M34 204 H286 Q278 250 236 252 H84 Q42 250 34 204 Z" fill="#FFFFFF" />
+        <Rect x={26} y={196} width={268} height={13} rx={6.5} fill="#F2E7CF" />
+      </G>
+    ) : null}
+    {tap === null ? null : (
+      <G>
+        <Path
+          d={`M${tap + 96} -8 V22 Q${tap + 96} 34 ${tap + 80} 34 H${tap + 16} Q${tap} 34 ${tap} 48 V54`}
+          stroke="#E0A010"
+          strokeWidth={15}
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <Rect x={tap - 11} y={46} width={22} height={11} rx={4} fill="#B97A06" />
+      </G>
+    )}
+  </G>
+);
 
 function Stream({
   x,
@@ -146,11 +126,12 @@ function Tag({
 }
 
 const begin: Scene = {
+  back: washroom(null, false),
   seconds: 4.5,
   loops: 2,
   still: 0.6,
   draw: ({ t, wear }) => (
-    <Washroom tap={null} basin={false}>
+    <G>
       <FrontFigure wear={wear} hands={{ right: [106, 250], left: [214, 250], palms: 0 }} />
       {[0, 1, 2].map((i) => {
         const life = (t * 2 + i / 3) % 1;
@@ -168,11 +149,12 @@ const begin: Scene = {
         );
       })}
       <Circle cx={172} cy={146} r={7.5} fill={GLOW} />
-    </Washroom>
+    </G>
   ),
 };
 
 const hands: Scene = {
+  back: washroom(160),
   seconds: 3.4,
   loops: 3,
   still: 0.3,
@@ -182,7 +164,8 @@ const hands: Scene = {
     const rub = Math.sin(t * Math.PI * 6);
     const weave = t > 0.6;
     return (
-      <Washroom t={t} to={118}>
+      <G>
+        <Stream x={160} from={57} to={118} width={9} t={t} />
         <G>
           <OpenHand
             x={128}
@@ -214,7 +197,7 @@ const hands: Scene = {
         {drips(152, 168, t, 60)}
         {drips(178, 172, t, 40, 0.4)}
         <Tag x={160} y={222} text={weave ? 'Between the fingers' : 'Up to the wrists'} />
-      </Washroom>
+      </G>
     );
   },
 };
@@ -273,6 +256,7 @@ const scarfBack = (wear: Wear) =>
   ) : null;
 
 const mouth: Scene = {
+  back: washroom(44),
   seconds: 3.6,
   loops: 3,
   still: 0.36,
@@ -291,7 +275,8 @@ const mouth: Scene = {
     const spit = clamp((t - 0.78) * 8) * (1 - clamp((t - 0.95) * 20));
     const swish = Math.sin(t * Math.PI * 16) * 3;
     return (
-      <Washroom tap={44} flow={t < 0.2 ? 1 : 0.35} t={t} to={196}>
+      <G>
+        <Stream x={44} from={57} to={196} width={t < 0.2 ? 9 : 3} t={t} />
         <SideHead wear={wear}>
           {full > 0.02 ? (
             <Ellipse cx={222 + swish} cy={138} rx={13} ry={11} fill={WET} opacity={full * 0.8} />
@@ -320,12 +305,13 @@ const mouth: Scene = {
           text={t < 0.36 ? 'Take water' : t < 0.78 ? 'Swirl it' : 'Let it out'}
           w={110}
         />
-      </Washroom>
+      </G>
     );
   },
 };
 
 const nose: Scene = {
+  back: washroom(44),
   seconds: 3.6,
   loops: 3,
   still: 0.36,
@@ -343,7 +329,8 @@ const nose: Scene = {
     const inward = clamp((t - 0.3) * 8) * (1 - clamp((t - 0.5) * 8));
     const out = clamp((t - 0.64) * 6) * (1 - clamp((t - 0.92) * 14));
     return (
-      <Washroom tap={44} flow={t < 0.2 ? 1 : 0.35} t={t} to={196}>
+      <G>
+        <Stream x={44} from={57} to={196} width={t < 0.2 ? 9 : 3} t={t} />
         <SideHead wear={wear}></SideHead>
         <Cover wear={wear} />
         {inward > 0.02 ? (
@@ -368,12 +355,13 @@ const nose: Scene = {
           sleeve={LOOKS[wear].cloth}
         />
         <Tag x={86} y={222} text={t < 0.5 ? 'Draw it in gently' : 'Blow it out'} w={148} />
-      </Washroom>
+      </G>
     );
   },
 };
 
 const face: Scene = {
+  back: washroom(null, false),
   seconds: 3.6,
   loops: 3,
   still: 0.5,
@@ -392,7 +380,7 @@ const face: Scene = {
     const y = lerp(64, 158, move);
     const look = LOOKS[wear];
     return (
-      <Washroom tap={null} basin={false} t={t}>
+      <G>
         <Path d="M92 250 Q94 206 130 196 H190 Q226 206 228 250 Z" fill={look.cloth} />
         {wear === 'scarf' ? <Rect x={96} y={90} width={128} height={110} fill={look.head} /> : null}
         <Rect x={142} y={166} width={36} height={38} rx={10} fill={SKIN_DARK} />
@@ -447,13 +435,14 @@ const face: Scene = {
         <Tag x={270} y={58} text="Hairline" />
         <Tag x={278} y={112} text="Ear" />
         <Tag x={272} y={172} text="Chin" />
-      </Washroom>
+      </G>
     );
   },
 };
 
 /** The arm lies across the stage. The second half of the step shows the other arm. */
 const arms: Scene = {
+  back: washroom(null),
   seconds: 3.4,
   loops: 6,
   still: 0.6,
@@ -474,7 +463,7 @@ const arms: Scene = {
     const look = LOOKS[wear];
     const x = lerp(72, 232, slide);
     return (
-      <Washroom tap={null} t={t}>
+      <G>
         <G transform={first ? undefined : 'translate(320 0) scale(-1 1)'}>
           <Stream x={lerp(66, 206, slide)} from={-4} to={112} width={10} t={t} />
           <Path d="M236 128 L336 44" stroke={look.cloth} strokeWidth={56} strokeLinecap="round" />
@@ -530,7 +519,7 @@ const arms: Scene = {
         </G>
         <Tag x={first ? 244 : 76} y={186} text="Elbow too" />
         <Tag x={160} y={222} text={first ? 'Right arm' : 'Left arm'} />
-      </Washroom>
+      </G>
     );
   },
 };
@@ -543,6 +532,7 @@ const HEAD_PART: Record<School, { d: string; label: string }> = {
   shafii: { d: 'M214 58 L222 49', label: 'Any part at least' },
 };
 const head: Scene = {
+  back: washroom(null, false),
   seconds: 4.6,
   loops: 2,
   still: 0.4,
@@ -563,7 +553,7 @@ const head: Scene = {
     const hy = 96 + Math.sin(a) * 62;
     const part = HEAD_PART[school];
     return (
-      <Washroom tap={null} basin={false} t={t}>
+      <G>
         <G transform="translate(-76 18)">
           <SideHead wear={wear}>
             <Hair />
@@ -591,12 +581,13 @@ const head: Scene = {
         </G>
         <Tag x={62} y={52} text={t < 0.51 ? 'Front to back' : 'And back again'} w={126} />
         <Tag x={160} y={222} text={part.label} />
-      </Washroom>
+      </G>
     );
   },
 };
 
 const ears: Scene = {
+  back: washroom(null, false),
   seconds: 4,
   loops: 2,
   still: 0.5,
@@ -604,7 +595,7 @@ const ears: Scene = {
     const turn = t * Math.PI * 4;
     const up = Math.sin(turn);
     return (
-      <Washroom tap={null} basin={false} t={t}>
+      <G>
         <Path d="M70 -10 Q44 120 96 250 H330 V-10 Z" fill={SKIN} />
         <Path
           d="M120 -10 Q108 60 150 70 Q232 60 250 130 Q262 200 238 250 H330 V-10 Z"
@@ -661,12 +652,13 @@ const ears: Scene = {
         </G>
         <Tag x={78} y={120} text="Finger inside" />
         <Tag x={262} y={38} text="Thumb behind" />
-      </Washroom>
+      </G>
     );
   },
 };
 
 const feet: Scene = {
+  back: washroom(null),
   seconds: 3.4,
   loops: 6,
   still: 0.6,
@@ -690,7 +682,7 @@ const feet: Scene = {
     const y = lerp(150, 112, slide);
     const poke = toes ? Math.sin((s - 0.7) * 60) * 5 : 0;
     return (
-      <Washroom tap={null} t={t}>
+      <G>
         <G transform={first ? undefined : 'translate(320 0) scale(-1 1)'}>
           <Stream x={lerp(96, 206, slide)} from={-4} to={lerp(138, 104, slide)} width={10} t={t} />
           <Path d="M204 -10 H262 V60 H204 Z" fill={look.cloth} />
@@ -764,17 +756,18 @@ const feet: Scene = {
           y={222}
           text={`${first ? 'Right foot' : 'Left foot'}${toes ? ', between the toes' : ''}`}
         />
-      </Washroom>
+      </G>
     );
   },
 };
 
 const done: Scene = {
+  back: washroom(null, false),
   seconds: 4,
   loops: 2,
   still: 0.5,
   draw: ({ t, wear }) => (
-    <Washroom tap={null} basin={false}>
+    <G>
       <FrontFigure wear={wear} hands={{ right: [106, 250], left: [214, 250], palms: 0 }} />
       {[
         [62, 60],
@@ -795,7 +788,7 @@ const done: Scene = {
           />
         );
       })}
-    </Washroom>
+    </G>
   ),
 };
 

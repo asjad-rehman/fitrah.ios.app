@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { fonts } from '../../design/tokens';
 import { BackSitting, FrontFigure } from './front-figure';
@@ -11,41 +10,38 @@ import { SideFigure } from './side-figure';
 const HEELS = 104;
 
 /** A quiet room: wall, arch, and a mat that runs towards the qiblah. */
-function Room({ children, arrow = true }: { children: ReactNode; arrow?: boolean }) {
-  return (
-    <G>
-      <Rect width={320} height={240} fill="#E3F3EE" />
-      <Path d="M206 212 V96 Q252 34 298 96 V212 Z" fill="#CDE7DF" />
-      <Path d="M218 212 V102 Q252 54 286 102 V212 Z" fill="#DAEEE8" />
-      <Rect y={212} width={320} height={28} fill="#C9DED7" />
-      <Path d="M64 210 H278 L286 221 H56 Z" fill="#C8442E" />
-      <Path d="M71 213 H272 L276 218 H66 Z" fill="none" stroke={GLOW} strokeWidth={1.8} />
-      {children}
-      {arrow ? (
-        <G>
-          <Path
-            d="M262 229.500 H294 M287 223.500 L294 229.500 L287 235.500"
-            stroke="#075445"
-            strokeWidth={3}
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            fill="none"
-          />
-          <SvgText
-            x={256}
-            y={234}
-            fontSize={13}
-            fontFamily={fonts.display}
-            fill="#075445"
-            textAnchor="end"
-          >
-            Qiblah
-          </SvgText>
-        </G>
-      ) : null}
-    </G>
-  );
-}
+const room = (arrow = true) => (
+  <G>
+    <Rect width={320} height={240} fill="#E3F3EE" />
+    <Path d="M206 212 V96 Q252 34 298 96 V212 Z" fill="#CDE7DF" />
+    <Path d="M218 212 V102 Q252 54 286 102 V212 Z" fill="#DAEEE8" />
+    <Rect y={212} width={320} height={28} fill="#C9DED7" />
+    <Path d="M64 210 H278 L286 221 H56 Z" fill="#C8442E" />
+    <Path d="M71 213 H272 L276 218 H66 Z" fill="none" stroke={GLOW} strokeWidth={1.8} />
+    {arrow ? (
+      <G>
+        <Path
+          d="M262 229.500 H294 M287 223.500 L294 229.500 L287 235.500"
+          stroke="#075445"
+          strokeWidth={3}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <SvgText
+          x={256}
+          y={234}
+          fontSize={13}
+          fontFamily={fonts.display}
+          fill="#075445"
+          textAnchor="end"
+        >
+          Qiblah
+        </SvgText>
+      </G>
+    ) : null}
+  </G>
+);
 
 const side = (pose: Pose, wear: Wear) => (
   <SideFigure pose={pose} x={HEELS} floor={STAGE.floor} wear={wear} />
@@ -103,11 +99,12 @@ function Level({ y, label, on = 1 }: { y: number; label: string; on?: number }) 
 }
 
 const intend: Scene = {
+  back: room(),
   seconds: 4,
   loops: 2,
   still: 0.6,
   draw: ({ t, wear }) => (
-    <Room>
+    <G>
       {side(POSES.sides, wear)}
       <Circle
         cx={HEELS + 6}
@@ -131,11 +128,12 @@ const intend: Scene = {
           />
         );
       })}
-    </Room>
+    </G>
   ),
 };
 
 const opening: Scene = {
+  back: room(false),
   seconds: 4.5,
   loops: 3,
   still: 0.45,
@@ -155,18 +153,19 @@ const opening: Scene = {
     const y = lerp(206, top, up);
     const dx = lerp(58, out, up);
     return (
-      <Room arrow={false}>
+      <G>
         <FrontFigure
           wear={wear}
           hands={{ right: [160 - dx, y], left: [160 + dx, y], palms: up > 0.3 ? 1 : 0 }}
         />
         <Level y={ears ? 70 : 118} label={ears ? 'Ears' : 'Shoulders'} on={clamp(up * 2 - 1)} />
-      </Room>
+      </G>
     );
   },
 };
 
 const standing: Scene = {
+  back: room(false),
   seconds: 5,
   loops: 2,
   still: 0.7,
@@ -181,7 +180,7 @@ const standing: Scene = {
     const breath = Math.sin(t * Math.PI * 4) * 0.8;
     if (school === 'maliki')
       return (
-        <Room arrow={false}>
+        <G>
           <FrontFigure
             wear={wear}
             hands={{
@@ -190,11 +189,11 @@ const standing: Scene = {
               palms: 0,
             }}
           />
-        </Room>
+        </G>
       );
     const y = (school === 'shafii' ? 164 : 206) + breath;
     return (
-      <Room arrow={false}>
+      <G>
         <FrontFigure
           wear={wear}
           hands={{
@@ -204,12 +203,13 @@ const standing: Scene = {
           }}
         />
         <Level y={190} label="Navel" on={clamp(set * 2 - 1)} />
-      </Room>
+      </G>
     );
   },
 };
 
 const bowing: Scene = {
+  back: room(),
   seconds: 5.5,
   loops: 2,
   still: 0.65,
@@ -225,7 +225,7 @@ const bowing: Scene = {
     const pose = play([...lift, [0.52, POSES.bow], [0.98, POSES.bow]], t);
     const held = clamp((t - 0.55) * 8);
     return (
-      <Room>
+      <G>
         {side(pose, wear)}
         <G opacity={held}>
           <Path
@@ -248,12 +248,13 @@ const bowing: Scene = {
           </SvgText>
         </G>
         {ring([HEELS - 1, STAGE.floor - 54], held, 'knee')}
-      </Room>
+      </G>
     );
   },
 };
 
 const rising: Scene = {
+  back: room(),
   seconds: 4.5,
   loops: 2,
   still: 0.75,
@@ -266,7 +267,7 @@ const rising: Scene = {
         ]
       : [[0.52, POSES.sides]];
     return (
-      <Room>
+      <G>
         {side(play([[0.12, POSES.bow], ...after, [1, POSES.sides]], t), wear)}
         <Path
           d={`M${HEELS - 44} 120 V58 M${HEELS - 53} 69 L${HEELS - 44} 58 L${HEELS - 35} 69`}
@@ -285,7 +286,7 @@ const rising: Scene = {
             t,
           )}
         />
-      </Room>
+      </G>
     );
   },
 };
@@ -302,6 +303,7 @@ const points = (pose: Pose): [XY, string][] => {
 };
 
 const prostrating: Scene = {
+  back: room(),
   seconds: 7,
   loops: 2,
   still: 0.9,
@@ -317,20 +319,21 @@ const prostrating: Scene = {
       t,
     );
     return (
-      <Room>
+      <G>
         {side(pose, wear)}
         {points(floor).map(([p, name], i) => ring(p, clamp((t - 0.56 - i * 0.07) * 10), name))}
-      </Room>
+      </G>
     );
   },
 };
 
 const sittingBetween: Scene = {
+  back: room(),
   seconds: 4.5,
   loops: 2,
   still: 0.8,
   draw: ({ t, school, wear }) => (
-    <Room>
+    <G>
       {side(
         play(
           [
@@ -342,18 +345,19 @@ const sittingBetween: Scene = {
         ),
         wear,
       )}
-    </Room>
+    </G>
   ),
 };
 
 const second: Scene = {
+  back: room(),
   seconds: 5,
   loops: 2,
   still: 0.85,
   draw: ({ t, school, wear }) => {
     const floor = down(school, wear);
     return (
-      <Room>
+      <G>
         {side(
           play(
             [
@@ -366,17 +370,18 @@ const second: Scene = {
           wear,
         )}
         {points(floor).map(([p, name]) => ring(p, clamp((t - 0.5) * 8), name))}
-      </Room>
+      </G>
     );
   },
 };
 
 const standingUp: Scene = {
+  back: room(),
   seconds: 5,
   loops: 2,
   still: 0.95,
   draw: ({ t, school, wear }) => (
-    <Room>
+    <G>
       {side(
         play(
           school === 'shafii'
@@ -396,11 +401,18 @@ const standingUp: Scene = {
         ),
         wear,
       )}
-    </Room>
+    </G>
   ),
 };
 
 const finalSitting: Scene = {
+  back: (
+    <G>
+      <Rect width={320} height={240} fill="#E3F3EE" />
+      <Path d="M0 208 H164 V240 H0 Z" fill="#C8442E" />
+      <Path d="M0 214 H164" stroke={GLOW} strokeWidth={2} />
+    </G>
+  ),
   seconds: 6,
   loops: 3,
   still: 0.7,
@@ -416,9 +428,6 @@ const finalSitting: Scene = {
     );
     return (
       <G>
-        <Rect width={320} height={240} fill="#E3F3EE" />
-        <Path d="M0 208 H164 V240 H0 Z" fill="#C8442E" />
-        <Path d="M0 214 H164" stroke={GLOW} strokeWidth={2} />
         <G transform="translate(-72 14)">
           <BackSitting wear={wear} turn={0} seat={seat} />
         </G>
@@ -434,6 +443,13 @@ const finalSitting: Scene = {
 };
 
 const greeting: Scene = {
+  back: (
+    <G>
+      <Rect width={320} height={240} fill="#E3F3EE" />
+      <Path d="M70 206 H262 L274 232 H58 Z" fill="#C8442E" />
+      <Path d="M78 211 H254 L262 227 H70 Z" fill="none" stroke={GLOW} strokeWidth={2} />
+    </G>
+  ),
   seconds: 6,
   loops: 2,
   still: 0.32,
@@ -468,9 +484,6 @@ const greeting: Scene = {
     );
     return (
       <G>
-        <Rect width={320} height={240} fill="#E3F3EE" />
-        <Path d="M70 206 H262 L274 232 H58 Z" fill="#C8442E" />
-        <Path d="M78 211 H254 L262 227 H70 Z" fill="none" stroke={GLOW} strokeWidth={2} />
         <BackSitting wear={wear} turn={turn} seat={seatOf(school, wear)} />
         {label(Math.max(0, turn), 258, 'Right first')}
         {label(Math.max(0, -turn), 62, 'Then left')}
@@ -481,6 +494,7 @@ const greeting: Scene = {
 
 /** One whole unit from the side, for the opening picture. */
 const wholeUnit: Scene = {
+  back: room(),
   seconds: 17,
   loops: 2,
   still: 0.22,
@@ -489,7 +503,7 @@ const wholeUnit: Scene = {
     const floor = down(school, wear);
     const raised = school === 'hanafi' ? POSES.raisedEars : POSES.raisedShoulders;
     return (
-      <Room>
+      <G>
         {side(
           play(
             [
@@ -516,7 +530,7 @@ const wholeUnit: Scene = {
           ),
           wear,
         )}
-      </Room>
+      </G>
     );
   },
 };

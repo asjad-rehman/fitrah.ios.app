@@ -165,10 +165,10 @@ export const CHAPTERS: Chapter[] = [
       },
       {
         id: 'obligations-3',
-        title: 'How to do them',
+        title: 'When things change',
         mastery: '',
         lessonIds: [],
-        planned: ['Wudu in detail', 'Prayer in detail', 'When you are ill or travelling'],
+        planned: ['When you are ill', 'When you are travelling'],
       },
     ],
   },

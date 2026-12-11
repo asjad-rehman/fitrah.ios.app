@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { memo, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
 import { Title } from '../../design/text';
@@ -13,8 +13,16 @@ export const SCENES: Record<string, Scene> = { ...WUDU_SCENES, ...PRAYER_SCENES 
 
 const FRAME_MS = 33;
 
+const Backdrop = memo(function Backdrop({ scene, width }: { scene: string; width: number }) {
+  return (
+    <Svg width={width} height={width * 0.75} viewBox={`0 0 ${STAGE.width} ${STAGE.height}`}>
+      {SCENES[scene]!.back}
+    </Svg>
+  );
+});
+
 /** A still moment from a scene, for the strip of steps. */
-export function DemoStill({
+export const DemoStill = memo(function DemoStill({
   scene,
   school,
   wear,
@@ -28,10 +36,11 @@ export function DemoStill({
   const s = SCENES[scene]!;
   return (
     <Svg width={width} height={width * 0.75} viewBox={`0 0 ${STAGE.width} ${STAGE.height}`}>
+      {s.back}
       {s.draw({ t: s.still, loop: 0, school, wear })}
     </Svg>
   );
-}
+});
 
 /**
  * One demonstration. It plays a set number of times, then rests on the moment that
@@ -102,7 +111,13 @@ export function Demo({
   return (
     <View style={[styles.card, { width, height: width * 0.75 }]}>
       <View accessible accessibilityRole="image" accessibilityLabel={label}>
-        <Svg width={width} height={width * 0.75} viewBox={`0 0 ${STAGE.width} ${STAGE.height}`}>
+        <Backdrop scene={scene} width={width} />
+        <Svg
+          width={width}
+          height={width * 0.75}
+          viewBox={`0 0 ${STAGE.width} ${STAGE.height}`}
+          style={StyleSheet.absoluteFill}
+        >
           {s.draw({ t, loop, school, wear })}
         </Svg>
       </View>

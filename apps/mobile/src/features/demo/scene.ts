@@ -28,5 +28,7 @@ export interface Scene {
   still: number;
   /** Counts the repeats on screen, such as the three washes of each arm. */
   counted?: number;
+  /** Everything that stays still. Drawn once, so a frame only repaints what moves. */
+  back: ReactNode;
   draw: (props: SceneProps) => ReactNode;
 }

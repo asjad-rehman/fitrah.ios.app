@@ -74,9 +74,8 @@ export function PracticePlayer({
     schools.includes(view.school) ? view.school : schools[0]!,
   );
   const [wear, setWear] = useState<Wear>(view.wear);
-  const [index, setIndex] = useState(
-    () => Math.min(Math.max(1, Number(asked) || 1), guide.steps.length) - 1,
-  );
+  const linked = Math.min(Math.max(1, Number(asked) || 1), guide.steps.length) - 1;
+  const [index, setIndex] = useState(linked);
   const [all, setAll] = useState(false);
   const scroll = useRef<ScreenScrollRef>(null);
   const strip = useRef<ScreenScrollRef>(null);
@@ -96,6 +95,10 @@ export function PracticePlayer({
     setIndex(next);
     scroll.current?.scrollTo({ y: 0, animated: false });
   };
+  // A link to another step of the guide that is already open.
+  useEffect(() => {
+    setIndex(linked);
+  }, [linked]);
   useEffect(() => {
     strip.current?.scrollTo({ x: Math.max(0, index * (THUMB + 10) - width / 3), animated: true });
   }, [index, width]);

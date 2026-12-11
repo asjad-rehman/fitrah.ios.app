@@ -18,9 +18,22 @@ Written as drafts, 71 lessons in all. No lesson is published.
 | Everyday life      | 11      | Riyad al-Salihin and Sahih al-Bukhari                                                             |
 | Base camp          | 1       | The original sample lesson                                                                        |
 
+## Practice: wudu and prayer
+
+Every step has an animated demonstration, drawn in code in `apps/mobile/src/features/demo`: 10 for wudu and 11 for a two-unit prayer. The words and rules are in `apps/mobile/src/content/guides/practice.ts`.
+
+- **One school at a time.** Hanafi, Maliki, Shafi'i and Hanbali for wudu; the first three for prayer. The drawing changes with the school: how high the hands go, where they rest, how the feet are placed, how much of the head is wiped. Never blend them.
+- **A man or a woman**, with women's positions where a manual describes them.
+- **Sources:** Ibn Rushd's Bidayat al-Mujtahid, al-Sarakhsi's Mabsut, al-Ghazali's Wasit, Ibn Qudamah's Mughni, al-Bukhari and Riyad al-Salihin.
+- The figure has no face. It is nobody in particular, and never a prophet or a companion.
+- The chosen school is kept only while the app is open and is never saved.
+- Practice still earns nothing.
+
+A reviewer must check the movements as well as the words, once for each school and figure.
+
 Not built yet:
 
-- "How to do them" in Obligations: wudu and prayer in detail, and when ill or travelling. These differ between schools, so a scholar should choose the manual first.
+- Wudu and prayer while ill or travelling, and Hanbali prayer. No Hanbali manual for prayer has been opened.
 - Character stories.
 - The new exercise types in `packages/contracts`. They live in the app for now, in `apps/mobile/src/content/activities.ts`.
 - Sound.

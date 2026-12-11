@@ -6,6 +6,12 @@
 > - iPhone: all seven places with everything built, the map, a chest opening, eight new lesson steps and `accessibility-large` text were viewed one by one.
 > - After a fix, "Go to your chest" was tapped on iPhone and opened the right chapter. The Android walkthrough ran before that fix.
 >
+> **Animated wudu and prayer guides (11 December 2026):**
+>
+> - iPhone simulator: eight steps viewed, and the prostration step recorded and checked frame by frame.
+> - Android emulator: opened from links, school and figure switched, a step marked as practised and saved, no errors. About 20 frames a second on a busy emulator; not measured on a real phone.
+> - Every step, school and figure is drawn in an automated test. Not every combination has been viewed on a device.
+>
 > **Not yet verified for this design:**
 >
 > - VoiceOver and TalkBack in use, and Xcode's accessibility audit, which last ran on the previous design.
