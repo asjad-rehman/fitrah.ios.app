@@ -18,6 +18,9 @@ export default function TabLayout() {
         headerStyle: { backgroundColor: colors.canvas },
         headerTintColor: colors.forest,
         headerTitleStyle: { fontWeight: '700' },
+        // The bar has a fixed height, so a scaled title is cut off; the lesson and
+        // guide headers are native and already stay at this size.
+        headerTitleAllowFontScaling: false,
         headerShadowVisible: false,
       }}
     >

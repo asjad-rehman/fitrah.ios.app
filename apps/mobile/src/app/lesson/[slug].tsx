@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { mobileContentAdapter } from '../../content/adapter';
+import type { Lesson } from '../../content/schema';
 import { colors, radii, spacing } from '../../design/tokens';
 import {
   Action,
@@ -31,54 +32,16 @@ const CHOICE_LETTERS = ['A', 'B', 'C', 'D'] as const;
 
 export default function LessonScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const {
-    state,
-    effectiveReduceMotion,
-    updatePreferences,
-    getLessonProgress,
-    recordLessonStep,
-    completeLesson,
-  } = useGuest();
-
-  const scrollRef = useRef<ScreenScrollRef | null>(null);
-  const sandboxEnabled = state.preferences.reviewSandboxEnabled;
+  const { state, updatePreferences } = useGuest();
   const lesson = slug
-    ? mobileContentAdapter.getLessonBySlug(slug, { includeDraftSandbox: sandboxEnabled })
+    ? mobileContentAdapter.getLessonBySlug(slug, {
+        includeDraftSandbox: state.preferences.reviewSandboxEnabled,
+      })
     : undefined;
-
-  const existingProgress = lesson ? getLessonProgress(lesson.id, lesson.version) : undefined;
-  const totalPositions = lesson ? lesson.steps.length + 1 : 0; // reading steps + exercise
-
-  const [position, setPosition] = useState<number | 'complete'>(() => {
-    if (!lesson) return 0;
-    if (existingProgress?.status === 'completed') return 'complete';
-    if (existingProgress) return Math.min(existingProgress.currentStepIndex, totalPositions - 1);
-    return 0;
-  });
-  const [selectedOption, setSelectedOption] = useState<string | null>(
-    existingProgress?.selectedOptionId ?? null,
-  );
-  const [submittedOption, setSubmittedOption] = useState<string | null>(null);
-
-  // Scroll to the top whenever the lesson position changes so the new heading
-  // and progress bar are always visible at the top of the viewport.
-  useEffect(() => {
-    scrollRef.current?.scrollTo({ y: 0, animated: !effectiveReduceMotion });
-  }, [position, effectiveReduceMotion]);
-
-  useEffect(() => {
-    if (!lesson) return;
-    if (existingProgress?.status === 'completed' && position !== 'complete') {
-      return;
-    }
-    if (typeof position === 'number') {
-      void recordLessonStep(lesson.id, lesson.version, position, selectedOption ?? undefined);
-    }
-  }, [lesson?.id, lesson?.version, position]);
 
   if (!lesson) {
     return (
-      <Screen scrollRef={scrollRef}>
+      <Screen>
         <HeroCard>
           <SabiloEmblem size={40} />
           <Heading onDark>Lesson awaiting scholarly review</Heading>
@@ -97,6 +60,51 @@ export default function LessonScreen() {
       </Screen>
     );
   }
+
+  return <LessonPlayer key={`${lesson.id}:${lesson.version}`} lesson={lesson} />;
+}
+
+// Separate from LessonScreen so the starting step is read from saved progress at
+// the moment the lesson becomes available, not while it was still missing.
+function LessonPlayer({ lesson }: { lesson: Lesson }) {
+  const {
+    state,
+    effectiveReduceMotion,
+    updatePreferences,
+    getLessonProgress,
+    recordLessonStep,
+    completeLesson,
+  } = useGuest();
+
+  const scrollRef = useRef<ScreenScrollRef | null>(null);
+  const sandboxEnabled = state.preferences.reviewSandboxEnabled;
+  const existingProgress = getLessonProgress(lesson.id, lesson.version);
+  const totalPositions = lesson.steps.length + 1; // reading steps + exercise
+
+  const [position, setPosition] = useState<number | 'complete'>(() => {
+    if (existingProgress?.status === 'completed') return 'complete';
+    if (existingProgress) return Math.min(existingProgress.currentStepIndex, totalPositions - 1);
+    return 0;
+  });
+  const [selectedOption, setSelectedOption] = useState<string | null>(
+    existingProgress?.selectedOptionId ?? null,
+  );
+  const [submittedOption, setSubmittedOption] = useState<string | null>(null);
+
+  // Scroll to the top whenever the lesson position changes so the new heading
+  // and progress bar are always visible at the top of the viewport.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: !effectiveReduceMotion });
+  }, [position, effectiveReduceMotion]);
+
+  useEffect(() => {
+    if (existingProgress?.status === 'completed' && position !== 'complete') {
+      return;
+    }
+    if (typeof position === 'number') {
+      void recordLessonStep(lesson.id, lesson.version, position, selectedOption ?? undefined);
+    }
+  }, [lesson.id, lesson.version, position]);
 
   const exercise = lesson.exerciseIds[0]
     ? mobileContentAdapter.getExerciseById(lesson.exerciseIds[0], {
@@ -370,8 +378,9 @@ const styles = StyleSheet.create({
   sandboxCompleteText: { color: colors.goldLight, fontSize: 13, fontWeight: '600' },
   inlineToggle: {
     alignSelf: 'flex-start',
-    paddingVertical: 6,
-    paddingHorizontal: 10,
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingHorizontal: 16,
     borderRadius: radii.pill,
     backgroundColor: colors.forestSoft,
   },

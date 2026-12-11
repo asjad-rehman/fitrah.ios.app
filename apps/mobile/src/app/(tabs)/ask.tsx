@@ -1,6 +1,16 @@
 import { router } from 'expo-router';
-import { useState } from 'react';
-import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useHeaderHeight } from 'expo-router/react-navigation';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import type { ComponentRef } from 'react';
+import {
+  AccessibilityInfo,
+  Keyboard,
+  Pressable,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from 'react-native';
 import { mobileContentAdapter } from '../../content/adapter';
 import { colors, radii, spacing } from '../../design/tokens';
 import {
@@ -13,6 +23,7 @@ import {
   Notice,
   PathIcon,
   Screen,
+  type ScreenScrollRef,
   StatusBadge,
   Subheading,
 } from '../../design/ui';
@@ -29,9 +40,39 @@ const EXAMPLE_QUESTIONS = [
 ] as const;
 
 export default function AskScreen() {
-  const { textMultiplier } = useGuest();
+  const { effectiveReduceMotion, textMultiplier } = useGuest();
   const [question, setQuestion] = useState('');
   const [lastError, setLastError] = useState<AskErrorResponse | null>(null);
+
+  const scrollRef = useRef<ScreenScrollRef | null>(null);
+  const inputRef = useRef<ComponentRef<typeof TextInput> | null>(null);
+  const headerHeight = useHeaderHeight();
+
+  // Left alone, the keyboard leaves only the first line visible. Lift the whole
+  // field above it, and again as a longer question wraps onto new lines.
+  const revealInput = useCallback(() => {
+    if (!inputRef.current?.isFocused() || !Keyboard.isVisible()) return;
+    scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(
+      inputRef.current,
+      headerHeight + spacing.md,
+      true,
+    );
+  }, [headerHeight]);
+
+  useEffect(() => {
+    const subscription = Keyboard.addListener('keyboardDidShow', revealInput);
+    return () => subscription.remove();
+  }, [revealInput]);
+
+  // The reply appears under the Send button, below the fold on most phones. Bring
+  // the question to the top so it and its reply are read together.
+  useEffect(() => {
+    const content = scrollRef.current?.getInnerViewRef();
+    if (!lastError || !content) return;
+    inputRef.current?.measureLayout(content, (_x, y) => {
+      scrollRef.current?.scrollTo({ y: y - spacing.lg, animated: !effectiveReduceMotion });
+    });
+  }, [lastError, effectiveReduceMotion]);
 
   const publishedCatalog = mobileContentAdapter.getCatalog({ includeDraftSandbox: false });
   const publishedLessonIds = new Set(publishedCatalog.lessons.map((l) => l.id));
@@ -43,7 +84,7 @@ export default function AskScreen() {
   };
 
   return (
-    <Screen>
+    <Screen scrollRef={scrollRef}>
       <HeroCard>
         <View style={styles.heroTop}>
           <PathIcon kind="shield" color={colors.goldLight} bg="rgba(255,255,255,0.12)" size={40} />
@@ -77,6 +118,8 @@ export default function AskScreen() {
         </View>
 
         <TextInput
+          ref={inputRef}
+          onContentSizeChange={revealInput}
           accessibilityLabel="Question for Ask"
           accessibilityHint="Enter a question between 1 and 1000 characters"
           multiline
@@ -149,8 +192,10 @@ const styles = StyleSheet.create({
     borderColor: colors.forestBorder,
     borderWidth: 1,
     borderRadius: radii.pill,
-    paddingHorizontal: 12,
-    paddingVertical: 7,
+    justifyContent: 'center',
+    minHeight: 48,
+    paddingHorizontal: 14,
+    paddingVertical: 8,
   },
   promptChipText: { color: colors.forest, fontSize: 13, fontWeight: '600' },
   input: {

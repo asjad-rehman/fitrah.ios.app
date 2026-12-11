@@ -94,7 +94,6 @@ const STARTING_LABELS: Record<StartingPoint, string> = {
 export default function JourneyScreen() {
   const {
     state,
-    ready,
     recoveryNotice,
     dismissRecovery,
     choose,
@@ -130,24 +129,12 @@ export default function JourneyScreen() {
     }
   };
 
-  if (!ready) {
-    return (
-      <Screen>
-        <HeroCard>
-          <SabiloEmblem size={42} />
-          <Heading onDark>Preparing your path…</Heading>
-          <Body muted onDark>
-            Loading saved progress from this device.
-          </Body>
-        </HeroCard>
-      </Screen>
-    );
-  }
-
-  // Welcoming, quick onboarding without account or religious declaration
+  // Welcoming, quick onboarding without account or religious declaration.
+  // Distinct keys give onboarding and Journey their own scroll position; a shared
+  // one opened Journey part-way down with the Sandbox banner off screen.
   if (!state.startingPoint) {
     return (
-      <Screen>
+      <Screen key="onboarding">
         {recoveryNotice ? (
           <Notice tone="review" title="Saved progress recovered">
             {recoveryNotice}
@@ -205,7 +192,7 @@ export default function JourneyScreen() {
   }
 
   return (
-    <Screen>
+    <Screen key="journey">
       {sandboxEnabled ? (
         <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
       ) : null}
@@ -314,8 +301,9 @@ export default function JourneyScreen() {
           <Text style={styles.shelfTitle}>Knowledge badges</Text>
           <Pressable
             accessibilityRole="button"
+            accessibilityLabel="See all knowledge badges"
             onPress={() => router.navigate('/profile')}
-            hitSlop={8}
+            style={styles.shelfLinkTarget}
           >
             <Text style={styles.shelfLink}>See all</Text>
           </Pressable>
@@ -494,6 +482,8 @@ export default function JourneyScreen() {
 
 const styles = StyleSheet.create({
   heroTopRow: {
+    flexWrap: 'wrap',
+    rowGap: spacing.sm,
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
@@ -535,6 +525,14 @@ const styles = StyleSheet.create({
     marginTop: spacing.xs,
   },
   shelfTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },
+  shelfLinkTarget: {
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+    // Full-size tap area without pushing the rows around it apart.
+    marginVertical: -14,
+    minHeight: 48,
+    minWidth: 56,
+  },
   shelfLink: { color: colors.forest, fontSize: 13, fontWeight: '700' },
   badgeScroll: { gap: spacing.sm, paddingVertical: 2 },
   pathContainer: { gap: 0 },

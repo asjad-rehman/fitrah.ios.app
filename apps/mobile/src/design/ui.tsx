@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { HeaderHeightContext } from 'expo-router/react-navigation';
+import { useContext, useEffect, useRef, useState } from 'react';
 import type { ComponentRef, PropsWithChildren, RefObject } from 'react';
 import {
   Animated,
@@ -32,6 +33,7 @@ export function Screen({
   contentStyle?: StyleProp<ViewStyle>;
 }>) {
   const insets = useSafeAreaInsets();
+  const headerHeight = useContext(HeaderHeightContext) ?? 0;
   const basePadding = {
     paddingTop: Math.max(spacing.md, insets.top > 0 ? spacing.sm : spacing.md),
     paddingBottom: Math.max(spacing.xxl, insets.bottom + spacing.xl),
@@ -43,13 +45,19 @@ export function Screen({
     );
   }
 
+  // iOS insets the ScrollView natively and scrolls to the focused field. Android
+  // draws behind the keyboard, so the view is shrunk by hand; it is measured from
+  // below the header, which the offset accounts for.
   return (
     <KeyboardAvoidingView
       style={styles.root}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      behavior="padding"
+      enabled={Platform.OS === 'android'}
+      keyboardVerticalOffset={headerHeight}
     >
       <ScrollView
         ref={scrollRef}
+        automaticallyAdjustKeyboardInsets
         style={styles.root}
         contentContainerStyle={[styles.screenScroll, basePadding, contentStyle]}
         keyboardShouldPersistTaps="handled"
@@ -58,6 +66,20 @@ export function Screen({
         {children}
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** Shown before any navigator mounts, so it handles its own full-screen layout. */
+export function LoadingScreen() {
+  return (
+    <View
+      accessible
+      accessibilityRole="progressbar"
+      accessibilityLabel="Loading saved progress from this device"
+      style={styles.loading}
+    >
+      <SabiloEmblem size={56} color={colors.gold} />
+    </View>
   );
 }
 
@@ -789,7 +811,8 @@ export function ArabicPassage({
           styles.arabicText,
           {
             fontSize: Math.round(28 * textMultiplier),
-            lineHeight: Math.round(46 * textMultiplier),
+            // Tall enough for stacked vowel marks; 46 cut them off above and below.
+            lineHeight: Math.round(68 * textMultiplier),
           },
         ]}
         accessibilityLanguage="ar"
@@ -1000,6 +1023,12 @@ export function TabGlyph({
 
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
+  loading: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.canvas,
+  },
   screenScroll: { paddingHorizontal: spacing.lg, gap: spacing.lg },
   screenStatic: { paddingHorizontal: spacing.lg, gap: spacing.lg },
   eyebrow: {
@@ -1104,7 +1133,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 3,
     borderBottomColor: colors.errorDark,
   },
-  buttonText: { backgroundColor: 'transparent', minHeight: 44 },
+  buttonText: { backgroundColor: 'transparent', minHeight: 48 },
   buttonPressed: { opacity: 0.9 },
   buttonDisabled: { opacity: 0.45 },
   buttonLabel: { fontWeight: '700', textAlign: 'center' },
@@ -1364,9 +1393,9 @@ const styles = StyleSheet.create({
     borderColor: colors.gold,
     borderRadius: radii.pill,
     borderWidth: 1,
-    minHeight: 36,
+    minHeight: 48,
     justifyContent: 'center',
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
   },
   sandboxExitText: { color: colors.warning, fontSize: 13, fontWeight: '700' },
   glyphWrap: { width: 32, height: 26, alignItems: 'center', justifyContent: 'center' },

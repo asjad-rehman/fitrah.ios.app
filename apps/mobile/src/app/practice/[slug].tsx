@@ -36,7 +36,7 @@ export default function PracticeGuideScreen() {
 
   if (!guide) {
     return (
-      <Screen>
+      <Screen key="pending">
         <HeroCard tone={heroTone}>
           <StatusBadge label="Pending qualified scholarly review" tone="onDark" />
           <Heading onDark>{planned?.title ?? 'Practice Guide'}</Heading>
@@ -67,7 +67,7 @@ export default function PracticeGuideScreen() {
   });
 
   return (
-    <Screen>
+    <Screen key="guide">
       {guide.status !== 'published' ? (
         <SandboxBanner
           onExit={() => {
