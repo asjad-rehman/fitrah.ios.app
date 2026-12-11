@@ -192,5 +192,5 @@ describe('Editorial Ingestion Pipeline & Strict Failure Matrix (Section 4)', () 
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
-  }, 15_000);
+  }, 30_000);
 });

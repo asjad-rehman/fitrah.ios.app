@@ -4,6 +4,14 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { SAMPLE_DRAFT_CATALOG, type LessonProgressRecord } from '../../packages/contracts/src';
+import { createWorkerApp } from '../../worker/src/app';
+import {
+  createPostgresProgressSyncRepository,
+  type PostgresProgressRow,
+  type PostgresSyncExecutor,
+} from '../../worker/src/postgresProgressAdapter';
+import { createSyntheticPrincipalResolver } from '../../worker/src/progressSync';
 
 const MIGRATIONS_DIR = path.resolve(__dirname, '../../supabase/migrations');
 
@@ -491,7 +499,274 @@ describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
       expect(afterWithdrawCheck).toContain('anon_lessons_count:0');
       expect(afterWithdrawCheck).toContain('userA_preserved_rows:1');
 
-      // 9. Verify rollback_all.sql cleanly tears down all tables & functions, and migrations re-apply cleanly
+      // 8b. Apply 0004_integrity_seals_and_sync_indexes.sql (upgrade from 0003 with existing seeded rows)
+      psql([
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-f',
+        path.join(MIGRATIONS_DIR, '0004_integrity_seals_and_sync_indexes.sql'),
+      ]);
+
+      // Verify SECURITY DEFINER search_path lock, covering indexes, and restricted PUBLIC/anon grants
+      const auditOut = psql(
+        ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+        `
+        select 'secdef_locked:' || count(*)
+          from pg_proc p
+          join pg_namespace n on n.oid = p.pronamespace
+          where n.nspname = 'public'
+            and p.proname in (
+              'is_published_lesson',
+              'is_published_guide',
+              'is_published_verified_source',
+              'get_content_withdrawal_notices'
+            )
+            and p.prosecdef = true
+            and coalesce(array_to_string(p.proconfig, ','), '') like '%search_path=public, pg_temp%';
+
+        select 'public_exec_personal_rpcs:' || count(*)
+          from information_schema.role_routine_grants
+          where specific_schema = 'public'
+            and routine_name in ('upsert_user_progress', 'sync_user_progress_batch')
+            and grantee in ('PUBLIC', 'anon');
+
+        select 'covering_indexes:' || count(*)
+          from pg_indexes
+          where schemaname = 'public'
+            and indexname in (
+              'exercises_lesson_id_idx',
+              'lesson_sources_source_id_idx',
+              'exercise_sources_source_id_idx',
+              'guide_sources_source_id_idx',
+              'lessons_published_stage_idx',
+              'guides_published_category_idx',
+              'lessons_withdrawal_notices_idx',
+              'guides_withdrawal_notices_idx',
+              'user_progress_user_updated_idx'
+            );
+      `,
+      )
+        .trim()
+        .split('\n');
+      expect(auditOut).toContain('secdef_locked:4');
+      expect(auditOut).toContain('public_exec_personal_rpcs:0');
+      expect(auditOut).toContain('covering_indexes:9');
+
+      // Reject malformed approved_content_hash format and verify anon denial on sync_user_progress_batch
+      expect(() =>
+        psql(
+          ['-v', 'ON_ERROR_STOP=1'],
+          `update public.lessons set approved_content_hash = 'NOT-HEX' where id = 'lesson-draft';`,
+        ),
+      ).toThrow(/check constraint/i);
+
+      expect(() =>
+        psql(
+          ['-v', 'ON_ERROR_STOP=1'],
+          `
+          begin;
+          set local role anon;
+          select * from public.sync_user_progress_batch('[]'::jsonb);
+          commit;
+        `,
+        ),
+      ).toThrow(/permission denied/i);
+
+      // Seed auth user with real UUIDv4 BEFORE batch transaction tests so record #1 genuinely inserts
+      // and gets rolled back when record #2 fails the status check constraint.
+      psql(
+        ['-v', 'ON_ERROR_STOP=1'],
+        `insert into auth.users (id) values ('22222222-2222-4222-8222-222222222222') on conflict do nothing;`,
+      );
+
+      // Verify transaction rollback partway through sync_user_progress_batch leaves ZERO partial rows
+      expect(() =>
+        psql(
+          ['-v', 'ON_ERROR_STOP=1'],
+          `
+          begin;
+          set local role authenticated;
+          select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+          select * from public.sync_user_progress_batch('[
+            {
+              "lessonId": "lesson-rollback-check-1",
+              "lessonVersion": 1,
+              "status": "completed",
+              "currentStepIndex": 2,
+              "updatedAt": "2026-12-10T10:00:00Z",
+              "completedAt": "2026-12-10T10:00:00Z"
+            },
+            {
+              "lessonId": "lesson-rollback-check-2",
+              "lessonVersion": 1,
+              "status": "invalid_status_boom",
+              "currentStepIndex": 0,
+              "updatedAt": "2026-12-10T10:00:00Z"
+            }
+          ]'::jsonb);
+          commit;
+        `,
+        ),
+      ).toThrow(/check constraint/i);
+
+      const userBCountAfterFailedBatch = psql(
+        ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+        `
+        begin;
+        set local role authenticated;
+        select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+        select 'count:' || count(*) from public.user_progress;
+        commit;
+      `,
+      )
+        .trim()
+        .split('\n');
+      expect(userBCountAfterFailedBatch).toContain('count:0');
+
+      // Also reject user_id spoof inside JSONB payload of sync_user_progress_batch
+      expect(() =>
+        psql(
+          ['-v', 'ON_ERROR_STOP=1'],
+          `
+          begin;
+          set local role authenticated;
+          select set_config('request.jwt.claim.sub', '22222222-2222-4222-8222-222222222222', true);
+          select * from public.sync_user_progress_batch('[{
+            "user_id": "11111111-1111-1111-1111-111111111111",
+            "lessonId": "lesson-spoof",
+            "lessonVersion": 1,
+            "status": "in_progress",
+            "currentStepIndex": 0,
+            "updatedAt": "2026-12-10T10:00:00Z"
+          }]'::jsonb);
+          commit;
+        `,
+        ),
+      ).toThrow(/Client-supplied user identity is forbidden/i);
+
+      // Test createPostgresProgressSyncRepository wired into createWorkerApp against live local PostgreSQL 16
+      const escapeSqlLiteral = (value: string) => `'${value.replace(/'/g, "''")}'`;
+      const pgExecutor: PostgresSyncExecutor = {
+        async syncBatchAsAuthenticated(
+          userId: string,
+          records: LessonProgressRecord[],
+        ): Promise<PostgresProgressRow[]> {
+          const payloadJson = JSON.stringify(records);
+          const out = psql(
+            ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+            `
+            begin;
+            set local role authenticated;
+            do $$ begin perform set_config('request.jwt.claim.sub', ${escapeSqlLiteral(userId)}, true); end $$;
+            select coalesce(json_agg(row_to_json(t)), '[]'::json)::text
+            from (
+              select lesson_id, lesson_version, status, current_step_index, selected_option_id, updated_at, completed_at, review_due_at
+              from public.sync_user_progress_batch(${escapeSqlLiteral(payloadJson)}::jsonb)
+            ) t;
+            commit;
+          `,
+          ).trim();
+          return JSON.parse(out) as PostgresProgressRow[];
+        },
+        async fetchProgressAsAuthenticated(userId: string): Promise<PostgresProgressRow[]> {
+          const out = psql(
+            ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+            `
+            begin;
+            set local role authenticated;
+            do $$ begin perform set_config('request.jwt.claim.sub', ${escapeSqlLiteral(userId)}, true); end $$;
+            select coalesce(json_agg(row_to_json(t)), '[]'::json)::text
+            from (
+              select lesson_id, lesson_version, status, current_step_index, selected_option_id, updated_at, completed_at, review_due_at
+              from public.user_progress
+              order by lesson_id asc, lesson_version asc
+            ) t;
+            commit;
+          `,
+          ).trim();
+          return JSON.parse(out) as PostgresProgressRow[];
+        },
+      };
+
+      // Execute HTTP POST /api/progress/sync -> PostgreSQL against seeded UUIDv4 user
+      const pgWorkerApp = createWorkerApp({
+        catalog: SAMPLE_DRAFT_CATALOG,
+        progressSyncRepository: createPostgresProgressSyncRepository(pgExecutor),
+        principalResolver: createSyntheticPrincipalResolver({
+          'pg-token-bob': '22222222-2222-4222-8222-222222222222',
+        }),
+      });
+
+      const syncHttpRes = await pgWorkerApp.fetch(
+        new Request('http://127.0.0.1/api/progress/sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer pg-token-bob',
+          },
+          body: JSON.stringify({
+            schemaVersion: 1,
+            clientSyncId: 'pg-retry-1',
+            records: [
+              {
+                lessonId: 'lesson-believe-who-is-allah',
+                lessonVersion: 1,
+                status: 'completed',
+                currentStepIndex: 2,
+                selectedOptionId: 'opt-creator-mercy',
+                updatedAt: '2026-12-10T18:10:00Z',
+                completedAt: '2026-12-10T18:10:00Z',
+              },
+            ],
+          }),
+        }),
+      );
+      expect(syncHttpRes.status).toBe(200);
+      const syncJson = (await syncHttpRes.json()) as {
+        acceptedCount: number;
+        records: Array<{ lessonId: string; currentStepIndex: number }>;
+      };
+      expect(syncJson.acceptedCount).toBe(1);
+      expect(syncJson.records[0]?.lessonId).toBe('lesson-believe-who-is-allah');
+
+      // Re-sync same lesson at exact same timestamp with smaller stepIndex -> deterministic tie-breaker keeps step 2
+      const tieRetryRes = await pgWorkerApp.fetch(
+        new Request('http://127.0.0.1/api/progress/sync', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: 'Bearer pg-token-bob',
+          },
+          body: JSON.stringify({
+            schemaVersion: 1,
+            clientSyncId: 'pg-retry-2',
+            records: [
+              {
+                lessonId: 'lesson-believe-who-is-allah',
+                lessonVersion: 1,
+                status: 'completed',
+                currentStepIndex: 1,
+                updatedAt: '2026-12-10T18:10:00Z',
+                completedAt: '2026-12-10T18:10:00Z',
+              },
+            ],
+          }),
+        }),
+      );
+      expect(tieRetryRes.status).toBe(200);
+      const tieJson = (await tieRetryRes.json()) as {
+        records: Array<{ currentStepIndex: number }>;
+      };
+      expect(tieJson.records[0]?.currentStepIndex).toBe(2);
+
+      // 9. Verify EXPLAIN query plans parse cleanly and rollback_all.sql cleanly tears down all tables & functions,
+      // followed by clean full-chain reinstall 0001 -> 0002 -> 0003 -> 0004.
+      const explainJson = psql(
+        ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+        `explain (format json) select * from public.user_progress where user_id = '22222222-2222-4222-8222-222222222222'::uuid order by lesson_id, lesson_version;`,
+      );
+      expect(explainJson).toContain('"Plan"');
+
       psql(['-v', 'ON_ERROR_STOP=1', '-f', path.join(MIGRATIONS_DIR, 'rollback_all.sql')]);
       const leftoverTables = psql(
         ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
@@ -512,6 +787,12 @@ describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
         '-f',
         path.join(MIGRATIONS_DIR, '0003_revisions_and_withdrawals.sql'),
       ]);
+      psql([
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-f',
+        path.join(MIGRATIONS_DIR, '0004_integrity_seals_and_sync_indexes.sql'),
+      ]);
       const restoredTables = psql(
         ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
         `select count(*) from information_schema.tables where table_schema = 'public';`,
@@ -527,5 +808,5 @@ describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
       }
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
-  }, 20_000);
+  }, 40_000);
 });

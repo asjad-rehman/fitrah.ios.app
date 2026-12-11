@@ -1,7 +1,10 @@
--- Explicit rollback script for Sabilo P1 schema migrations (0003 -> 0002 -> 0001).
--- Tested against local PostgreSQL 16 in tests/backend/migrations.test.ts.
--- WARNING: Destructive in populated environments; back up personal rows before running.
+-- DESTRUCTIVE RESET SCRIPT for Sabilo P1 local/disposable PostgreSQL verification (0004 -> 0003 -> 0002 -> 0001).
+-- WARNING — DESTRUCTIVE IN POPULATED ENVIRONMENTS:
+--   Drops public.profiles and public.user_progress along with all personal learner progress.
+--   NEVER execute this script against a live production database.
+--   For future production recovery, prefer forward non-destructive corrective migrations + point-in-time snapshots.
 
+drop function if exists public.sync_user_progress_batch(jsonb);
 drop function if exists public.get_content_withdrawal_notices();
 drop function if exists public.upsert_user_progress(
   text,
@@ -14,7 +17,7 @@ drop function if exists public.upsert_user_progress(
   timestamptz
 );
 
--- Drop tables (and their RLS policies) before dropping the predicate functions they depend on.
+-- Drop tables (and their indexes/RLS policies) before dropping predicate functions they depend on.
 drop table if exists public.user_progress;
 drop table if exists public.profiles;
 drop table if exists public.guide_sources;
