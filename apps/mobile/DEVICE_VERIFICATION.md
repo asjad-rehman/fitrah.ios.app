@@ -1,14 +1,13 @@
 # Sabilo Mobile — Reproducible iOS & Android Device Verification Checklist
 
-> **Current status (`1b2de68`):** The guest flow has been run on an iOS simulator and an Android emulator. Screen readers, reduced motion, and physical devices have not been tested, so mobile P0 is not complete.
+> **Current status (`9f39c84`):** The guest flow passes on an iOS simulator and an Android emulator, and an Android release build passes with no network. Nobody has used the app with a screen reader or on a physical device yet, so mobile P0 is not complete.
 >
 > **Not yet verified:**
 >
-> - VoiceOver and TalkBack spoken output and focus order on either platform. Labels were only read from Android's accessibility tree.
-> - Reduced motion, offline launch, and any physical device.
-> - iOS lesson completion and Practice step persistence on the redesigned UI (last seen on iOS at `f8aaa90`; passed on Android at `1b2de68`).
-> - Two-Rakah and First Ramadan guides on Android, and guides with the Sandbox off. Only Guided Wudu was opened.
-> - Automated tests for the screen-level fixes in `1b2de68`. They were checked on device only; the unit tests cover storage and contracts.
+> - VoiceOver and TalkBack in use: spoken output, focus order, and announcements. Labels, roles and values were checked in both platforms' accessibility trees, and Xcode's accessibility audit ran on 12 iOS screens.
+> - Any physical device.
+> - iOS release build and iOS offline launch. The iOS simulator shares the Mac's network, so it cannot be taken offline on its own.
+> - The iOS system Reduce Motion setting on a running app. It is covered by `npm run test:screens` and was observed on Android.
 
 ## Prerequisites & Launch
 
@@ -16,7 +15,7 @@
 cd apps/mobile
 npm ci
 npm run typecheck
-npm test
+npm test           # storage and contract tests, then screen tests on both presets
 npm run doctor
 ```
 
@@ -53,9 +52,12 @@ npm run doctor
 
 ## Evidence Log
 
-| Platform               | Device / OS                        | Build / Commit | Result                                            | Notes / Screenshots                                                                                                                                                                                                                                    |
-| ---------------------- | ---------------------------------- | -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| iOS (Baseline)         | iPhone 17 Pro Simulator / iOS 26.5 | `f8aaa90`      | Core flows observed; 1 scroll-offset defect found | Step 1 → Step 2 retained scroll offset; VoiceOver, Dynamic Type, reset, guide persistence not yet run                                                                                                                                                  |
-| iOS (Redesigned)       | iPhone 17 Pro Simulator / iOS 26.5 | `ea70ed3`      | Native build and launch passed                    | Journey, sandbox notice, learning badges and navigation rendered. Step 1 → Step 2 returned to the top with the heading and progress bar visible.                                                                                                       |
-| iOS (Device audit)     | iPhone 17 Pro Simulator / iOS 26.5 | `1b2de68`      | Passed for the flows listed                       | Reset, onboarding to Journey, Step 2 resume from a cold link, back navigation, Arabic rendering, Ask keyboard and 503 reply, `accessibility-large` text.                                                                                               |
-| Android (Device audit) | Pixel 7 AVD / Android 15 (arm64)   | `1b2de68`      | Passed for the flows listed                       | Onboarding, 0 published lessons, Sandbox banner, Step 2 resume after force-stop and cold link, system back, wrong and right answers, completion, Guided Wudu steps after restart, Ask keyboard and replies, reset, 1.5x font. No crashes or JS errors. |
+| Platform                   | Device / OS                        | Build / Commit              | Result                                            | Notes / Screenshots                                                                                                                                                                                                                                                                                       |
+| -------------------------- | ---------------------------------- | --------------------------- | ------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| iOS (Baseline)             | iPhone 17 Pro Simulator / iOS 26.5 | `f8aaa90`                   | Core flows observed; 1 scroll-offset defect found | Step 1 → Step 2 retained scroll offset; VoiceOver, Dynamic Type, reset, guide persistence not yet run                                                                                                                                                                                                     |
+| iOS (Redesigned)           | iPhone 17 Pro Simulator / iOS 26.5 | `ea70ed3`                   | Native build and launch passed                    | Journey, sandbox notice, learning badges and navigation rendered. Step 1 → Step 2 returned to the top with the heading and progress bar visible.                                                                                                                                                          |
+| iOS (Device audit)         | iPhone 17 Pro Simulator / iOS 26.5 | `1b2de68`                   | Passed for the flows listed                       | Reset, onboarding to Journey, Step 2 resume from a cold link, back navigation, Arabic rendering, Ask keyboard and 503 reply, `accessibility-large` text.                                                                                                                                                  |
+| Android (Device audit)     | Pixel 7 AVD / Android 15 (arm64)   | `1b2de68`                   | Passed for the flows listed                       | Onboarding, 0 published lessons, Sandbox banner, Step 2 resume after force-stop and cold link, system back, wrong and right answers, completion, Guided Wudu steps after restart, Ask keyboard and replies, reset, 1.5x font. No crashes or JS errors.                                                    |
+| iOS (Follow-up)            | iPhone 17 Pro Simulator / iOS 26.5 | `9f39c84`                   | Passed                                            | Automated UI run: reset, onboarding, Step 2 resume after relaunch, wrong and right answers, completion, Guided Wudu steps after relaunch, First Ramadan opens. Xcode accessibility audit: 12 screens, no contrast, tap size, label or clipping issues; 2 unspecified text notes on Journey did not recur. |
+| Android (Follow-up)        | Pixel 7 AVD / Android 15 (arm64)   | `9f39c84`                   | Passed                                            | Earlier flows repeated, plus all three guides with the Sandbox off and on, saved steps after restart, and the system "remove animations" setting.                                                                                                                                                         |
+| Android (Release, offline) | Pixel 7 AVD / Android 15 (arm64)   | `1b2de68` plus test tooling | Passed                                            | Airplane mode, no dev server: cold start, lesson, Step 2 resume from relaunch and cold link, completion, saved Practice step, Ask 503.                                                                                                                                                                    |
