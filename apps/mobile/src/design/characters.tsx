@@ -513,7 +513,7 @@ export function Character({
     <View
       accessibilityElementsHidden
       importantForAccessibility="no-hide-descendants"
-      style={{ width: size, height: size * (130 / 120) }}
+      style={{ width: size, height: size * (130 / 120), flexShrink: 0 }}
     >
       <Animated.View
         style={{

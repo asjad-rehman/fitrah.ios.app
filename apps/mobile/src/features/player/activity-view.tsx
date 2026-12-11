@@ -219,7 +219,9 @@ function Order({ activity, locked, onResult }: Props<Of<'order'>>) {
       why:
         miss === -1
           ? activity.takeaway
-          : `The first ${miss === 0 ? 'one is' : `${miss} ${miss === 1 ? 'is right. The next one is' : 'are right. The next one is'}`} "${activity.items[miss]}".`,
+          : miss === 0
+            ? `It starts with "${activity.items[0]}".`
+            : `${miss === 1 ? 'The first is' : `The first ${miss} are`} right. Next comes "${activity.items[miss]}".`,
     });
   };
   return (

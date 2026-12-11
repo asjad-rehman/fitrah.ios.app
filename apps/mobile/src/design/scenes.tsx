@@ -60,9 +60,9 @@ const LAND: Record<ChapterId, (c: Colors) => ReactNode> = {
       <Path d="M0 150 Q80 112 176 146 T360 128 V220 H0 Z" fill={c.land} />
       <G transform="translate(22 46) scale(0.74)">
         <Path d="M62 176 L112 96 L166 176 Z" fill="#F4EBDC" />
-      <Path d="M112 96 L166 176 H136 Z" fill="#DCCBB2" />
-      <Path d="M112 112 L97 176 H124 Z" fill="#8A4B22" />
-      <Path d="M112 96 V84 L128 90 L112 94" fill="#C8442E" stroke="#8A4B22" strokeWidth={2.5} />
+        <Path d="M112 96 L166 176 H136 Z" fill="#DCCBB2" />
+        <Path d="M112 112 L97 176 H124 Z" fill="#8A4B22" />
+        <Path d="M112 96 V84 L128 90 L112 94" fill="#C8442E" stroke="#8A4B22" strokeWidth={2.5} />
       </G>
       {palm(318, 168, 1, c.landDark, '#2C7F4D')}
       <Path d="M0 178 Q120 150 230 176 T360 166 V220 H0 Z" fill={c.landDark} opacity={0.55} />
@@ -77,19 +77,19 @@ const LAND: Record<ChapterId, (c: Colors) => ReactNode> = {
       <Path d="M0 146 Q90 104 190 142 T360 122 V220 H0 Z" fill={c.land} />
       <G transform="translate(46 62) scale(0.66)">
         <Rect x={72} y={112} width={78} height={66} fill="#F2E7CF" />
-      <Rect x={66} y={106} width={90} height={11} rx={4} fill="#CDB98F" />
-      <Path d="M74 107 Q76 60 111 60 Q146 60 148 107 Z" fill="#FFC233" />
-      <Path d="M108 61 L121 62 L126 106 H108 Z" fill="#2A1F6B" />
-      <Path
-        d="M112 84 L160 44 L171 57 L122 98 Z"
-        fill="#8CC8EE"
-        stroke="#174A69"
-        strokeWidth={3}
-        strokeLinejoin="round"
-      />
-      <Path d="M101 178 V150 Q111 136 121 150 V178 Z" fill="#6B4700" />
-      <Rect x={80} y={132} width={12} height={17} rx={6} fill="#FFC233" />
-      <Rect x={130} y={132} width={12} height={17} rx={6} fill="#FFC233" />
+        <Rect x={66} y={106} width={90} height={11} rx={4} fill="#CDB98F" />
+        <Path d="M74 107 Q76 60 111 60 Q146 60 148 107 Z" fill="#FFC233" />
+        <Path d="M108 61 L121 62 L126 106 H108 Z" fill="#2A1F6B" />
+        <Path
+          d="M112 84 L160 44 L171 57 L122 98 Z"
+          fill="#8CC8EE"
+          stroke="#174A69"
+          strokeWidth={3}
+          strokeLinejoin="round"
+        />
+        <Path d="M101 178 V150 Q111 136 121 150 V178 Z" fill="#6B4700" />
+        <Rect x={80} y={132} width={12} height={17} rx={6} fill="#FFC233" />
+        <Rect x={130} y={132} width={12} height={17} rx={6} fill="#FFC233" />
       </G>
       <Path d="M0 178 Q110 152 220 178 T360 166 V220 H0 Z" fill={c.landDark} />
     </G>

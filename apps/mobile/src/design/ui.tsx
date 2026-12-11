@@ -1,5 +1,5 @@
 import { HeaderHeightContext } from 'expo-router/react-navigation';
-import { useContext, useEffect, useRef, useState } from 'react';
+import { useContext, useRef, useState } from 'react';
 import type { ComponentRef, PropsWithChildren, RefObject } from 'react';
 import {
   Animated,
@@ -10,14 +10,13 @@ import {
   StyleSheet,
   Text,
   View,
-  type ColorValue,
   type StyleProp,
   type ViewStyle,
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import type { SourceRecord } from '../content/schema';
 import { useGuest } from '../state/guest-context';
-import type { BadgeIconKind } from '../state/milestones';
+import { Character } from './characters';
 import { colors, fonts, radii, shadows, spacing } from './tokens';
 
 export type ScreenScrollRef = ComponentRef<typeof ScrollView>;
@@ -78,220 +77,10 @@ export function LoadingScreen() {
       accessibilityLabel="Loading saved progress from this device"
       style={styles.loading}
     >
-      <SabiloEmblem size={56} color={colors.gold} />
+      <Character name="fanoos" mood="happy" size={120} />
     </View>
   );
 }
-
-/**
- * Pure geometric 8-point Khatam star emblem — Sabilo's signature motif.
- * Uses only native RN Views (zero external/unlicensed assets).
- */
-export function SabiloEmblem({
-  size = 44,
-  color = colors.goldLight,
-  innerColor = colors.forest,
-}: {
-  size?: number;
-  color?: ColorValue;
-  innerColor?: ColorValue;
-}) {
-  const sq = Math.round(size * 0.66);
-  const dot = Math.max(6, Math.round(size * 0.24));
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      <View
-        style={{
-          position: 'absolute',
-          width: sq,
-          height: sq,
-          borderRadius: 4,
-          borderWidth: 2,
-          borderColor: color,
-        }}
-      />
-      <View
-        style={{
-          position: 'absolute',
-          width: sq,
-          height: sq,
-          borderRadius: 4,
-          borderWidth: 2,
-          borderColor: color,
-          transform: [{ rotate: '45deg' }],
-        }}
-      />
-      <View
-        style={{
-          width: dot,
-          height: dot,
-          borderRadius: dot / 2,
-          backgroundColor: color,
-          borderWidth: 1.5,
-          borderColor: innerColor,
-        }}
-      />
-    </View>
-  );
-}
-
-/**
- * Crisp geometric icons for stages, pathways, and knowledge badges (no emojis).
- */
-export function PathIcon({
-  kind,
-  color = colors.forest,
-  bg = colors.forestSoft,
-  size = 40,
-}: {
-  kind: BadgeIconKind | 'arch' | 'shield' | 'lock';
-  color?: ColorValue;
-  bg?: ColorValue;
-  size?: number;
-}) {
-  return (
-    <View
-      style={{
-        width: size,
-        height: size,
-        borderRadius: size * 0.34,
-        backgroundColor: bg,
-        alignItems: 'center',
-        justifyContent: 'center',
-      }}
-      accessibilityElementsHidden
-      importantForAccessibility="no-hide-descendants"
-    >
-      {kind === 'compass' ? (
-        <View style={iconStyles.wrap}>
-          <View style={[iconStyles.circle, { borderColor: color }]} />
-          <View style={[iconStyles.diamond, { backgroundColor: color }]} />
-        </View>
-      ) : kind === 'book' ? (
-        <View style={iconStyles.bookRow}>
-          <View style={[iconStyles.page, { borderColor: color }]} />
-          <View style={[iconStyles.page, { borderColor: color }]} />
-        </View>
-      ) : kind === 'star' ? (
-        <SabiloEmblem size={Math.round(size * 0.62)} color={color} innerColor={bg} />
-      ) : kind === 'droplet' ? (
-        <View
-          style={{
-            width: 14,
-            height: 14,
-            borderTopLeftRadius: 2,
-            borderTopRightRadius: 10,
-            borderBottomLeftRadius: 10,
-            borderBottomRightRadius: 10,
-            borderWidth: 2.2,
-            borderColor: color,
-            transform: [{ rotate: '45deg' }],
-            marginTop: 3,
-          }}
-        />
-      ) : kind === 'crescent' ? (
-        <View style={iconStyles.wrap}>
-          <View
-            style={{
-              width: 16,
-              height: 16,
-              borderRadius: 8,
-              backgroundColor: color,
-            }}
-          />
-          <View
-            style={{
-              position: 'absolute',
-              width: 12,
-              height: 12,
-              borderRadius: 6,
-              backgroundColor: bg,
-              right: 2,
-              top: 1,
-            }}
-          />
-        </View>
-      ) : kind === 'arch' ? (
-        <View
-          style={{
-            width: 15,
-            height: 17,
-            borderTopLeftRadius: 8,
-            borderTopRightRadius: 8,
-            borderWidth: 2.2,
-            borderColor: color,
-            alignItems: 'center',
-            justifyContent: 'flex-end',
-            paddingBottom: 2,
-          }}
-        >
-          <View style={{ width: 5, height: 5, borderRadius: 2.5, backgroundColor: color }} />
-        </View>
-      ) : kind === 'shield' ? (
-        <View
-          style={{
-            width: 16,
-            height: 17,
-            borderTopLeftRadius: 4,
-            borderTopRightRadius: 4,
-            borderBottomLeftRadius: 9,
-            borderBottomRightRadius: 9,
-            borderWidth: 2.2,
-            borderColor: color,
-            alignItems: 'center',
-            justifyContent: 'center',
-          }}
-        >
-          <View style={{ width: 6, height: 2, backgroundColor: color }} />
-        </View>
-      ) : (
-        <View style={{ alignItems: 'center' }}>
-          <View
-            style={{
-              width: 9,
-              height: 6,
-              borderTopLeftRadius: 5,
-              borderTopRightRadius: 5,
-              borderWidth: 2,
-              borderBottomWidth: 0,
-              borderColor: color,
-            }}
-          />
-          <View
-            style={{
-              width: 13,
-              height: 9,
-              borderRadius: 3,
-              backgroundColor: color,
-            }}
-          />
-        </View>
-      )}
-    </View>
-  );
-}
-
-const iconStyles = StyleSheet.create({
-  wrap: { width: 20, height: 20, alignItems: 'center', justifyContent: 'center' },
-  circle: { width: 18, height: 18, borderRadius: 9, borderWidth: 2 },
-  diamond: {
-    position: 'absolute',
-    width: 6,
-    height: 6,
-    transform: [{ rotate: '45deg' }],
-  },
-  bookRow: { flexDirection: 'row', gap: 2, alignItems: 'center' },
-  page: { width: 8, height: 14, borderRadius: 2, borderWidth: 2 },
-});
 
 export function Eyebrow({ children, onDark = false }: PropsWithChildren<{ onDark?: boolean }>) {
   const { textMultiplier } = useGuest();
@@ -303,26 +92,6 @@ export function Eyebrow({ children, onDark = false }: PropsWithChildren<{ onDark
         { fontSize: Math.round(12 * textMultiplier) },
       ]}
       maxFontSizeMultiplier={1.4}
-    >
-      {children}
-    </Text>
-  );
-}
-
-export function Heading({ children, onDark = false }: PropsWithChildren<{ onDark?: boolean }>) {
-  const { textMultiplier } = useGuest();
-  return (
-    <Text
-      style={[
-        styles.heading,
-        onDark && styles.headingOnDark,
-        {
-          fontSize: Math.round(28 * textMultiplier),
-          lineHeight: Math.round(34 * textMultiplier),
-        },
-      ]}
-      accessibilityRole="header"
-      maxFontSizeMultiplier={1.5}
     >
       {children}
     </Text>
@@ -370,27 +139,6 @@ export function Body({
     >
       {children}
     </Text>
-  );
-}
-
-export function HeroCard({
-  children,
-  tone = 'forest',
-  style,
-}: PropsWithChildren<{ tone?: 'forest' | 'teal' | 'plum'; style?: StyleProp<ViewStyle> }>) {
-  return (
-    <View
-      style={[
-        styles.heroCard,
-        tone === 'teal' && styles.heroTeal,
-        tone === 'plum' && styles.heroPlum,
-        shadows.hero,
-        style,
-      ]}
-    >
-      <View style={styles.heroCornerGlow} pointerEvents="none" />
-      {children}
-    </View>
   );
 }
 
@@ -570,55 +318,6 @@ export function StatusBadge({
   );
 }
 
-/**
- * Segmented progress for short lessons.
- */
-export function SegmentedProgressBar({
-  current,
-  total,
-  label,
-}: {
-  current: number;
-  total: number;
-  label: string;
-}) {
-  const clamped = Math.max(0, Math.min(current, total));
-  return (
-    <View
-      style={styles.progressWrap}
-      accessible
-      accessibilityRole="progressbar"
-      accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: total, now: clamped, text: `${clamped} of ${total}` }}
-    >
-      <View style={styles.progressHeader}>
-        <Text style={styles.progressLabel} maxFontSizeMultiplier={1.3}>
-          {label}
-        </Text>
-        <Text style={styles.progressCount} maxFontSizeMultiplier={1.3}>
-          {clamped}/{total}
-        </Text>
-      </View>
-      <View style={styles.segmentRow}>
-        {Array.from({ length: Math.max(1, total) }).map((_, i) => {
-          const filled = i < clamped;
-          const isCurrent = i === clamped - 1;
-          return (
-            <View
-              key={i}
-              style={[
-                styles.segment,
-                filled && styles.segmentFilled,
-                isCurrent && styles.segmentCurrent,
-              ]}
-            />
-          );
-        })}
-      </View>
-    </View>
-  );
-}
-
 export function ProgressBar({
   current,
   total,
@@ -652,139 +351,6 @@ export function ProgressBar({
   );
 }
 
-/**
- * Tactile choice card with letter badge (A/B/C), 3D-lite bottom edge, and clear state.
- */
-export function ChoiceCard({
-  label,
-  hint,
-  indexLabel,
-  selected,
-  state = 'idle',
-  disabled = false,
-  onSelect,
-}: {
-  label: string;
-  hint?: string;
-  indexLabel?: string;
-  selected: boolean;
-  state?: 'idle' | 'selected' | 'correct' | 'incorrect';
-  disabled?: boolean;
-  onSelect: () => void;
-}) {
-  const { textMultiplier } = useGuest();
-  return (
-    <Pressable
-      accessibilityRole="radio"
-      accessibilityLabel={hint ? `${label}. ${hint}` : label}
-      accessibilityState={{ selected, disabled }}
-      disabled={disabled}
-      onPress={onSelect}
-      style={({ pressed }) => [
-        styles.choice,
-        (selected || state === 'selected') && styles.choiceSelected,
-        state === 'correct' && styles.choiceCorrect,
-        state === 'incorrect' && styles.choiceIncorrect,
-        pressed && !disabled && styles.buttonPressed,
-      ]}
-    >
-      <View
-        style={[
-          styles.choiceBadge,
-          (selected || state === 'selected') && styles.choiceBadgeSelected,
-          state === 'correct' && styles.choiceBadgeCorrect,
-          state === 'incorrect' && styles.choiceBadgeIncorrect,
-        ]}
-      >
-        <Text
-          style={[
-            styles.choiceBadgeText,
-            (selected || state === 'selected' || state === 'correct' || state === 'incorrect') &&
-              styles.choiceBadgeTextActive,
-          ]}
-        >
-          {state === 'correct' ? '✓' : state === 'incorrect' ? '!' : (indexLabel ?? '•')}
-        </Text>
-      </View>
-      <View style={styles.choiceTextWrap}>
-        <Text
-          style={[
-            styles.choiceLabel,
-            {
-              fontSize: Math.round(16 * textMultiplier),
-              lineHeight: Math.round(22 * textMultiplier),
-            },
-          ]}
-          maxFontSizeMultiplier={1.5}
-        >
-          {label}
-        </Text>
-        {hint ? (
-          <Text
-            style={[styles.choiceHint, { fontSize: Math.round(14 * textMultiplier) }]}
-            maxFontSizeMultiplier={1.4}
-          >
-            {hint}
-          </Text>
-        ) : null}
-      </View>
-    </Pressable>
-  );
-}
-
-export function FeedbackBanner({
-  result,
-  message,
-  takeaway,
-}: {
-  result: 'correct' | 'incorrect';
-  message: string;
-  takeaway?: string;
-}) {
-  const { textMultiplier } = useGuest();
-  return (
-    <View
-      style={[
-        styles.feedback,
-        result === 'correct' ? styles.feedbackCorrect : styles.feedbackIncorrect,
-      ]}
-      accessibilityLiveRegion="polite"
-      accessible
-    >
-      <Text
-        style={[
-          styles.feedbackTitle,
-          {
-            color: result === 'correct' ? colors.success : colors.warning,
-            fontSize: Math.round(16 * textMultiplier),
-          },
-        ]}
-      >
-        {result === 'correct' ? 'Well observed' : 'Take another look'}
-      </Text>
-      <Text
-        style={[
-          styles.feedbackBody,
-          {
-            fontSize: Math.round(15 * textMultiplier),
-            lineHeight: Math.round(22 * textMultiplier),
-          },
-        ]}
-      >
-        {message}
-      </Text>
-      {result === 'correct' && takeaway ? (
-        <View style={styles.takeawayBox}>
-          <Text style={styles.takeawayLabel}>KEY TAKEAWAY</Text>
-          <Text style={[styles.feedbackTakeaway, { fontSize: Math.round(14 * textMultiplier) }]}>
-            {takeaway}
-          </Text>
-        </View>
-      ) : null}
-    </View>
-  );
-}
-
 export function ArabicPassage({
   label,
   arabic,
@@ -799,20 +365,20 @@ export function ArabicPassage({
   showTransliteration?: boolean;
 }) {
   const { textMultiplier } = useGuest();
+  // Text with vowel marks needs taller lines than text without them.
+  const marked = (arabic.match(/[\u064B-\u0652\u0670]/g)?.length ?? 0) > arabic.length / 10;
   return (
     <View style={styles.arabicBox}>
       <View style={styles.arabicTopRow}>
         {label ? <Text style={styles.arabicLabel}>{label}</Text> : <View />}
-        <View style={styles.arabicCornerAccent} />
       </View>
       <Text
         style={[
           styles.arabicText,
           {
-            // Long passages are set smaller; they carry few vowel marks.
-            fontSize: Math.round((arabic.length > 70 ? 23 : 28) * textMultiplier),
+            fontSize: Math.round((marked ? 28 : 25) * textMultiplier),
             // Tall enough for stacked vowel marks; 46 cut them off above and below.
-            lineHeight: Math.round((arabic.length > 70 ? 50 : 68) * textMultiplier),
+            lineHeight: Math.round((marked ? 68 : 52) * textMultiplier),
           },
         ]}
         accessibilityLanguage="ar"
@@ -910,31 +476,6 @@ export function SourceCitationCard({ source }: { source: SourceRecord }) {
   );
 }
 
-export function BadgeMedallion({
-  title,
-  progressLabel,
-  icon,
-  earned,
-}: {
-  title: string;
-  progressLabel: string;
-  icon: BadgeIconKind;
-  earned: boolean;
-}) {
-  return (
-    <View style={[styles.medallionCard, earned && styles.medallionEarned]} accessible>
-      <PathIcon
-        kind={icon}
-        size={40}
-        color={earned ? colors.goldDark : colors.muted}
-        bg={earned ? colors.goldSoft : colors.surfaceMuted}
-      />
-      <Text style={[styles.medallionTitle, !earned && styles.medallionTitleMuted]}>{title}</Text>
-      <Text style={styles.medallionSub}>{progressLabel}</Text>
-    </View>
-  );
-}
-
 /**
  * Unmistakable persistent non-authoritative banner on every draft screen.
  */
@@ -963,35 +504,6 @@ export function SandboxBanner({ onExit }: { onExit: () => void }) {
   );
 }
 
-export function FadeStepView({
-  stepKey,
-  children,
-}: PropsWithChildren<{ stepKey: string | number }>) {
-  const { effectiveReduceMotion } = useGuest();
-  const opacity = useRef(new Animated.Value(1)).current;
-  const translateY = useRef(new Animated.Value(0)).current;
-
-  useEffect(() => {
-    if (effectiveReduceMotion) {
-      opacity.setValue(1);
-      translateY.setValue(0);
-      return;
-    }
-    opacity.setValue(0);
-    translateY.setValue(10);
-    Animated.parallel([
-      Animated.timing(opacity, { toValue: 1, duration: 200, useNativeDriver: true }),
-      Animated.timing(translateY, { toValue: 0, duration: 200, useNativeDriver: true }),
-    ]).start();
-  }, [stepKey, effectiveReduceMotion, opacity, translateY]);
-
-  return (
-    <Animated.View style={{ opacity, transform: [{ translateY }], gap: spacing.lg }}>
-      {children}
-    </Animated.View>
-  );
-}
-
 const styles = StyleSheet.create({
   root: { flex: 1, backgroundColor: colors.canvas },
   loading: {
@@ -1007,10 +519,6 @@ const styles = StyleSheet.create({
     fontFamily: fonts.displaySemi,
   },
   eyebrowOnDark: { color: colors.goldLight },
-  heading: {
-    color: colors.ink,
-    fontFamily: fonts.display,
-  },
   headingOnDark: { color: colors.inkOnDark },
   subheading: {
     color: colors.ink,
@@ -1023,24 +531,6 @@ const styles = StyleSheet.create({
   bodyMuted: { color: colors.muted },
   bodyOnDark: { color: colors.inkOnDark },
   bodyMutedOnDark: { color: colors.mutedOnDark },
-  heroCard: {
-    backgroundColor: colors.forest,
-    borderRadius: radii.card,
-    padding: spacing.xl,
-    gap: spacing.md,
-    overflow: 'hidden',
-  },
-  heroTeal: { backgroundColor: colors.teal },
-  heroPlum: { backgroundColor: colors.plum },
-  heroCornerGlow: {
-    position: 'absolute',
-    right: -36,
-    top: -36,
-    width: 140,
-    height: 140,
-    borderRadius: 70,
-    backgroundColor: 'rgba(232, 197, 132, 0.12)',
-  },
   card: {
     backgroundColor: colors.surface,
     borderColor: colors.border,
@@ -1154,23 +644,6 @@ const styles = StyleSheet.create({
   progressHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   progressLabel: { color: colors.muted, fontSize: 13, fontWeight: '700' },
   progressCount: { color: colors.forest, fontSize: 13, fontWeight: '700' },
-  segmentRow: { flexDirection: 'row', gap: 6 },
-  segment: {
-    flex: 1,
-    height: 8,
-    borderRadius: radii.pill,
-    backgroundColor: colors.parchment,
-    borderWidth: 1,
-    borderColor: colors.border,
-  },
-  segmentFilled: {
-    backgroundColor: colors.forest,
-    borderColor: colors.forest,
-  },
-  segmentCurrent: {
-    backgroundColor: colors.gold,
-    borderColor: colors.gold,
-  },
   progressTrack: {
     backgroundColor: colors.parchment,
     borderRadius: radii.pill,
@@ -1178,79 +651,8 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   progressFill: { backgroundColor: colors.forest, borderRadius: radii.pill, height: '100%' },
-  choice: {
-    alignItems: 'center',
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderBottomColor: colors.borderStrong,
-    borderRadius: radii.control,
-    borderWidth: 1.5,
-    borderBottomWidth: 3,
-    flexDirection: 'row',
-    gap: spacing.md,
-    minHeight: 60,
-    padding: spacing.md,
-  },
-  choiceSelected: {
-    backgroundColor: colors.forestSoft,
-    borderColor: colors.forest,
-    borderBottomColor: colors.forestDark,
-  },
-  choiceCorrect: {
-    backgroundColor: colors.successSoft,
-    borderColor: colors.success,
-    borderBottomColor: colors.successDark,
-  },
-  choiceIncorrect: {
-    backgroundColor: colors.warningSoft,
-    borderColor: colors.gold,
-    borderBottomColor: colors.goldDark,
-  },
-  choiceBadge: {
-    width: 30,
-    height: 30,
-    borderRadius: 10,
-    backgroundColor: colors.surfaceMuted,
-    borderWidth: 1,
-    borderColor: colors.borderStrong,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  choiceBadgeSelected: { backgroundColor: colors.forest, borderColor: colors.forest },
-  choiceBadgeCorrect: { backgroundColor: colors.success, borderColor: colors.success },
-  choiceBadgeIncorrect: { backgroundColor: colors.gold, borderColor: colors.gold },
-  choiceBadgeText: { color: colors.muted, fontSize: 13, fontWeight: '700' },
-  choiceBadgeTextActive: { color: colors.surface },
-  choiceTextWrap: { flex: 1, gap: 2 },
-  choiceLabel: { color: colors.ink, fontWeight: '600' },
-  choiceHint: { color: colors.muted },
-  feedback: {
-    borderRadius: radii.control,
-    borderWidth: 1.5,
-    gap: spacing.sm,
-    padding: spacing.lg,
-  },
-  feedbackCorrect: { backgroundColor: colors.successSoft, borderColor: colors.success },
-  feedbackIncorrect: { backgroundColor: colors.warningSoft, borderColor: colors.gold },
-  feedbackTitle: { fontWeight: '700' },
-  feedbackBody: { color: colors.ink },
-  takeawayBox: {
-    backgroundColor: colors.surface,
-    borderRadius: 10,
-    padding: spacing.md,
-    gap: 4,
-    borderLeftWidth: 3,
-    borderLeftColor: colors.gold,
-  },
-  takeawayLabel: {
-    color: colors.goldDark,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-  },
-  feedbackTakeaway: { color: colors.ink, fontWeight: '600' },
   arabicBox: {
-    backgroundColor: colors.parchment,
+    backgroundColor: colors.surface,
     borderColor: colors.goldBorder,
     borderRadius: radii.control,
     borderWidth: 1.5,
@@ -1262,20 +664,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
   },
-  arabicLabel: {
-    color: colors.goldDark,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
-    textTransform: 'uppercase',
-  },
-  arabicCornerAccent: {
-    width: 10,
-    height: 10,
-    borderWidth: 1.5,
-    borderColor: colors.gold,
-    transform: [{ rotate: '45deg' }],
-  },
+  arabicLabel: { color: colors.warning, fontFamily: fonts.displaySemi, fontSize: 15 },
   arabicText: {
     color: colors.forest,
     fontWeight: '600',
@@ -1324,23 +713,6 @@ const styles = StyleSheet.create({
   },
   sourceWork: { color: colors.ink, fontWeight: '700', flex: 1 },
   sourceMeta: { color: colors.muted },
-  medallionCard: {
-    width: 132,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderWidth: 1,
-    borderRadius: 16,
-    padding: spacing.md,
-    gap: spacing.xs,
-    alignItems: 'flex-start',
-  },
-  medallionEarned: {
-    borderColor: colors.goldBorder,
-    backgroundColor: '#FFFDF7',
-  },
-  medallionTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },
-  medallionTitleMuted: { color: colors.muted },
-  medallionSub: { color: colors.muted, fontSize: 12 },
   sandboxBanner: {
     flexDirection: 'row',
     alignItems: 'center',

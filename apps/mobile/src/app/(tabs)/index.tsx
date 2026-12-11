@@ -15,7 +15,7 @@ import { CHAPTERS, chapterById, type Chapter, type Unit } from '../../content/wo
 import { Character } from '../../design/characters';
 import { haptic } from '../../design/feedback';
 import { SparkReward, StarBurst, Stat } from '../../design/game-ui';
-import { MapFold, Spark, Sunrise } from '../../design/icons';
+import { Chest, MapFold, Spark, Sunrise } from '../../design/icons';
 import { Scene } from '../../design/scenes';
 import { Title } from '../../design/text';
 import { colors } from '../../design/tokens';
@@ -176,6 +176,16 @@ function Journey() {
   const openLesson = (slug: string) => router.push(`/lesson/${slug}`);
   const days = game.days.count;
 
+  const readyChest = chapter.units.find(
+    (u) =>
+      chestReady(u, state) && !game.openedChests.includes(u.id) && lessons.has(u.lessonIds[0]!),
+  );
+  const openChestFor = (unit: Unit) => {
+    haptic.success();
+    open(unit);
+    setOpened(unit);
+  };
+
   let bend = 0;
   return (
     <View style={styles.screen}>
@@ -219,7 +229,11 @@ function Journey() {
             </Title>
           </View>
           <View style={styles.host}>
-            <Character name={chapter.host} mood={next ? 'idle' : 'resting'} size={118} />
+            <Character
+              name={chapter.host}
+              mood={next ? 'idle' : ids.length > 0 ? 'happy' : 'resting'}
+              size={118}
+            />
           </View>
         </Scene>
 
@@ -230,6 +244,19 @@ function Journey() {
                 {recoveryNotice}
               </Notice>
               <Action label="Dismiss" variant="secondary" onPress={dismissRecovery} />
+            </View>
+          ) : null}
+          {readyChest ? (
+            <View style={styles.chestRow}>
+              <Chest size={64} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <Title size={20}>{`${readyChest.title}: unit done`}</Title>
+                <Action
+                  label="Open your chest"
+                  variant="gold"
+                  onPress={() => openChestFor(readyChest)}
+                />
+              </View>
             </View>
           ) : null}
           {next ? (
@@ -317,11 +344,7 @@ function Journey() {
               width={width}
               chest={chest}
               onLesson={(lesson) => openLesson(lesson.slug)}
-              onChest={() => {
-                haptic.success();
-                open(unit);
-                setOpened(unit);
-              }}
+              onChest={() => openChestFor(unit)}
             />
           );
         })}
@@ -386,6 +409,14 @@ const styles = StyleSheet.create({
     padding: 18,
     borderRadius: 28,
     backgroundColor: colors.surface,
+  },
+  chestRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingBottom: 14,
+    borderBottomWidth: 2,
+    borderColor: colors.border,
   },
   panelText: { color: colors.muted, fontSize: 16, lineHeight: 23 },
   askWrap: { paddingHorizontal: 16, paddingTop: 22, gap: 12 },

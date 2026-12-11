@@ -71,15 +71,14 @@ export function PlayerFrame({
       <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.body}>
         {children}
       </ScrollView>
-      <View style={{ paddingBottom: insets.bottom, backgroundColor: colors.surface }}>
-        {footer}
-      </View>
+      {footer}
     </View>
   );
 }
 
 export function Footer({ children }: { children: ReactNode }) {
-  return <View style={styles.footer}>{children}</View>;
+  const insets = useSafeAreaInsets();
+  return <View style={[styles.footer, { paddingBottom: 14 + insets.bottom }]}>{children}</View>;
 }
 
 const PRAISE = ["That's it.", 'You got it.', 'Exactly.', 'Well worked out.'];
@@ -177,6 +176,7 @@ export function useExercise(
 
 function ReplySheet({ right, children }: { right: boolean; children: ReactNode }) {
   const { effectiveReduceMotion } = useGuest();
+  const insets = useSafeAreaInsets();
   const rise = useRef(new Animated.Value(effectiveReduceMotion ? 0 : 1)).current;
   useEffect(() => {
     if (!effectiveReduceMotion) {
@@ -193,7 +193,10 @@ function ReplySheet({ right, children }: { right: boolean; children: ReactNode }
       accessibilityLiveRegion="polite"
       style={[
         styles.sheet,
-        { backgroundColor: right ? colors.forestSoft : colors.claySoft },
+        {
+          backgroundColor: right ? colors.forestSoft : colors.claySoft,
+          paddingBottom: 18 + insets.bottom,
+        },
         {
           transform: [
             { translateY: rise.interpolate({ inputRange: [0, 1], outputRange: [0, 60] }) },
@@ -217,7 +220,13 @@ const styles = StyleSheet.create({
   close: { width: 52, height: 56, alignItems: 'center', justifyContent: 'center' },
   count: { color: colors.muted, fontSize: 14, fontWeight: '700', minWidth: 34, textAlign: 'right' },
   body: { padding: 18, paddingBottom: 36, gap: 16, flexGrow: 1 },
-  footer: { padding: 14, gap: 8, borderTopWidth: 2, borderColor: colors.border },
+  footer: {
+    padding: 14,
+    gap: 8,
+    borderTopWidth: 2,
+    borderColor: colors.border,
+    backgroundColor: colors.surface,
+  },
   prompt: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   sheet: { padding: 18, gap: 10, borderTopLeftRadius: 26, borderTopRightRadius: 26 },
   reply: { color: colors.ink, fontSize: 16, lineHeight: 24 },

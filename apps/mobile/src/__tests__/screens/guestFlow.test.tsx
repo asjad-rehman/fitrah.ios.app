@@ -8,6 +8,9 @@ import {
   waitFor,
 } from 'expo-router/testing-library';
 import { AccessibilityInfo, Animated } from 'react-native';
+import type { Activity } from '../../content/activities';
+import { beliefBeats, beliefLessons } from '../../content/chapters/belief';
+import { GAME_STORAGE_KEY, type GameState } from '../../state/game';
 import { PROGRESS_STORAGE_KEY, createEmptyGuestStore } from '../../state/storage';
 import type { GuestProgressStore } from '../../state/storage';
 
@@ -98,21 +101,43 @@ describe('lesson', () => {
   it('needs the correct answer before it can be completed', async () => {
     await saveGuest();
     await open('/lesson/who-is-allah');
-    await fireEvent.press(await screen.findByText('Continue'));
-    await fireEvent.press(await screen.findByText('Continue'));
-    await fireEvent.press(await screen.findByText('Quick check'));
+    for (let card = 0; card < 3; card += 1) {
+      await fireEvent.press(await screen.findByRole('button', { name: 'Continue' }));
+    }
 
     await fireEvent.press(await screen.findByText(/Memorizing all technical terms/));
     await fireEvent.press(screen.getByText('Check answer'));
     expect(await screen.findByText('Take another look')).toBeTruthy();
     expect(screen.queryByText('Complete lesson')).toBeNull();
 
-    await fireEvent.press(screen.getByText('Compassion and mercy'));
+    await fireEvent.press(screen.getByText('Try again'));
+    await fireEvent.press(await screen.findByText('Compassion and mercy'));
     await fireEvent.press(screen.getByText('Check answer'));
     await fireEvent.press(await screen.findByText('Complete lesson'));
     expect(await screen.findByText('Well done.')).toBeTruthy();
     expect((await savedGuest()).records[0]?.status).toBe('completed');
   });
+
+  it.each(beliefLessons.map((l) => [l.title, l] as const))(
+    'can be played to the end: %s',
+    async (_, lesson) => {
+      await saveGuest();
+      await open(`/lesson/${lesson.slug}`);
+      const beats = beliefBeats[lesson.id]!;
+      for (const [i, beat] of beats.entries()) {
+        const next = i === beats.length - 1 ? 'Complete lesson' : 'Continue';
+        if (beat.type === 'read') await screen.findByText(lesson.steps[beat.step]!.title);
+        else await solve(beat.activity);
+        await fireEvent.press(await screen.findByRole('button', { name: next }));
+      }
+      expect(await screen.findByText('Well done.')).toBeTruthy();
+      expect((await savedGuest()).records[0]).toMatchObject({
+        lessonId: lesson.id,
+        status: 'completed',
+        currentStepIndex: beats.length - 1,
+      });
+    },
+  );
 });
 
 describe('practice guides', () => {
@@ -147,7 +172,7 @@ describe('onboarding', () => {
   it('opens Journey with its own scroll position', async () => {
     await saveGuest({ startingPoint: null });
     await open('/');
-    await screen.findByText('Choose your first step');
+    await screen.findByText('Where would you like to start?');
     const onboarding = scrollView();
 
     await fireEvent.press(screen.getByText('Exploring & curious'));
@@ -170,7 +195,7 @@ describe('screen reader labels', () => {
     await open('/practice');
     expect(
       await screen.findByRole('button', {
-        name: /^Open Guided Wudu\. Draft sandbox fixture\. 1 of 4 steps rehearsed/,
+        name: /^Open Guided Wudu\. Draft, not reviewed by a scholar\. 1 of 4 steps rehearsed/,
       }),
     ).toBeTruthy();
   });
@@ -216,6 +241,59 @@ describe('reduced motion', () => {
   });
 });
 
+describe('rewards', () => {
+  const finished = (lessonId: string) => ({
+    ...atStepTwo.records[0]!,
+    lessonId,
+    status: 'completed' as const,
+    currentStepIndex: 3,
+  });
+
+  it('open a chest once, when its unit is finished', async () => {
+    await saveGuest({ records: [finished(LESSON)] });
+    await open('/?chapter=camp');
+    await fireEvent.press(await screen.findByText('Open your chest'));
+    expect(await screen.findByText('Sunset cap')).toBeTruthy();
+    await fireEvent.press(screen.getByText('Wear it now'));
+    await waitFor(() => expect(screen.queryByText('Open your chest')).toBeNull());
+    expect(await savedGame()).toMatchObject({
+      openedChests: ['camp-1'],
+      outfits: { fanoos: 'fanoos-coral' },
+      ledger: { 'chest:camp-1': 20 },
+    });
+  });
+
+  it('never come from Practice', async () => {
+    await saveGuest();
+    await open('/practice/guided-wudu');
+    await fireEvent.press((await screen.findAllByRole('checkbox'))[0]!);
+    await waitFor(() =>
+      expect(screen.getAllByRole('checkbox')[0]!.props.accessibilityState.checked).toBe(true),
+    );
+    expect(Object.keys((await savedGuest()).rehearsedGuideSteps)).toHaveLength(1);
+    expect(await savedGame()).toBeNull();
+  });
+
+  it('come from review rounds of finished lessons', async () => {
+    await saveGuest({ records: [finished(LESSON)] });
+    await open('/review');
+    await fireEvent.press(await screen.findByText('Compassion and mercy'));
+    await fireEvent.press(screen.getByText('Check answer'));
+    await fireEvent.press(await screen.findByText('Finish round'));
+    expect(await screen.findByText('Round finished')).toBeTruthy();
+    expect((await savedGame()).reviewedOn).toHaveProperty(LESSON);
+  });
+});
+
+describe('Support Sabilo', () => {
+  it('cannot take money yet', async () => {
+    await saveGuest();
+    await open('/support');
+    await fireEvent.press(await screen.findByRole('radio', { name: '25' }));
+    expect(screen.getByRole('button', { name: 'Donations are not open yet' })).toBeDisabled();
+  });
+});
+
 describe('Ask', () => {
   it('rejects an empty question and never invents an answer', async () => {
     await saveGuest();
@@ -229,6 +307,35 @@ describe('Ask', () => {
     expect(await screen.findByText('Ask is currently unavailable (503)')).toBeTruthy();
   });
 });
+
+/** Answers an exercise the way a learner would, by pressing what is on screen. */
+async function solve(a: Activity) {
+  const press = async (label: string) => fireEvent.press(await screen.findByText(label));
+  await screen.findByText(a.prompt);
+  if (a.kind === 'choose') await press(a.options.find((o) => o.id === a.answer)!.label);
+  if (a.kind === 'spot') await press(a.statements.find((s) => s.right)!.text);
+  if (a.kind === 'gap') await fireEvent.press(await screen.findByRole('radio', { name: a.answer }));
+  if (a.kind === 'order') for (const item of a.items) await press(item);
+  if (a.kind === 'match') {
+    for (const pair of a.pairs) {
+      await press(pair.left);
+      await press(pair.right);
+    }
+    return;
+  }
+  if (a.kind === 'sort') {
+    for (let left = a.items.length; left > 0; left -= 1) {
+      const shown = a.items.find((item) => screen.queryByText(item.label));
+      await fireEvent.press(screen.getByRole('button', { name: a.bins[shown!.bin] }));
+    }
+    return;
+  }
+  await press('Check answer');
+}
+
+async function savedGame(): Promise<GameState> {
+  return JSON.parse((await AsyncStorage.getItem(GAME_STORAGE_KEY)) ?? 'null');
+}
 
 function scrollView() {
   return screen.container.queryAll((node) => node.type === 'RCTScrollView')[0];

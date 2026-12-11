@@ -1,6 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { mobileContentAdapter, PLANNED_PRACTICE_PATHWAYS } from '../../content/adapter';
+import { PRACTICE_COLORS, PracticeArt } from '../../design/practice-art';
+import { Title } from '../../design/text';
 import { colors, spacing } from '../../design/tokens';
 import {
   Action,
@@ -9,15 +11,11 @@ import {
   Card,
   CollapsibleSection,
   Eyebrow,
-  Heading,
-  HeroCard,
   Notice,
-  PathIcon,
   ProgressBar,
   SandboxBanner,
   Screen,
   SourceCitationCard,
-  StatusBadge,
 } from '../../design/ui';
 import { useGuest } from '../../state/guest-context';
 
@@ -31,19 +29,26 @@ export default function PracticeGuideScreen() {
     ? mobileContentAdapter.getGuideBySlug(slug, { includeDraftSandbox: sandboxEnabled })
     : undefined;
 
-  const heroTone =
-    planned?.category === 'wudu' ? 'teal' : planned?.category === 'ramadan' ? 'plum' : 'forest';
+  const kind = planned?.category ?? 'salah';
+  const tone = PRACTICE_COLORS[kind];
 
   if (!guide) {
     return (
       <Screen key="pending">
-        <HeroCard tone={heroTone}>
-          <StatusBadge label="Pending qualified scholarly review" tone="onDark" />
-          <Heading onDark>{planned?.title ?? 'Practice Guide'}</Heading>
-          <Body muted onDark>
-            {planned?.summary ?? 'This guide is awaiting scholarly review before public release.'}
-          </Body>
-        </HeroCard>
+        <View style={[styles.hero, { backgroundColor: tone.fill, borderColor: tone.edge }]}>
+          <PracticeArt kind={kind} height={150} />
+          <View style={styles.heroText}>
+            <Title size={28} header color="#FFFFFF">
+              {planned?.title ?? 'Practice Guide'}
+            </Title>
+            <Text style={styles.heroBody} maxFontSizeMultiplier={1.5}>
+              {planned?.summary ?? 'This guide is awaiting scholarly review before public release.'}
+            </Text>
+            <Text style={[styles.heroBody, { fontWeight: '700' }]} maxFontSizeMultiplier={1.5}>
+              Pending qualified scholarly review
+            </Text>
+          </View>
+        </View>
 
         <Notice tone="review" title="Not published for public guidance yet">
           Sabilo never publishes unreviewed Wudu, Salah, or Ramadan instructions as authoritative
@@ -67,7 +72,7 @@ export default function PracticeGuideScreen() {
   });
 
   return (
-    <Screen key="guide">
+    <View style={{ flex: 1 }}>
       {guide.status !== 'published' ? (
         <SandboxBanner
           onExit={() => {
@@ -76,112 +81,98 @@ export default function PracticeGuideScreen() {
           }}
         />
       ) : null}
-
-      <HeroCard tone={heroTone}>
-        <View style={styles.heroHeaderRow}>
-          <PathIcon
-            kind={
-              guide.category === 'wudu'
-                ? 'droplet'
-                : guide.category === 'ramadan'
-                  ? 'crescent'
-                  : 'arch'
-            }
-            color={colors.goldLight}
-            bg="rgba(255,255,255,0.12)"
-            size={40}
-          />
-          <StatusBadge
-            label={guide.status === 'published' ? 'Published guide' : 'Draft fixture'}
-            tone="onDark"
-          />
+      <Screen key="guide">
+        <View style={[styles.hero, { backgroundColor: tone.fill, borderColor: tone.edge }]}>
+          <PracticeArt kind={kind} height={150} />
+          <View style={styles.heroText}>
+            <Title size={28} header color="#FFFFFF">
+              {guide.title}
+            </Title>
+            <Text style={styles.heroBody} maxFontSizeMultiplier={1.5}>
+              {guide.objective}
+            </Text>
+          </View>
         </View>
-        <Heading onDark>{guide.title}</Heading>
-        <Body muted onDark>
-          {guide.objective}
-        </Body>
-      </HeroCard>
 
-      <Card>
-        <ProgressBar
-          current={rehearsed.length}
-          total={guide.steps.length}
-          label="Rehearsal checklist (saved locally)"
-        />
-        <Text style={styles.scopeText}>Scope: {guide.schoolScope}</Text>
-      </Card>
+        <Card>
+          <ProgressBar
+            current={rehearsed.length}
+            total={guide.steps.length}
+            label="Rehearsal checklist (saved locally)"
+          />
+          <Text style={styles.scopeText}>Scope: {guide.schoolScope}</Text>
+        </Card>
 
-      <View style={styles.stepList}>
-        {guide.steps.map((step, index) => {
-          const checked = rehearsed.includes(step.id);
-          return (
-            <Card key={step.id} style={checked ? styles.stepCardDone : undefined}>
-              <Pressable
-                accessibilityRole="checkbox"
-                accessibilityLabel={`Step ${index + 1}: ${step.title}`}
-                accessibilityState={{ checked }}
-                onPress={() => void toggleRehearsedStep(guide.id, step.id)}
-                style={styles.stepHeader}
-              >
-                <View style={[styles.stepNumber, checked && styles.stepNumberDone]}>
-                  <Text style={[styles.stepNumberText, checked && styles.stepNumberTextDone]}>
-                    {checked ? '✓' : index + 1}
-                  </Text>
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Eyebrow>Step {index + 1}</Eyebrow>
-                  <Text
-                    style={[styles.stepTitle, { fontSize: Math.round(17 * textMultiplier) }]}
-                    maxFontSizeMultiplier={1.4}
-                  >
-                    {step.title}
-                  </Text>
-                </View>
-              </Pressable>
+        <View style={styles.stepList}>
+          {guide.steps.map((step, index) => {
+            const checked = rehearsed.includes(step.id);
+            return (
+              <Card key={step.id} style={checked ? styles.stepCardDone : undefined}>
+                <Pressable
+                  accessibilityRole="checkbox"
+                  accessibilityLabel={`Step ${index + 1}: ${step.title}`}
+                  accessibilityState={{ checked }}
+                  onPress={() => void toggleRehearsedStep(guide.id, step.id)}
+                  style={styles.stepHeader}
+                >
+                  <View style={[styles.stepNumber, checked && styles.stepNumberDone]}>
+                    <Text style={[styles.stepNumberText, checked && styles.stepNumberTextDone]}>
+                      {checked ? '✓' : index + 1}
+                    </Text>
+                  </View>
+                  <View style={{ flex: 1, gap: 2 }}>
+                    <Eyebrow>Step {index + 1}</Eyebrow>
+                    <Text
+                      style={[styles.stepTitle, { fontSize: Math.round(17 * textMultiplier) }]}
+                      maxFontSizeMultiplier={1.4}
+                    >
+                      {step.title}
+                    </Text>
+                  </View>
+                </Pressable>
 
-              <Body>{step.instruction}</Body>
+                <Body>{step.instruction}</Body>
 
-              {step.arabic ? (
-                <ArabicPassage
-                  arabic={step.arabic}
-                  transliteration={step.transliteration}
-                  translation={step.translation ?? ''}
-                  showTransliteration={state.preferences.showTransliteration}
-                />
-              ) : null}
+                {step.arabic ? (
+                  <ArabicPassage
+                    arabic={step.arabic}
+                    transliteration={step.transliteration}
+                    translation={step.translation ?? ''}
+                    showTransliteration={state.preferences.showTransliteration}
+                  />
+                ) : null}
 
-              {step.schoolScope ? (
-                <Notice tone="info" title="Where schools of thought differ">
-                  {step.schoolScope}
-                </Notice>
-              ) : null}
-            </Card>
-          );
-        })}
-      </View>
+                {step.schoolScope ? (
+                  <Notice tone="info" title="Where schools of thought differ">
+                    {step.schoolScope}
+                  </Notice>
+                ) : null}
+              </Card>
+            );
+          })}
+        </View>
 
-      {sources.length > 0 ? (
-        <CollapsibleSection
-          title="Sources & verification"
-          subtitle={`${sources.length} source record${sources.length === 1 ? '' : 's'} attached`}
-        >
-          {sources.map((src) => (
-            <SourceCitationCard key={src.id} source={src} />
-          ))}
-        </CollapsibleSection>
-      ) : null}
+        {sources.length > 0 ? (
+          <CollapsibleSection
+            title="Sources & verification"
+            subtitle={`${sources.length} source record${sources.length === 1 ? '' : 's'} attached`}
+          >
+            {sources.map((src) => (
+              <SourceCitationCard key={src.id} source={src} />
+            ))}
+          </CollapsibleSection>
+        ) : null}
 
-      <Action label="Back to Practice" variant="secondary" onPress={() => router.back()} />
-    </Screen>
+        <Action label="Back to Practice" variant="secondary" onPress={() => router.back()} />
+      </Screen>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  heroHeaderRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
+  hero: { borderRadius: 28, borderBottomWidth: 7, overflow: 'hidden' },
+  heroText: { padding: 18, gap: 6 },
+  heroBody: { color: '#FFFFFF', fontSize: 16, lineHeight: 23 },
   scopeText: { color: colors.muted, fontSize: 13, lineHeight: 19 },
   stepList: { gap: spacing.md },
   stepCardDone: {
