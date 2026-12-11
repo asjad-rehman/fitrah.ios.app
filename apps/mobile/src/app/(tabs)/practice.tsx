@@ -1,42 +1,117 @@
-import { StyleSheet, Text } from 'react-native';
-import { Body, Card, Heading, Screen } from '../../design/ui';
+import { router } from 'expo-router';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { mobileContentAdapter, PLANNED_PRACTICE_PATHWAYS } from '../../content/adapter';
+import { Character } from '../../design/characters';
+import { Bubble, Meter } from '../../design/game-ui';
+import { PRACTICE_COLORS, PracticeArt } from '../../design/practice-art';
+import { Title } from '../../design/text';
 import { colors } from '../../design/tokens';
-
-const guides = [
-  {
-    title: 'Guided Wudu',
-    detail: 'Step-by-step practice guide pending qualified scholarly review.',
-  },
-  {
-    title: 'Two-Rakah Prayer Rehearsal',
-    detail: 'Prayer movements and recitation pending qualified scholarly review.',
-  },
-  {
-    title: 'First Ramadan',
-    detail: 'Fasting basics and exemptions pending qualified scholarly review.',
-  },
-];
+import { Action, SandboxBanner } from '../../design/ui';
+import { useGuest } from '../../state/guest-context';
 
 export default function PracticeScreen() {
+  const { state, updatePreferences } = useGuest();
+  const sandbox = state.preferences.reviewSandboxEnabled;
+
   return (
-    <Screen>
-      <Heading>Practice, directly accessible</Heading>
-      <Body>
-        These pathways have no lesson prerequisites. Their instructions will appear after qualified
-        review.
-      </Body>
-      {guides.map((guide) => (
-        <Card key={guide.title}>
-          <Text style={styles.title}>{guide.title}</Text>
-          <Body>{guide.detail}</Body>
-          <Text style={styles.status}>Pending review</Text>
-        </Card>
-      ))}
-    </Screen>
+    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+      {sandbox ? (
+        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
+      ) : null}
+      <ScrollView contentContainerStyle={styles.page}>
+        <View style={styles.host}>
+          <Character name="nahla" mood="encouraging" size={100} />
+          <Bubble>
+            <Title size={19} header>
+              Pick any one. Nothing is locked.
+            </Title>
+            <Text style={styles.small} maxFontSizeMultiplier={1.5}>
+              This is rehearsal, so it earns no sparks. Worship is never scored here.
+            </Text>
+          </Bubble>
+        </View>
+
+        {PLANNED_PRACTICE_PATHWAYS.map((pathway) => {
+          const guide = mobileContentAdapter.getGuideBySlug(pathway.slug, {
+            includeDraftSandbox: sandbox,
+          });
+          // Steps saved from an earlier version of a guide are not counted.
+          const saved = guide ? (state.rehearsedGuideSteps[guide.id] ?? []) : [];
+          const done = guide ? guide.steps.filter((s) => saved.includes(s.id)).length : 0;
+          const total = guide ? guide.steps.length : pathway.sectionCount;
+          const review = !guide
+            ? 'Pending scholarly review'
+            : guide.status !== 'published'
+              ? 'Draft, not reviewed by a scholar'
+              : null;
+          const tone = PRACTICE_COLORS[pathway.category];
+          // This label replaces everything inside the card for screen readers, so it
+          // has to carry the review status and progress as well as the title.
+          const label = [
+            `Open ${pathway.title}`,
+            review,
+            guide ? `${done} of ${total} steps rehearsed` : `${total} planned steps`,
+            pathway.summary,
+          ]
+            .filter(Boolean)
+            .join('. ');
+          return (
+            <Pressable
+              key={pathway.slug}
+              accessibilityRole="button"
+              accessibilityLabel={label}
+              onPress={() => router.push(`/practice/${pathway.slug}`)}
+              style={({ pressed }) => [
+                styles.card,
+                {
+                  borderColor: tone.edge,
+                  backgroundColor: tone.soft,
+                  borderBottomWidth: pressed ? 3 : 8,
+                  marginTop: pressed ? 5 : 0,
+                },
+              ]}
+            >
+              <PracticeArt kind={pathway.category} />
+              <View style={styles.cardBody}>
+                <Title size={24}>{pathway.title}</Title>
+                <Text style={styles.body} maxFontSizeMultiplier={1.5}>
+                  {pathway.summary}
+                </Text>
+                {guide ? (
+                  <View style={styles.meter}>
+                    <Meter value={done} total={total} color={tone.fill} track="#FFFFFF" />
+                    <Title size={15} color={tone.edge}>{`${done} of ${total}`}</Title>
+                  </View>
+                ) : null}
+                {review ? (
+                  <Text style={[styles.review, { color: tone.edge }]} maxFontSizeMultiplier={1.5}>
+                    {review}
+                  </Text>
+                ) : null}
+              </View>
+            </Pressable>
+          );
+        })}
+
+        {!sandbox ? (
+          <Action
+            label="Preview guides in Draft Review Sandbox"
+            variant="secondary"
+            onPress={() => void updatePreferences({ reviewSandboxEnabled: true })}
+          />
+        ) : null}
+      </ScrollView>
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  title: { color: colors.forest, fontSize: 20, fontWeight: '700' },
-  status: { color: colors.warning, fontSize: 13, fontWeight: '700' },
+  page: { padding: 16, paddingBottom: 40, gap: 18 },
+  host: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  small: { color: colors.muted, fontSize: 15, lineHeight: 21 },
+  card: { borderRadius: 28, borderWidth: 2, overflow: 'hidden' },
+  cardBody: { padding: 18, gap: 8 },
+  body: { color: colors.ink, fontSize: 16, lineHeight: 23 },
+  meter: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  review: { fontSize: 15, fontWeight: '700' },
 });
