@@ -1,14 +1,16 @@
 import { Tabs } from 'expo-router';
-import { colors } from '../../design/tokens';
-import { TabGlyph } from '../../design/ui';
+import { colors, fonts } from '../../design/tokens';
+import { TabGlyph } from '../../design/icons';
 
 export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: colors.forest,
+        tabBarActiveTintColor: colors.forestDark,
         tabBarInactiveTintColor: colors.muted,
-        tabBarLabelStyle: { fontSize: 12, fontWeight: '600' },
+        // Five labels share a fixed-height bar; scaled text is cut off mid-word.
+        tabBarAllowFontScaling: false,
+        tabBarLabelStyle: { fontSize: 13, fontFamily: fonts.displaySemi },
         tabBarStyle: {
           backgroundColor: colors.surface,
           borderTopColor: colors.border,
@@ -17,7 +19,7 @@ export default function TabLayout() {
         },
         headerStyle: { backgroundColor: colors.canvas },
         headerTintColor: colors.forest,
-        headerTitleStyle: { fontWeight: '700' },
+        headerTitleStyle: { fontFamily: fonts.display, fontSize: 20 },
         // The bar has a fixed height, so a scaled title is cut off; the lesson and
         // guide headers are native and already stay at this size.
         headerTitleAllowFontScaling: false,
@@ -28,6 +30,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: 'Journey',
+          headerShown: false,
           tabBarLabel: 'Journey',
           tabBarAccessibilityLabel: 'Journey tab',
           tabBarIcon: ({ color, focused }) => (
@@ -43,6 +46,17 @@ export default function TabLayout() {
           tabBarAccessibilityLabel: 'Practice tab — directly accessible guides',
           tabBarIcon: ({ color, focused }) => (
             <TabGlyph kind="practice" color={color} focused={focused} />
+          ),
+        }}
+      />
+      <Tabs.Screen
+        name="quests"
+        options={{
+          title: 'Quests',
+          tabBarLabel: 'Quests',
+          tabBarAccessibilityLabel: 'Quests tab',
+          tabBarIcon: ({ color, focused }) => (
+            <TabGlyph kind="quests" color={color} focused={focused} />
           ),
         }}
       />

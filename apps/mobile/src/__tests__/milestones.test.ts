@@ -54,3 +54,34 @@ describe('learning-only milestones and knowledge badges', () => {
     assert.equal(summary.earnedBadgesCount, summary.badges.length);
   });
 });
+
+describe('sparks', () => {
+  const lesson = (patch: object) => ({
+    lessonId: 'lesson-a',
+    lessonVersion: 1,
+    status: 'completed' as const,
+    currentStepIndex: 3,
+    updatedAt: '2026-12-10T00:00:00.000Z',
+    ...patch,
+  });
+  const sparks = (patch: object) =>
+    computeLearningSummary({ ...createEmptyGuestStore(), ...patch }).sparks;
+
+  it('come only from finished lessons', () => {
+    assert.equal(sparks({ records: [lesson({})] }), 30);
+    assert.equal(sparks({ records: [lesson({ status: 'in_progress' })] }), 0);
+  });
+
+  it('count a lesson once across versions', () => {
+    assert.equal(sparks({ records: [lesson({}), lesson({ lessonVersion: 2 })] }), 30);
+  });
+
+  it('are never earned by rehearsing Wudu, prayer or Ramadan steps', () => {
+    assert.equal(
+      sparks({
+        rehearsedGuideSteps: { 'guide-wudu-basics': ['a', 'b'], 'guide-first-ramadan': ['c'] },
+      }),
+      0,
+    );
+  });
+});

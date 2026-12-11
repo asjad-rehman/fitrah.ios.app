@@ -1,65 +1,67 @@
 import { Platform } from 'react-native';
 
 /**
- * Sabilo "Illuminated Wayfinder" design tokens.
- * Warm ivory canvas paired with deep sanctuary forest hero surfaces, brushed gold
- * geometric accents (never small body text on ivory), and calm per-pathway tones.
+ * Lantern Path design tokens. See "Mobile: Lantern Path" in docs/DESIGN.md.
+ * Each hue has one meaning: forest = the path and main actions, gold = rewards,
+ * teal = Wudu, plum = Ramadan, clay/error = try again.
  */
 export const colors = {
   // Core surfaces
-  canvas: '#F9F6EE',
-  parchment: '#F2EBDC',
+  canvas: '#F1F9F8',
+  parchment: '#E4F3F0',
   surface: '#FFFFFF',
-  surfaceMuted: '#F5F2EA',
+  surfaceMuted: '#E9F4F2',
 
-  // Primary sanctuary forest
-  forest: '#143A30',
-  forestMid: '#1E5244',
-  forestDark: '#0D2922',
-  forestHover: '#245B4B',
-  forestSoft: '#E6F1EC',
-  forestBorder: '#C3DDD2',
+  // Path
+  forest: '#0B7A63',
+  forestMid: '#0B7A63',
+  forestDark: '#075445',
+  forestHover: '#096B56',
+  forestSoft: '#D9F2EB',
+  forestBorder: '#A9DDCF',
 
-  // Brushed gold accents (dividers, medallions, badges — never small text on ivory)
-  gold: '#C08631',
-  goldDark: '#8F611E',
-  goldLight: '#E8C584',
-  goldSoft: '#FBF3E2',
-  goldBorder: '#E5CFA3',
+  // Lantern light. Text on gold is goldInk, never white.
+  gold: '#FFC233',
+  goldDark: '#8A5A00',
+  goldLight: '#FFF0C2',
+  goldEdge: '#C98A00',
+  goldInk: '#3D2A00',
+  goldSoft: '#FFF3D1',
+  goldBorder: '#F3D48A',
 
-  // Distinct calm pathway tones
-  teal: '#1D5361',
-  tealDark: '#133A44',
-  tealSoft: '#E8F3F5',
-  tealBorder: '#BBD8DE',
+  // Wudu, Ramadan and try-again tones
+  teal: '#1670B0',
+  tealDark: '#0E4F7E',
+  tealSoft: '#DDF0FC',
+  tealBorder: '#A9D6F2',
 
-  plum: '#4A3562',
-  plumDark: '#332245',
-  plumSoft: '#F2EDF8',
-  plumBorder: '#D5C7E6',
+  plum: '#6544C4',
+  plumDark: '#472D92',
+  plumSoft: '#EBE5FC',
+  plumBorder: '#CDBFF5',
 
-  clay: '#9C4D31',
-  claySoft: '#FAF0EB',
-  clayBorder: '#E5C6B8',
+  clay: '#C8442E',
+  claySoft: '#FFE6E0',
+  clayBorder: '#F7BFB3',
 
   // Typography & neutrals
-  ink: '#1A2723',
-  inkOnDark: '#FAF7F0',
-  muted: '#52625C',
-  mutedOnDark: '#C6D9D2',
-  border: '#DDD8CC',
-  borderStrong: '#C5BEB0',
+  ink: '#12332D',
+  inkOnDark: '#FFFFFF',
+  muted: '#4C6761',
+  mutedOnDark: '#E6F7F2',
+  border: '#CFE3DF',
+  borderStrong: '#A8C7C1',
 
   // Semantic states
-  error: '#A6342A',
-  errorDark: '#7C231B',
-  errorSoft: '#FCEEEB',
+  error: '#C8442E',
+  errorDark: '#932E1E',
+  errorSoft: '#FFE6E0',
   focus: '#1F69BC',
-  warning: '#754B12',
-  warningSoft: '#FBF2E1',
-  success: '#165E40',
-  successDark: '#0E422C',
-  successSoft: '#E4F4EC',
+  warning: '#6B4700',
+  warningSoft: '#FFF3D1',
+  success: '#0B7A63',
+  successDark: '#075445',
+  successSoft: '#D9F2EB',
 } as const;
 
 export const stageAccents = [
@@ -86,17 +88,24 @@ export const spacing = {
 } as const;
 
 export const radii = {
-  control: 14,
-  card: 22,
+  control: 18,
+  card: 26,
   pill: 999,
 } as const;
 
+/**
+ * Baloo Bhaijaan 2 is for headings, buttons and numbers only. Arabic passages and
+ * body text stay in the system font. The weight is part of the family name, so do
+ * not also set fontWeight with a display face.
+ */
 export const fonts = {
-  display: Platform.select({
-    ios: 'Georgia',
-    android: 'serif',
-    default: 'Georgia',
-  }),
+  display: 'BalooBhaijaan2_700Bold',
+  displaySemi: 'BalooBhaijaan2_600SemiBold',
+  /**
+   * Arabic passages only. Left to the phone, the face changes with its language list: an
+   * iPhone with Urdu on it sets the Quran in Nastaliq, with words lifted off the line.
+   */
+  arabic: 'Amiri_400Regular',
   body: Platform.select({
     ios: 'System',
     android: 'sans-serif',
@@ -107,7 +116,7 @@ export const fonts = {
 export const shadows = {
   card: Platform.select({
     ios: {
-      shadowColor: '#143A30',
+      shadowColor: '#075445',
       shadowOffset: { width: 0, height: 4 },
       shadowOpacity: 0.06,
       shadowRadius: 12,
@@ -117,7 +126,7 @@ export const shadows = {
   }),
   hero: Platform.select({
     ios: {
-      shadowColor: '#0D2922',
+      shadowColor: '#075445',
       shadowOffset: { width: 0, height: 8 },
       shadowOpacity: 0.14,
       shadowRadius: 18,

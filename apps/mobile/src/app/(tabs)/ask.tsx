@@ -12,19 +12,17 @@ import {
   View,
 } from 'react-native';
 import { mobileContentAdapter } from '../../content/adapter';
+import { Character } from '../../design/characters';
+import { Bubble } from '../../design/game-ui';
+import { Title } from '../../design/text';
 import { colors, radii, spacing } from '../../design/tokens';
 import {
   Action,
   Body,
   Card,
-  Eyebrow,
-  Heading,
-  HeroCard,
   Notice,
-  PathIcon,
   Screen,
   type ScreenScrollRef,
-  StatusBadge,
   Subheading,
 } from '../../design/ui';
 import {
@@ -85,21 +83,20 @@ export default function AskScreen() {
 
   return (
     <Screen scrollRef={scrollRef}>
-      <HeroCard>
-        <View style={styles.heroTop}>
-          <PathIcon kind="shield" color={colors.goldLight} bg="rgba(255,255,255,0.12)" size={40} />
-          <StatusBadge label="Offline · Retrieval not connected" tone="onDark" />
-        </View>
-        <Heading onDark>Source-grounded Ask</Heading>
-        <Body muted onDark>
-          Ask will answer questions using verified Sabilo sources once retrieval is connected. While
-          offline, it stays honest and never invents rulings or citations.
-        </Body>
-      </HeroCard>
+      <View style={styles.host}>
+        <Character name="fanoos" mood="resting" size={112} />
+        <Bubble>
+          <Title size={20} header>
+            Retrieval is not connected yet
+          </Title>
+          <Text style={styles.hostText} maxFontSizeMultiplier={1.5}>
+            When it is, I will answer only from reviewed sources, and say so when I do not know.
+          </Text>
+        </Bubble>
+      </View>
 
       <Card>
-        <Eyebrow>Try the contract</Eyebrow>
-        <Subheading>Preview how Ask validates questions</Subheading>
+        <Subheading>Try a question</Subheading>
 
         <View style={styles.chipWrap}>
           {EXAMPLE_QUESTIONS.map((sample) => (
@@ -145,7 +142,7 @@ export default function AskScreen() {
           <Text style={styles.charCount}>Not saved on device</Text>
         </View>
 
-        <Action label="Send question (currently offline)" onPress={handleSubmit} />
+        <Action label="Send question" onPress={handleSubmit} />
 
         {lastError ? (
           <Notice
@@ -162,11 +159,8 @@ export default function AskScreen() {
       </Card>
 
       <Card tone="parchment">
-        <Eyebrow>While Ask is offline</Eyebrow>
-        <Body>
-          Explore the six-stage curriculum roadmap on Journey or rehearse Wudu, Two-Rakah prayer,
-          and First Ramadan directly in Practice.
-        </Body>
+        <Subheading>In the meantime</Subheading>
+        <Body>Walk a chapter on Journey, or rehearse wudu, prayer and Ramadan in Practice.</Body>
         <View style={styles.quickRow}>
           <View style={{ flex: 1 }}>
             <Action label="Journey" variant="secondary" onPress={() => router.navigate('/')} />
@@ -185,7 +179,8 @@ export default function AskScreen() {
 }
 
 const styles = StyleSheet.create({
-  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  host: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  hostText: { color: colors.muted, fontSize: 15, lineHeight: 21 },
   chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
   promptChip: {
     backgroundColor: colors.forestSoft,

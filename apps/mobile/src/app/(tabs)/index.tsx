@@ -1,624 +1,510 @@
-import { router } from 'expo-router';
-import { useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { mobileContentAdapter } from '../../content/adapter';
-import { colors, fonts, radii, spacing, stageAccents } from '../../design/tokens';
+import { router, useLocalSearchParams } from 'expo-router';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Action,
-  BadgeMedallion,
-  Body,
-  Card,
-  Eyebrow,
-  Heading,
-  HeroCard,
-  Notice,
-  PathIcon,
-  ProgressBar,
-  SabiloEmblem,
-  SandboxBanner,
-  Screen,
-  StatusBadge,
-  Subheading,
-} from '../../design/ui';
+  Animated,
+  Modal,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { mobileContentAdapter } from '../../content/adapter';
+import { CHAPTERS, chapterById, type Chapter, type Unit } from '../../content/world';
+import { Character } from '../../design/characters';
+import { haptic } from '../../design/feedback';
+import { SparkReward, StarBurst, Stat } from '../../design/game-ui';
+import { Chest, MapFold, Spark, Sunrise } from '../../design/icons';
+import { Scene } from '../../design/scenes';
+import { Title } from '../../design/text';
+import { colors } from '../../design/tokens';
+import { Action, Notice, SandboxBanner } from '../../design/ui';
+import { UnitPath, type PathLesson } from '../../features/journey-path';
+import { OUTFITS, chestReady } from '../../state/game';
+import { useGame } from '../../state/game-context';
 import { useGuest } from '../../state/guest-context';
-import { computeLearningSummary, type BadgeIconKind } from '../../state/milestones';
 import type { StartingPoint } from '../../state/storage';
 
-const STARTING_OPTIONS: {
+const STARTS: {
   id: StartingPoint;
   title: string;
   description: string;
-  icon: BadgeIconKind | 'arch';
-  accentBg: string;
-  accentInk: string;
+  fill: string;
+  soft: string;
 }[] = [
   {
     id: 'exploring',
     title: 'Exploring & curious',
-    description: 'Start with clear basics and zero assumptions.',
-    icon: 'compass',
-    accentBg: colors.forestSoft,
-    accentInk: colors.forest,
+    description: 'I want to know what Islam is about.',
+    fill: colors.forest,
+    soft: colors.forestSoft,
   },
   {
     id: 'new_muslim',
     title: 'Newly practicing',
-    description: 'Step-by-step foundations and calm daily prayer.',
-    icon: 'star',
-    accentBg: colors.goldSoft,
-    accentInk: colors.goldDark,
+    description: 'I am new and want the basics.',
+    fill: colors.goldEdge,
+    soft: colors.goldSoft,
   },
   {
     id: 'returning',
     title: 'Returning at my own pace',
-    description: 'Gentle refreshers with no streaks or pressure.',
-    icon: 'book',
-    accentBg: colors.tealSoft,
-    accentInk: colors.teal,
+    description: 'I knew this once. Remind me.',
+    fill: colors.teal,
+    soft: colors.tealSoft,
   },
   {
     id: 'ramadan',
     title: 'Preparing for Ramadan',
-    description: 'Open the First Ramadan pathway directly.',
-    icon: 'crescent',
-    accentBg: colors.plumSoft,
-    accentInk: colors.plum,
+    description: 'Take me to the Ramadan guide.',
+    fill: colors.plum,
+    soft: colors.plumSoft,
   },
   {
     id: 'direct_practice',
     title: 'Go straight to Practice',
-    description: 'Open Wudu and Two-Rakah rehearsal right away.',
-    icon: 'droplet',
-    accentBg: colors.claySoft,
-    accentInk: colors.clay,
+    description: 'Show me wudu and prayer.',
+    fill: colors.clay,
+    soft: colors.claySoft,
   },
 ];
 
-const STAGE_ICONS: (BadgeIconKind | 'arch')[] = [
-  'star',
-  'book',
-  'droplet',
-  'arch',
-  'crescent',
-  'compass',
-];
-
-const STARTING_LABELS: Record<StartingPoint, string> = {
-  exploring: 'Exploring & curious',
-  new_muslim: 'Newly practicing',
-  returning: 'Returning gently',
-  ramadan: 'First Ramadan focus',
-  direct_practice: 'Practice first',
-};
-
 export default function JourneyScreen() {
-  const {
-    state,
-    recoveryNotice,
-    dismissRecovery,
-    choose,
-    updatePreferences,
-    getLessonProgress,
-    textMultiplier,
-  } = useGuest();
-  const [expandedStageId, setExpandedStageId] = useState<string | null>('stage-believe');
+  const { state } = useGuest();
+  return state.startingPoint ? <Journey /> : <Onboarding />;
+}
 
-  const sandboxEnabled = state.preferences.reviewSandboxEnabled;
-  const catalog = mobileContentAdapter.getCatalog({ includeDraftSandbox: sandboxEnabled });
-  const publishedCounts = mobileContentAdapter.getPublishedCount();
-  const summary = computeLearningSummary(state);
-
-  const nextLesson =
-    catalog.lessons.find((l) => {
-      const rec = getLessonProgress(l.id, l.version);
-      return rec?.status === 'in_progress';
-    }) ??
-    catalog.lessons.find((l) => getLessonProgress(l.id, l.version)?.status !== 'completed') ??
-    catalog.lessons[0];
-
-  const nextLessonProgress = nextLesson
-    ? getLessonProgress(nextLesson.id, nextLesson.version)
-    : undefined;
-
-  const handleSelectStartingPoint = async (point: StartingPoint) => {
+function Onboarding() {
+  const insets = useSafeAreaInsets();
+  const { choose, recoveryNotice } = useGuest();
+  const pick = async (point: StartingPoint) => {
+    haptic.select();
     await choose(point);
-    if (point === 'ramadan') {
-      router.push('/practice/first-ramadan');
-    } else if (point === 'direct_practice') {
-      router.navigate('/practice');
-    }
+    if (point === 'ramadan') router.push('/practice/first-ramadan');
+    else if (point === 'direct_practice') router.navigate('/practice');
   };
-
-  // Welcoming, quick onboarding without account or religious declaration.
-  // Distinct keys give onboarding and Journey their own scroll position; a shared
-  // one opened Journey part-way down with the Sandbox banner off screen.
-  if (!state.startingPoint) {
-    return (
-      <Screen key="onboarding">
+  return (
+    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: 32 }}>
+      <Scene chapter={CHAPTERS[0]!} height={insets.top + 236}>
+        <View
+          style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8 }}
+        >
+          <Character name="fanoos" mood="encouraging" size={150} />
+        </View>
+      </Scene>
+      <View style={styles.askWrap}>
+        <Title size={28} header center>
+          Where would you like to start?
+        </Title>
+        <Text style={styles.askSub} maxFontSizeMultiplier={1.5}>
+          I&apos;m Fanoos. Pick one and I&apos;ll light the way. You can change it later, and you
+          don&apos;t need an account.
+        </Text>
         {recoveryNotice ? (
           <Notice tone="review" title="Saved progress recovered">
             {recoveryNotice}
           </Notice>
         ) : null}
+        {STARTS.map((s) => (
+          <Pressable
+            key={s.id}
+            accessibilityRole="button"
+            accessibilityLabel={`${s.title}. ${s.description}`}
+            onPress={() => void pick(s.id)}
+            style={({ pressed }) => [
+              styles.start,
+              {
+                borderColor: s.fill,
+                backgroundColor: s.soft,
+                borderBottomWidth: pressed ? 2 : 6,
+                marginTop: pressed ? 4 : 0,
+              },
+            ]}
+          >
+            <Title size={19}>{s.title}</Title>
+            <Text style={styles.startSub} maxFontSizeMultiplier={1.5}>
+              {s.description}
+            </Text>
+          </Pressable>
+        ))}
+      </View>
+    </ScrollView>
+  );
+}
 
-        <HeroCard>
-          <View style={styles.heroTopRow}>
-            <SabiloEmblem size={44} />
-            <StatusBadge label="Guest mode · Local only" tone="onDark" />
-          </View>
-          <Heading onDark>Learn Islam calmly, one clear step at a time.</Heading>
-          <Body muted onDark>
-            Pick where you would like to begin. No account, no religious declaration, and no
-            streaks.
-          </Body>
-        </HeroCard>
-
-        <View style={styles.sectionHeader}>
-          <Eyebrow>Choose your first step</Eyebrow>
-        </View>
-
-        <View style={styles.optionList}>
-          {STARTING_OPTIONS.map((opt) => (
-            <Pressable
-              key={opt.id}
-              accessibilityRole="button"
-              accessibilityLabel={`${opt.title}. ${opt.description}`}
-              onPress={() => void handleSelectStartingPoint(opt.id)}
-              style={({ pressed }) => [styles.startCard, pressed && styles.pressed]}
-            >
-              <PathIcon kind={opt.icon} color={opt.accentInk} bg={opt.accentBg} size={44} />
-              <View style={styles.startTextWrap}>
-                <Text
-                  style={[styles.startTitle, { fontSize: Math.round(16 * textMultiplier) }]}
-                  maxFontSizeMultiplier={1.4}
-                >
-                  {opt.title}
-                </Text>
-                <Text
-                  style={[styles.startDesc, { fontSize: Math.round(14 * textMultiplier) }]}
-                  maxFontSizeMultiplier={1.4}
-                >
-                  {opt.description}
-                </Text>
-              </View>
-              <Text style={styles.chevron} accessibilityElementsHidden>
-                ›
-              </Text>
-            </Pressable>
-          ))}
-        </View>
-      </Screen>
-    );
-  }
-
+/** The chapter someone asked for, else the first with a lesson left to finish. */
+function pickChapter(asked: string | undefined, unfinished: (id: string) => boolean): Chapter {
   return (
-    <Screen key="journey">
-      {sandboxEnabled ? (
+    chapterById(asked ?? '') ??
+    CHAPTERS.find((c) => c.units.some((u) => u.lessonIds.some(unfinished))) ??
+    CHAPTERS[1]!
+  );
+}
+
+function Journey() {
+  const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const { chapter: asked } = useLocalSearchParams<{ chapter?: string }>();
+  const { state, recoveryNotice, dismissRecovery, updatePreferences, getLessonProgress } =
+    useGuest();
+  const { game, sparks, open } = useGame();
+  const [opened, setOpened] = useState<Unit | null>(null);
+
+  const sandbox = state.preferences.reviewSandboxEnabled;
+  const lessons = useMemo(
+    () =>
+      new Map(
+        mobileContentAdapter
+          .getCatalog({ includeDraftSandbox: sandbox })
+          .lessons.map((l) => [l.id, l]),
+      ),
+    [sandbox],
+  );
+  const recordOf = (id: string) => {
+    const lesson = lessons.get(id);
+    return lesson ? getLessonProgress(lesson.id, lesson.version) : undefined;
+  };
+  const unfinished = (id: string) => lessons.has(id) && recordOf(id)?.status !== 'completed';
+  const chapter = pickChapter(asked, unfinished);
+  const c = chapter.colors;
+  const ids = chapter.units.flatMap((u) => u.lessonIds).filter((id) => lessons.has(id));
+  const nextId = ids.find((id) => recordOf(id)?.status === 'in_progress') ?? ids.find(unfinished);
+  const next = nextId ? lessons.get(nextId) : undefined;
+  const nextRecord = nextId ? recordOf(nextId) : undefined;
+  const published = mobileContentAdapter.getPublishedCount().lessons;
+  const openLesson = (slug: string) => router.push(`/lesson/${slug}`);
+  const days = game.days.count;
+
+  const readyChest = chapter.units.find(
+    (u) =>
+      chestReady(u, state) && !game.openedChests.includes(u.id) && lessons.has(u.lessonIds[0]!),
+  );
+  const openChestFor = (unit: Unit) => {
+    haptic.success();
+    open(unit);
+    setOpened(unit);
+  };
+
+  let bend = 0;
+  return (
+    <View style={styles.screen}>
+      <View style={[styles.hud, { paddingTop: insets.top }]}>
+        <Stat
+          icon={<Spark size={26} />}
+          value={String(sparks)}
+          label={`${sparks} sparks. Open quests`}
+          onPress={() => router.navigate('/quests')}
+        />
+        <Stat
+          icon={<Sunrise size={27} />}
+          value={String(days)}
+          label={`${days} learning ${days === 1 ? 'day' : 'days'}. Open quests`}
+          onPress={() => router.navigate('/quests')}
+        />
+        <View style={{ flex: 1 }} />
+        <Stat
+          icon={<MapFold size={26} />}
+          value="Map"
+          label="Open the map"
+          onPress={() => router.push('/map')}
+        />
+      </View>
+      {sandbox ? (
         <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
       ) : null}
 
-      {recoveryNotice ? (
-        <Card tone="parchment">
-          <Notice tone="review" title="Saved progress recovered">
-            {recoveryNotice}
-          </Notice>
-          <Action label="Dismiss" variant="secondary" onPress={dismissRecovery} />
-        </Card>
-      ) : null}
-
-      {/* Hero Wayfinder Card with obvious Next Action */}
-      <HeroCard>
-        <View style={styles.heroTopRow}>
-          <View style={styles.heroBrandRow}>
-            <SabiloEmblem size={34} />
-            <StatusBadge label={STARTING_LABELS[state.startingPoint]} tone="onDark" />
+      <ScrollView
+        key={chapter.id}
+        style={{ backgroundColor: c.soft }}
+        contentContainerStyle={{ paddingBottom: 48 }}
+      >
+        <Scene chapter={chapter} height={238} built={game.openedChests}>
+          <View style={styles.place}>
+            <Title size={34} header color={c.onSky}>
+              {chapter.title}
+            </Title>
+            <Title size={17} color={c.onSky}>
+              {chapter.place}
+            </Title>
           </View>
-          <View style={styles.heroStatPill}>
-            <Text style={styles.heroStatText}>
-              {summary.earnedBadgesCount}/{summary.badges.length} badges
-            </Text>
+          <View style={styles.host}>
+            <Character
+              name={chapter.host}
+              mood={next ? 'idle' : ids.length > 0 ? 'happy' : 'resting'}
+              size={118}
+            />
           </View>
-        </View>
+        </Scene>
 
-        {nextLesson ? (
-          <>
-            <View style={{ gap: 4 }}>
-              <Eyebrow onDark>
-                {nextLessonProgress?.status === 'in_progress'
-                  ? `Resume · Step ${nextLessonProgress.currentStepIndex + 1} of ${nextLesson.steps.length + 1}`
-                  : nextLessonProgress?.status === 'completed'
-                    ? 'Completed · Revisit anytime'
-                    : 'Up next on your path'}
-              </Eyebrow>
-              <Heading onDark>{nextLesson.title}</Heading>
-              <Body muted onDark>
-                {nextLesson.durationMinutes} min · {nextLesson.steps.length} short steps + 1 gentle
-                check
-              </Body>
+        <View style={styles.panel}>
+          {recoveryNotice ? (
+            <View style={{ gap: 8 }}>
+              <Notice tone="review" title="Saved progress recovered">
+                {recoveryNotice}
+              </Notice>
+              <Action label="Dismiss" variant="secondary" onPress={dismissRecovery} />
             </View>
-            <Action
-              variant="onDark"
-              label={
-                nextLessonProgress?.status === 'in_progress'
-                  ? `Continue at Step ${nextLessonProgress.currentStepIndex + 1}`
-                  : nextLessonProgress?.status === 'completed'
-                    ? 'Review this lesson'
+          ) : null}
+          {readyChest ? (
+            <View style={styles.chestRow}>
+              <Chest size={64} />
+              <View style={{ flex: 1, gap: 8 }}>
+                <Title size={20}>{`${readyChest.title}: unit done`}</Title>
+                <Action
+                  label="Open your chest"
+                  variant="gold"
+                  onPress={() => openChestFor(readyChest)}
+                />
+              </View>
+            </View>
+          ) : null}
+          {next ? (
+            <>
+              <Title size={22}>{next.title}</Title>
+              <Text style={styles.panelText} maxFontSizeMultiplier={1.5}>
+                {`${next.durationMinutes} minutes. ${next.objective}`}
+              </Text>
+              <Action
+                label={
+                  nextRecord?.status === 'in_progress'
+                    ? `Continue at Step ${nextRecord.currentStepIndex + 1}`
                     : 'Start lesson'
-              }
-              onPress={() => router.push(`/lesson/${nextLesson.slug}`)}
-            />
-          </>
-        ) : (
-          <>
-            <View style={{ gap: 4 }}>
-              <Eyebrow onDark>Scholarly review active · 0 published lessons</Eyebrow>
-              <Heading onDark>Your learning path is ready for reviewed lessons.</Heading>
-              <Body muted onDark>
-                Sabilo publishes 0 religious lessons until qualified scholars verify every source.
-                You can preview unreviewed fixtures in the opt-in Sandbox or open Practice.
-              </Body>
-            </View>
-            <View style={styles.heroActionRow}>
-              <View style={{ flex: 1 }}>
-                <Action
-                  variant="onDark"
-                  label="Preview Sandbox"
-                  onPress={() => void updatePreferences({ reviewSandboxEnabled: true })}
-                />
-              </View>
-              <View style={{ flex: 1 }}>
-                <Action
-                  variant="secondary"
-                  label="Open Practice"
-                  onPress={() => router.navigate('/practice')}
-                />
-              </View>
-            </View>
-          </>
-        )}
-      </HeroCard>
-
-      {/* Honest Publication Gate strip */}
-      {!sandboxEnabled && publishedCounts.lessons === 0 ? (
-        <Notice tone="review" title="0 lessons published yet">
-          Every Sabilo lesson requires qualified human scholarly approval before public release.
-          Planned topics below show the full 6-stage curriculum roadmap.
-        </Notice>
-      ) : null}
-
-      {/* Compact Learning Progress & Badges Shelf */}
-      <Card>
-        <ProgressBar
-          current={summary.completedLessons}
-          total={Math.max(catalog.lessons.length, 1)}
-          label={
-            sandboxEnabled
-              ? 'Sandbox lesson progress (local only)'
-              : 'Published lesson progress (local only)'
-          }
-        />
-        <View style={styles.shelfHeader}>
-          <Text style={styles.shelfTitle}>Knowledge badges</Text>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="See all knowledge badges"
-            onPress={() => router.navigate('/profile')}
-            style={styles.shelfLinkTarget}
-          >
-            <Text style={styles.shelfLink}>See all</Text>
-          </Pressable>
+                }
+                onPress={() => openLesson(next.slug)}
+              />
+            </>
+          ) : ids.length > 0 ? (
+            <>
+              <Title size={22}>You have lit every lesson here</Title>
+              <Text style={styles.panelText} maxFontSizeMultiplier={1.5}>
+                Keep them bright with a review round, or pick another place.
+              </Text>
+              <Action label="Do a review round" onPress={() => router.push('/review')} />
+              <Action
+                label="Open the map"
+                variant="secondary"
+                onPress={() => router.push('/map')}
+              />
+            </>
+          ) : sandbox ? (
+            <>
+              <Title size={22}>Nothing written here yet</Title>
+              <Text style={styles.panelText} maxFontSizeMultiplier={1.5}>
+                {chapter.intro} The stops below are planned.
+              </Text>
+              <Action label="Open the map" onPress={() => router.push('/map')} />
+            </>
+          ) : (
+            <>
+              <Title size={22}>{`${published} lessons published`}</Title>
+              <Text style={styles.panelText} maxFontSizeMultiplier={1.5}>
+                A lesson is published only after a qualified scholar approves it. Until then you can
+                look at unreviewed drafts in the Sandbox.
+              </Text>
+              <Action
+                label="Preview Sandbox"
+                onPress={() => void updatePreferences({ reviewSandboxEnabled: true })}
+              />
+              <Action
+                label="Open Practice"
+                variant="secondary"
+                onPress={() => router.navigate('/practice')}
+              />
+            </>
+          )}
         </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.badgeScroll}
-        >
-          {summary.badges.map((badge) => (
-            <BadgeMedallion
-              key={badge.id}
-              title={badge.title}
-              progressLabel={badge.progressLabel}
-              icon={badge.icon}
-              earned={badge.earned}
-            />
-          ))}
-        </ScrollView>
-      </Card>
 
-      {/* Visual 6-Stage Winding Path */}
-      <View style={styles.sectionHeader}>
-        <Eyebrow>Six-stage curriculum path</Eyebrow>
-        <Subheading>Explore what is available & planned</Subheading>
-      </View>
-
-      <View style={styles.pathContainer}>
-        {catalog.stages.map((stage, idx) => {
-          const accent = stageAccents[idx % stageAccents.length]!;
-          const stageLessons = catalog.lessons.filter((l) => l.stageId === stage.id);
-          const isExpanded = expandedStageId === stage.id;
-          const hasAvailable = stageLessons.length > 0;
-          const isLast = idx === catalog.stages.length - 1;
-
+        {chapter.units.map((unit, i) => {
+          const visible = unit.lessonIds.flatMap((id): PathLesson[] => {
+            const lesson = lessons.get(id);
+            return lesson ? [{ lesson, record: recordOf(id), isNext: id === nextId }] : [];
+          });
+          const waiting = unit.lessonIds.length > 0 && visible.length === 0;
+          const planned = waiting ? ['Awaiting review'] : unit.planned;
+          const chest =
+            !unit.chest || waiting
+              ? 'none'
+              : game.openedChests.includes(unit.id)
+                ? 'open'
+                : chestReady(unit, state)
+                  ? 'ready'
+                  : 'waiting';
+          const start = bend;
+          bend += visible.length + planned.length + (chest === 'none' ? 0 : 1);
           return (
-            <View key={stage.id} style={styles.pathRow}>
-              {/* Left stepping-stone trail */}
-              <View style={styles.trailCol}>
-                <View
-                  style={[
-                    styles.stageMedallion,
-                    {
-                      backgroundColor: hasAvailable ? accent.dot : colors.surfaceMuted,
-                      borderColor: hasAvailable ? accent.dot : colors.borderStrong,
-                    },
-                  ]}
-                >
-                  <Text
-                    style={[
-                      styles.stageMedallionNum,
-                      { color: hasAvailable ? colors.surface : colors.muted },
-                    ]}
-                  >
-                    {stage.order}
-                  </Text>
-                </View>
-                {!isLast ? <View style={styles.trailLine} /> : null}
-              </View>
-
-              {/* Right stage node card */}
-              <View style={[styles.stageCard, hasAvailable && { borderColor: accent.border }]}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityState={{ expanded: isExpanded }}
-                  onPress={() => setExpandedStageId(isExpanded ? null : stage.id)}
-                  style={styles.stageCardHeader}
-                >
-                  <PathIcon
-                    kind={STAGE_ICONS[idx % STAGE_ICONS.length]!}
-                    color={hasAvailable ? accent.ink : colors.muted}
-                    bg={hasAvailable ? accent.bg : colors.surfaceMuted}
-                    size={38}
-                  />
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <View style={styles.stageTitleRow}>
-                      <Text
-                        style={[styles.stageTitle, { fontSize: Math.round(17 * textMultiplier) }]}
-                        maxFontSizeMultiplier={1.4}
-                      >
-                        {stage.title}
-                      </Text>
-                      <StatusBadge
-                        label={
-                          hasAvailable
-                            ? sandboxEnabled
-                              ? `${stageLessons.length} sandbox`
-                              : `${stageLessons.length} ready`
-                            : 'Planned'
-                        }
-                        tone={hasAvailable ? (sandboxEnabled ? 'review' : 'active') : 'neutral'}
-                      />
-                    </View>
-                    <Text
-                      style={[styles.stageSummary, { fontSize: Math.round(13 * textMultiplier) }]}
-                      numberOfLines={isExpanded ? 4 : 2}
-                    >
-                      {stage.summary}
-                    </Text>
-                  </View>
-                </Pressable>
-
-                {isExpanded ? (
-                  <View style={styles.stageExpandedBody}>
-                    {stageLessons.map((lesson) => {
-                      const rec = getLessonProgress(lesson.id, lesson.version);
-                      const progressLabel =
-                        rec?.status === 'completed'
-                          ? 'Completed'
-                          : rec?.status === 'in_progress'
-                            ? `Resume · Step ${rec.currentStepIndex + 1}`
-                            : 'Start';
-                      const isDraft = lesson.status !== 'published';
-                      return (
-                        <Pressable
-                          key={lesson.id}
-                          accessibilityRole="button"
-                          // Replaces the row's contents for screen readers, so it names the status too.
-                          accessibilityLabel={`Open lesson ${lesson.title}. ${isDraft ? 'Draft. ' : ''}${progressLabel}`}
-                          onPress={() => router.push(`/lesson/${lesson.slug}`)}
-                          style={({ pressed }) => [styles.lessonNode, pressed && styles.pressed]}
-                        >
-                          <View style={{ flex: 1, gap: 4 }}>
-                            <View style={styles.lessonNodeBadges}>
-                              <StatusBadge
-                                label={progressLabel}
-                                tone={
-                                  rec?.status === 'completed'
-                                    ? 'completed'
-                                    : rec?.status === 'in_progress'
-                                      ? 'active'
-                                      : 'neutral'
-                                }
-                              />
-                              {isDraft ? <StatusBadge label="Draft" tone="review" /> : null}
-                            </View>
-                            <Text style={styles.lessonNodeTitle}>{lesson.title}</Text>
-                            <Text style={styles.lessonNodeMeta}>
-                              {lesson.durationMinutes} min · {lesson.steps.length} steps + check
-                            </Text>
-                          </View>
-                          <Text style={styles.chevron} accessibilityElementsHidden>
-                            ›
-                          </Text>
-                        </Pressable>
-                      );
-                    })}
-
-                    {/* Locked-looking planned topics clearly distinguished */}
-                    <View style={styles.plannedWrap}>
-                      <Text style={styles.plannedHeading}>PLANNED TOPICS · PENDING REVIEW</Text>
-                      <View style={styles.plannedChips}>
-                        {stage.moduleTitles.map((topic) => (
-                          <View key={topic} style={styles.plannedChip}>
-                            <PathIcon
-                              kind="lock"
-                              size={20}
-                              color={colors.muted}
-                              bg={colors.parchment}
-                            />
-                            <Text style={styles.plannedChipText}>{topic}</Text>
-                          </View>
-                        ))}
-                      </View>
-                    </View>
-                  </View>
-                ) : null}
-              </View>
-            </View>
+            <UnitPath
+              key={unit.id}
+              unit={unit}
+              number={i + 1}
+              chapter={chapter}
+              lessons={visible}
+              plannedTitles={planned}
+              start={start}
+              width={width}
+              chest={chest}
+              onLesson={(lesson) => openLesson(lesson.slug)}
+              onChest={() => openChestFor(unit)}
+            />
           );
         })}
+      </ScrollView>
+      <ChestReveal unit={opened} onClose={() => setOpened(null)} />
+    </View>
+  );
+}
+
+/** The place as it was, and then with what this unit has added to it. */
+function Postcard({ chapter, unit }: { chapter: Chapter; unit: Unit }) {
+  const { game } = useGame();
+  const { effectiveReduceMotion } = useGuest();
+  const shown = useRef(new Animated.Value(effectiveReduceMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (effectiveReduceMotion) return shown.setValue(1);
+    const arrive = Animated.timing(shown, {
+      toValue: 1,
+      delay: 650,
+      duration: 700,
+      useNativeDriver: true,
+    });
+    arrive.start();
+    return () => arrive.stop();
+  }, [effectiveReduceMotion, shown]);
+  const before = game.openedChests.filter((id) => id !== unit.id);
+  return (
+    <View style={styles.postcard}>
+      <Scene chapter={chapter} height={204} built={before} />
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]}>
+        <Scene chapter={chapter} height={204} built={[...before, unit.id]} />
+      </Animated.View>
+    </View>
+  );
+}
+
+function ChestReveal({ unit, onClose }: { unit: Unit | null; onClose: () => void }) {
+  const { toggleOutfit } = useGame();
+  const { effectiveReduceMotion } = useGuest();
+  const chapter = CHAPTERS.find((c) => c.units.some((u) => u.id === unit?.id));
+  const chest = unit?.chest;
+  const outfit = OUTFITS.find((o) => o.id === chest?.outfitId);
+  return (
+    <Modal
+      visible={Boolean(unit)}
+      transparent
+      animationType={effectiveReduceMotion ? 'none' : 'fade'}
+      onRequestClose={onClose}
+    >
+      <View style={styles.veil}>
+        {unit && chest && chapter ? (
+          <ScrollView
+            style={styles.revealScroll}
+            contentContainerStyle={styles.reveal}
+            alwaysBounceVertical={false}
+          >
+            <View>
+              <Postcard chapter={chapter} unit={unit} />
+              <View style={styles.revealHost}>
+                <StarBurst scale={0.7} />
+                <Character
+                  name={outfit?.character ?? chapter.host}
+                  mood="celebrating"
+                  size={118}
+                  trim={outfit}
+                />
+              </View>
+            </View>
+            <View>
+              <Title size={26} header>
+                {chest.adds}
+              </Title>
+              <Text style={styles.panelText} maxFontSizeMultiplier={1.5}>
+                {`New in ${chapter.place.toLowerCase()}, and here to stay.`}
+              </Text>
+            </View>
+            <SparkReward amount={chest.sparks} label={`for finishing ${unit.title}`} />
+            {outfit ? (
+              <>
+                <Text style={styles.panelText} maxFontSizeMultiplier={1.5}>
+                  {`Also in the chest: ${outfit.name}.`}
+                </Text>
+                <Action
+                  label="Wear it now"
+                  onPress={() => {
+                    toggleOutfit(outfit.id);
+                    onClose();
+                  }}
+                />
+                <Action label="Keep it for later" variant="text" onPress={onClose} />
+              </>
+            ) : (
+              <Action label="Back to the path" onPress={onClose} />
+            )}
+          </ScrollView>
+        ) : null}
       </View>
-    </Screen>
+    </Modal>
   );
 }
 
 const styles = StyleSheet.create({
-  heroTopRow: {
-    flexWrap: 'wrap',
-    rowGap: spacing.sm,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: spacing.sm,
-  },
-  heroBrandRow: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
-  heroStatPill: {
-    backgroundColor: 'rgba(255, 255, 255, 0.12)',
-    borderRadius: radii.pill,
-    paddingHorizontal: 10,
-    paddingVertical: 4,
-  },
-  heroStatText: { color: colors.inkOnDark, fontSize: 12, fontWeight: '700' },
-  heroActionRow: { flexDirection: 'row', gap: spacing.sm },
-  sectionHeader: { gap: 2 },
-  optionList: { gap: spacing.md },
-  startCard: {
+  screen: { flex: 1, backgroundColor: colors.canvas },
+  hud: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: spacing.md,
+    gap: 8,
+    paddingHorizontal: 12,
     backgroundColor: colors.surface,
+  },
+  place: { paddingHorizontal: 20, paddingTop: 14, maxWidth: '86%' },
+  host: { position: 'absolute', right: 18, bottom: 22 },
+  panel: {
+    marginTop: -26,
+    marginHorizontal: 12,
+    gap: 10,
+    padding: 18,
+    borderRadius: 28,
+    backgroundColor: colors.surface,
+  },
+  chestRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    paddingBottom: 14,
+    borderBottomWidth: 2,
     borderColor: colors.border,
-    borderBottomColor: colors.borderStrong,
-    borderRadius: radii.card,
-    borderWidth: 1,
-    borderBottomWidth: 3,
-    padding: spacing.md,
-    minHeight: 74,
   },
-  startTextWrap: { flex: 1, gap: 2 },
-  startTitle: { color: colors.ink, fontWeight: '700' },
-  startDesc: { color: colors.muted },
-  chevron: { color: colors.forest, fontSize: 24, fontWeight: '600', paddingHorizontal: 4 },
-  pressed: { opacity: 0.88 },
-  shelfHeader: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: spacing.xs,
-  },
-  shelfTitle: { color: colors.ink, fontSize: 14, fontWeight: '700' },
-  shelfLinkTarget: {
-    alignItems: 'flex-end',
-    justifyContent: 'center',
-    // Full-size tap area without pushing the rows around it apart.
-    marginVertical: -14,
-    minHeight: 48,
-    minWidth: 56,
-  },
-  shelfLink: { color: colors.forest, fontSize: 13, fontWeight: '700' },
-  badgeScroll: { gap: spacing.sm, paddingVertical: 2 },
-  pathContainer: { gap: 0 },
-  pathRow: { flexDirection: 'row', gap: spacing.md },
-  trailCol: { alignItems: 'center', width: 32 },
-  stageMedallion: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
-    borderWidth: 2,
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: spacing.md,
-  },
-  stageMedallionNum: { fontSize: 13, fontWeight: '800' },
-  trailLine: {
-    flex: 1,
-    width: 2,
-    backgroundColor: colors.borderStrong,
-    marginVertical: 4,
-  },
-  stageCard: {
-    flex: 1,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.card,
-    borderWidth: 1,
-    marginBottom: spacing.md,
-    overflow: 'hidden',
-  },
-  stageCardHeader: {
-    flexDirection: 'row',
-    alignItems: 'flex-start',
-    gap: spacing.md,
-    padding: spacing.md,
-  },
-  stageTitleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    gap: spacing.sm,
-  },
-  stageTitle: { color: colors.ink, fontFamily: fonts.display, fontWeight: '700', flex: 1 },
-  stageSummary: { color: colors.muted, lineHeight: 19 },
-  stageExpandedBody: {
-    borderTopWidth: 1,
-    borderTopColor: colors.border,
-    padding: spacing.md,
-    gap: spacing.md,
-    backgroundColor: colors.surfaceMuted,
-  },
-  lessonNode: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: spacing.md,
-    backgroundColor: colors.surface,
-    borderColor: colors.forestBorder,
-    borderBottomColor: colors.forest,
-    borderWidth: 1.5,
-    borderBottomWidth: 3,
-    borderRadius: radii.control,
-    padding: spacing.md,
-  },
-  lessonNodeBadges: { flexDirection: 'row', gap: spacing.xs, flexWrap: 'wrap' },
-  lessonNodeTitle: { color: colors.ink, fontSize: 16, fontWeight: '700' },
-  lessonNodeMeta: { color: colors.muted, fontSize: 13 },
-  plannedWrap: { gap: spacing.sm },
-  plannedHeading: {
+  panelText: { color: colors.muted, fontSize: 16, lineHeight: 23 },
+  askWrap: { paddingHorizontal: 16, paddingTop: 22, gap: 12 },
+  askSub: {
     color: colors.muted,
-    fontSize: 11,
-    fontWeight: '700',
-    letterSpacing: 1,
+    fontSize: 16,
+    lineHeight: 24,
+    textAlign: 'center',
+    marginBottom: 6,
   },
-  plannedChips: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
-  plannedChip: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderStyle: 'dashed',
-    borderWidth: 1,
-    borderRadius: radii.pill,
-    paddingVertical: 5,
-    paddingLeft: 5,
-    paddingRight: 10,
+  start: {
+    minHeight: 68,
+    borderWidth: 2,
+    borderRadius: 20,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
+    justifyContent: 'center',
   },
-  plannedChipText: { color: colors.muted, fontSize: 12, fontWeight: '600' },
+  startSub: { color: colors.ink, fontSize: 15, lineHeight: 21 },
+  veil: {
+    flex: 1,
+    backgroundColor: 'rgba(7, 34, 29, 0.72)',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  revealScroll: {
+    flexGrow: 0,
+    maxHeight: '88%',
+    borderRadius: 32,
+    backgroundColor: colors.canvas,
+  },
+  reveal: { padding: 14, paddingBottom: 18, gap: 14 },
+  revealHost: { position: 'absolute', right: 10, bottom: -14, alignItems: 'center' },
+  postcard: { borderRadius: 22, overflow: 'hidden' },
 });

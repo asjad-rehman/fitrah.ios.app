@@ -1,230 +1,306 @@
-import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
-import { colors, radii, spacing } from '../../design/tokens';
-import {
-  Action,
-  BadgeMedallion,
-  Body,
-  Card,
-  Eyebrow,
-  Heading,
-  HeroCard,
-  Notice,
-  SabiloEmblem,
-  SandboxBanner,
-  Screen,
-  StatusBadge,
-  Subheading,
-} from '../../design/ui';
+import { router } from 'expo-router';
+import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { CHAPTERS } from '../../content/world';
+import { CHARACTERS, Character, type CharacterName } from '../../design/characters';
+import { haptic } from '../../design/feedback';
+import { Meter } from '../../design/game-ui';
+import { Spark, Tick } from '../../design/icons';
+import { Title } from '../../design/text';
+import { colors } from '../../design/tokens';
+import { Action, SandboxBanner } from '../../design/ui';
+import { OUTFITS } from '../../state/game';
+import { useGame } from '../../state/game-context';
 import { useGuest } from '../../state/guest-context';
 import { computeLearningSummary } from '../../state/milestones';
-import type { StartingPoint } from '../../state/storage';
 
-const FOCUS_LABELS: Record<StartingPoint, string> = {
-  exploring: 'Exploring & curious',
-  new_muslim: 'Newly practicing',
-  returning: 'Returning at my own pace',
-  ramadan: 'Preparing for Ramadan',
-  direct_practice: 'Practice first',
-};
+const unitWith = (outfitId: string) =>
+  CHAPTERS.flatMap((c) => c.units).find((u) => u.chest?.outfitId === outfitId)?.title;
 
 export default function ProfileScreen() {
-  const { state, effectiveReduceMotion, updatePreferences, reset, textMultiplier } = useGuest();
-  const summary = computeLearningSummary(state);
+  const { state, effectiveReduceMotion, updatePreferences, reset } = useGuest();
+  const { game, sparks, level, owned, toggleOutfit, resetGame } = useGame();
+  const { badges, earnedBadgesCount, completedLessons } = computeLearningSummary(state);
+  const prefs = state.preferences;
 
-  const confirmReset = () => {
+  const confirmReset = () =>
     Alert.alert(
       'Reset local progress?',
-      'This clears your starting focus, lesson progress, and rehearsed Practice steps on this device. Reading preferences stay intact.',
+      'This clears your lessons, sparks, outfits and rehearsed Practice steps on this device. Reading preferences stay.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
           text: 'Reset progress',
           style: 'destructive',
-          onPress: () => void reset(true),
+          onPress: () => {
+            resetGame();
+            void reset(true);
+          },
         },
       ],
     );
-  };
 
   return (
-    <Screen>
-      {state.preferences.reviewSandboxEnabled ? (
+    <View style={{ flex: 1, backgroundColor: colors.canvas }}>
+      {prefs.reviewSandboxEnabled ? (
         <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
       ) : null}
-
-      <HeroCard>
-        <View style={styles.heroTop}>
-          <SabiloEmblem size={38} />
-          <StatusBadge label="Guest mode · On-device only" tone="onDark" />
-        </View>
-        <Heading onDark>Your learning overview</Heading>
-        <Body muted onDark>
-          Focus: {state.startingPoint ? FOCUS_LABELS[state.startingPoint] : 'Not chosen yet'} ·
-          Tracks reading & rehearsal only, never worship or personal devotion.
-        </Body>
-
-        <View style={styles.statGrid}>
-          <View style={styles.statTile}>
-            <Text style={styles.statNum}>{summary.completedLessons}</Text>
-            <Text style={styles.statLabel}>Lessons finished</Text>
-          </View>
-          <View style={styles.statTile}>
-            <Text style={styles.statNum}>{summary.rehearsedStepsTotal}</Text>
-            <Text style={styles.statLabel}>Steps rehearsed</Text>
-          </View>
-          <View style={styles.statTile}>
-            <Text style={styles.statNum}>
-              {summary.earnedBadgesCount}/{summary.badges.length}
-            </Text>
-            <Text style={styles.statLabel}>Badges earned</Text>
-          </View>
-        </View>
-      </HeroCard>
-
-      {/* Collectible Knowledge Badges */}
-      <Card>
-        <View style={styles.cardTitleRow}>
-          <View style={{ gap: 2 }}>
-            <Eyebrow>Learning milestones</Eyebrow>
-            <Subheading>Knowledge badges</Subheading>
-          </View>
-          <StatusBadge label="No streaks" tone="active" />
-        </View>
-        <View style={styles.badgeGrid}>
-          {summary.badges.map((badge) => (
-            <BadgeMedallion
-              key={badge.id}
-              title={badge.title}
-              progressLabel={badge.progressLabel}
-              icon={badge.icon}
-              earned={badge.earned}
+      <ScrollView contentContainerStyle={styles.page}>
+        <View style={{ gap: 10 }}>
+          <Title size={30} header>{`Level ${level.number}: ${level.name}`}</Title>
+          <View style={styles.line}>
+            <Spark size={28} />
+            <Meter
+              value={Math.round(level.progress * 100)}
+              total={100}
+              color={colors.gold}
+              height={20}
             />
-          ))}
+          </View>
+          <Text style={styles.small} maxFontSizeMultiplier={1.5}>
+            {`${sparks} sparks, ${completedLessons} ${completedLessons === 1 ? 'lesson' : 'lessons'} finished, ${game.days.count} learning ${game.days.count === 1 ? 'day' : 'days'}. Kept only on this device.`}
+          </Text>
         </View>
-      </Card>
 
-      {/* Reading & Accessibility Preferences */}
-      <Card>
-        <Eyebrow>Comfort & accessibility</Eyebrow>
-        <Subheading>Reading preferences</Subheading>
+        <View style={{ gap: 14 }}>
+          <Title size={24} header>
+            Your crew
+          </Title>
+          {(Object.keys(CHARACTERS) as CharacterName[]).map((name) => {
+            const wearing = game.outfits[name];
+            return (
+              <View key={name} style={styles.crew}>
+                <Character name={name} size={92} mood={wearing ? 'happy' : 'idle'} />
+                <View style={{ flex: 1, gap: 6 }}>
+                  <Title size={20}>{CHARACTERS[name].name}</Title>
+                  <Text style={styles.small} maxFontSizeMultiplier={1.5}>
+                    {CHARACTERS[name].about}
+                  </Text>
+                  {OUTFITS.filter((o) => o.character === name).map((outfit) => {
+                    const has = owned.some((o) => o.id === outfit.id);
+                    const on = wearing === outfit.id;
+                    return (
+                      <Pressable
+                        key={outfit.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          has
+                            ? `${outfit.name}. ${on ? 'Take it off' : 'Wear it'}`
+                            : `${outfit.name}. In the chest after ${unitWith(outfit.id)}`
+                        }
+                        accessibilityState={{ disabled: !has, selected: on }}
+                        disabled={!has}
+                        onPress={() => {
+                          haptic.select();
+                          toggleOutfit(outfit.id);
+                        }}
+                        style={[
+                          styles.outfit,
+                          has && {
+                            borderStyle: 'solid',
+                            backgroundColor: on ? colors.goldSoft : colors.surface,
+                            borderColor: on ? colors.goldEdge : colors.borderStrong,
+                          },
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.swatch,
+                            {
+                              backgroundColor: has ? outfit.fill : 'transparent',
+                              borderColor: has ? outfit.edge : colors.borderStrong,
+                            },
+                          ]}
+                        />
+                        <Text style={styles.outfitText} maxFontSizeMultiplier={1.4}>
+                          {has ? outfit.name : `In the chest after "${unitWith(outfit.id)}"`}
+                        </Text>
+                        {on ? <Tick size={18} color={colors.goldInk} /> : null}
+                      </Pressable>
+                    );
+                  })}
+                </View>
+              </View>
+            );
+          })}
+        </View>
 
-        <PreferenceRow
-          title="Larger reading text"
-          description="Scales headings, lesson paragraphs, and Arabic excerpts cleanly."
-          value={state.preferences.textScale === 'large'}
-          textMultiplier={textMultiplier}
-          onValueChange={(v) => void updatePreferences({ textScale: v ? 'large' : 'default' })}
-        />
-        <View style={styles.divider} />
-        <PreferenceRow
-          title="Show transliteration"
-          description="Displays Latin pronunciation alongside Arabic text."
-          value={state.preferences.showTransliteration}
-          textMultiplier={textMultiplier}
-          onValueChange={(v) => void updatePreferences({ showTransliteration: v })}
-        />
-        <View style={styles.divider} />
-        <PreferenceRow
-          title="Reduce motion"
-          description={
-            effectiveReduceMotion
-              ? 'Reduced motion is active (system or in-app setting).'
-              : 'Uses calm transitions and spring press feedback.'
-          }
-          value={state.preferences.reduceMotion}
-          textMultiplier={textMultiplier}
-          onValueChange={(v) => void updatePreferences({ reduceMotion: v })}
-        />
-        <View style={styles.divider} />
-        <PreferenceRow
-          title="Draft Review Sandbox"
-          description="Opt-in preview of unreviewed curriculum fixtures (non-authoritative)."
-          value={state.preferences.reviewSandboxEnabled}
-          textMultiplier={textMultiplier}
-          onValueChange={(v) => void updatePreferences({ reviewSandboxEnabled: v })}
-        />
-      </Card>
+        <View style={{ gap: 14 }}>
+          <Title size={24} header>{`Badges, ${earnedBadgesCount} of ${badges.length}`}</Title>
+          <View style={styles.badges}>
+            {badges.map((b) => (
+              <View
+                key={b.id}
+                style={styles.badge}
+                accessible
+                accessibilityLabel={`${b.title}. ${b.progressLabel}`}
+              >
+                <View style={[styles.medal, b.earned && styles.medalEarned]}>
+                  <Spark
+                    size={b.earned ? 44 : 34}
+                    color={b.earned ? undefined : colors.borderStrong}
+                  />
+                </View>
+                <Title size={15} center>
+                  {b.title}
+                </Title>
+                <Text style={styles.badgeText} maxFontSizeMultiplier={1.4}>
+                  {b.progressLabel}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
 
-      {/* Local Storage & Reset */}
-      <Card tone="parchment">
-        <Eyebrow>Privacy & device data</Eyebrow>
-        <Notice tone="info" title="Stored only on this device">
-          Sabilo stores anonymous learning progress locally. It never stores religious identity,
-          personal devotion scores, or Ask history.
-        </Notice>
+        <View style={styles.support}>
+          <View style={{ flex: 1, gap: 8 }}>
+            <Title size={22} color="#FFFFFF">
+              Support Sabilo
+            </Title>
+            <Text style={styles.supportText} maxFontSizeMultiplier={1.5}>
+              See what a gift would pay for.
+            </Text>
+            <Action label="Have a look" variant="gold" onPress={() => router.push('/support')} />
+          </View>
+          <Character name="jamal" size={104} mood="happy" />
+        </View>
+
+        <View style={{ gap: 4 }}>
+          <Title size={24} header>
+            Settings
+          </Title>
+          <Setting
+            title="Larger reading text"
+            about="Makes lessons and Arabic bigger."
+            value={prefs.textScale === 'large'}
+            onChange={(v) => void updatePreferences({ textScale: v ? 'large' : 'default' })}
+          />
+          <Setting
+            title="Show transliteration"
+            about="Shows Arabic sounds in Latin letters."
+            value={prefs.showTransliteration}
+            onChange={(v) => void updatePreferences({ showTransliteration: v })}
+          />
+          <Setting
+            title="Reduce motion"
+            about={
+              effectiveReduceMotion && !prefs.reduceMotion
+                ? 'Already on for this device.'
+                : 'Keeps the characters still.'
+            }
+            value={prefs.reduceMotion}
+            onChange={(v) => void updatePreferences({ reduceMotion: v })}
+          />
+          <Setting
+            title="Draft Review Sandbox"
+            about="Shows lessons no scholar has reviewed yet."
+            value={prefs.reviewSandboxEnabled}
+            onChange={(v) => void updatePreferences({ reviewSandboxEnabled: v })}
+          />
+        </View>
+
         <Action label="Reset local progress" variant="danger" onPress={confirmReset} />
-      </Card>
-    </Screen>
-  );
-}
-
-function PreferenceRow({
-  title,
-  description,
-  value,
-  textMultiplier,
-  onValueChange,
-}: {
-  title: string;
-  description: string;
-  value: boolean;
-  textMultiplier: number;
-  onValueChange: (next: boolean) => void;
-}) {
-  return (
-    <View style={styles.prefRow}>
-      <View style={styles.prefText}>
-        <Text
-          style={[styles.prefTitle, { fontSize: Math.round(16 * textMultiplier) }]}
-          maxFontSizeMultiplier={1.4}
-        >
-          {title}
-        </Text>
-        <Text
-          style={[styles.prefDesc, { fontSize: Math.round(13 * textMultiplier) }]}
-          maxFontSizeMultiplier={1.4}
-        >
-          {description}
-        </Text>
-      </View>
-      <Switch
-        accessibilityLabel={title}
-        value={value}
-        onValueChange={onValueChange}
-        trackColor={{ false: colors.borderStrong, true: colors.forest }}
-        thumbColor={colors.surface}
-      />
+      </ScrollView>
     </View>
   );
 }
 
+function Setting({
+  title,
+  about,
+  value,
+  onChange,
+}: {
+  title: string;
+  about: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={`${title}. ${about}`}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
+      style={styles.setting}
+    >
+      <View style={{ flex: 1 }}>
+        <Text style={styles.settingTitle} maxFontSizeMultiplier={1.5}>
+          {title}
+        </Text>
+        <Text style={styles.small} maxFontSizeMultiplier={1.5}>
+          {about}
+        </Text>
+      </View>
+      {/* The whole row is the control, so it is easy to hit; this only shows the state. */}
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Switch
+          value={value}
+          trackColor={{ false: colors.borderStrong, true: colors.forest }}
+          thumbColor={colors.surface}
+        />
+      </View>
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
-  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  statGrid: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
-  statTile: {
-    flex: 1,
-    backgroundColor: 'rgba(255, 255, 255, 0.1)',
-    borderRadius: radii.control,
-    padding: spacing.md,
-    gap: 2,
-  },
-  statNum: { color: colors.goldLight, fontSize: 22, fontWeight: '800' },
-  statLabel: { color: colors.mutedOnDark, fontSize: 12, fontWeight: '600' },
-  cardTitleRow: {
+  page: { padding: 16, paddingBottom: 44, gap: 34 },
+  line: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  small: { color: colors.muted, fontSize: 15, lineHeight: 21 },
+  crew: { flexDirection: 'row', alignItems: 'center', gap: 14 },
+  outfit: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
+    gap: 10,
+    minHeight: 48,
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    borderColor: colors.borderStrong,
+    borderRadius: 16,
+    paddingHorizontal: 12,
+    paddingVertical: 6,
   },
-  badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
-  prefRow: {
+  outfitText: { flex: 1, color: colors.ink, fontSize: 15, lineHeight: 20 },
+  swatch: { width: 22, height: 22, borderRadius: 8, borderWidth: 3 },
+  badges: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 18 },
+  badge: { width: '33.3%', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
+  medal: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    borderWidth: 3,
+    borderStyle: 'dashed',
+    borderColor: colors.borderStrong,
     alignItems: 'center',
+    justifyContent: 'center',
+  },
+  medalEarned: {
+    borderStyle: 'solid',
+    borderColor: colors.goldEdge,
+    backgroundColor: colors.goldSoft,
+  },
+  badgeText: { color: colors.muted, fontSize: 13, lineHeight: 18, textAlign: 'center' },
+  support: {
     flexDirection: 'row',
-    gap: spacing.md,
-    justifyContent: 'space-between',
-    minHeight: 52,
+    alignItems: 'center',
+    gap: 10,
+    backgroundColor: colors.plum,
+    borderColor: colors.plumDark,
+    borderBottomWidth: 7,
+    borderRadius: 28,
+    padding: 18,
   },
-  prefText: { flex: 1, gap: 2 },
-  prefTitle: { color: colors.ink, fontWeight: '700' },
-  prefDesc: { color: colors.muted, lineHeight: 18 },
-  divider: { height: 1, backgroundColor: colors.border },
+  supportText: { color: '#FFFFFF', fontSize: 16, lineHeight: 22 },
+  setting: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 14,
+    minHeight: 64,
+    paddingVertical: 8,
+  },
+  settingTitle: { color: colors.ink, fontSize: 17, fontWeight: '700' },
 });

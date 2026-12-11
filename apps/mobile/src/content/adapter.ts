@@ -1,3 +1,11 @@
+import { activityFromExercise, type Beat } from './activities';
+import { beliefBeats } from './chapters/belief';
+import { everydayBeats } from './chapters/everyday';
+import { moralsBeats } from './chapters/morals';
+import { obligationsBeats } from './chapters/obligations';
+import { prophetBeats } from './chapters/prophet';
+import { quranBeats } from './chapters/quran';
+
 import {
   CONTRACT_VERSION,
   indexCatalogResponse,
@@ -84,8 +92,20 @@ export interface ContentAdapter {
   getGuideBySlug(slug: string, options: { includeDraftSandbox: boolean }): Guide | undefined;
   getExerciseById(id: string, options: { includeDraftSandbox: boolean }): Exercise | undefined;
   getSourcesByIds(ids: string[], options: { includeDraftSandbox: boolean }): SourceRecord[];
+  /** The cards and exercises of a lesson, in playing order. Empty if it is not visible. */
+  getBeats(lesson: Lesson, options: { includeDraftSandbox: boolean }): Beat[];
   getPublishedCount(): { lessons: number; guides: number };
 }
+
+/** Playing order for every lesson written for the app, by lesson id. */
+export const WRITTEN_BEATS: Record<string, Beat[]> = {
+  ...beliefBeats,
+  ...moralsBeats,
+  ...obligationsBeats,
+  ...prophetBeats,
+  ...quranBeats,
+  ...everydayBeats,
+};
 
 const publishedProjection = getPublishedCatalog(draftCatalog);
 const sandboxProjection = getDraftSandboxCatalog(draftCatalog);
@@ -120,6 +140,19 @@ export const mobileContentAdapter: ContentAdapter = {
       .filter((s): s is SourceRecord => s !== undefined);
   },
 
+  getBeats(lesson, options) {
+    if (!this.getLessonBySlug(lesson.slug, options)) return [];
+    const written = WRITTEN_BEATS[lesson.id];
+    if (written) return written;
+    return [
+      ...lesson.steps.map((_, step): Beat => ({ type: 'read', step })),
+      ...lesson.exerciseIds.flatMap((id): Beat[] => {
+        const exercise = this.getExerciseById(id, options);
+        return exercise ? [{ type: 'do', activity: activityFromExercise(exercise) }] : [];
+      }),
+    ];
+  },
+
   getPublishedCount() {
     return {
       lessons: publishedProjection.lessons.length,
@@ -134,15 +167,15 @@ export const PLANNED_PRACTICE_PATHWAYS = [
     slug: 'guided-wudu',
     category: 'wudu' as const,
     title: 'Guided Wudu',
-    summary: 'Step-by-step washing before prayer, noting where schools of thought differ.',
-    sectionCount: 4,
+    summary: 'Every movement of the wash before prayer, shown for the school you choose.',
+    sectionCount: 10,
   },
   {
     slug: 'two-rakah-rehearsal',
     category: 'salah' as const,
     title: 'Two-Rakah Prayer Rehearsal',
-    summary: 'Calm rehearsal of prayer postures, recitation rhythm, and concluding Salam.',
-    sectionCount: 4,
+    summary: 'Every position of a two-unit prayer, shown for the school you choose.',
+    sectionCount: 11,
   },
   {
     slug: 'first-ramadan',

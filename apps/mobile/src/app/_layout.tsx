@@ -1,8 +1,14 @@
+// One file per weight, so the app does not carry the weights it never uses.
+import { Amiri_400Regular } from '@expo-google-fonts/amiri/400Regular';
+import { BalooBhaijaan2_600SemiBold } from '@expo-google-fonts/baloo-bhaijaan-2/600SemiBold';
+import { BalooBhaijaan2_700Bold } from '@expo-google-fonts/baloo-bhaijaan-2/700Bold';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
-import { colors } from '../design/tokens';
+import { colors, fonts } from '../design/tokens';
 import { LoadingScreen } from '../design/ui';
+import { GameProvider, useGame } from '../state/game-context';
 import { GuestProvider } from '../state/guest';
 import { useGuest } from '../state/guest-context';
 
@@ -15,7 +21,9 @@ export default function RootLayout() {
     <SafeAreaProvider>
       <GuestProvider>
         <StatusBar style="dark" />
-        <RootNavigator />
+        <GameProvider>
+          <RootNavigator />
+        </GameProvider>
       </GuestProvider>
     </SafeAreaProvider>
   );
@@ -25,23 +33,31 @@ export default function RootLayout() {
 // loaded. Otherwise a cold start into a lesson overwrites it with an empty one.
 function RootNavigator() {
   const { ready } = useGuest();
-  if (!ready) return <LoadingScreen />;
+  const { ready: gameReady } = useGame();
+  const [fontsLoaded, fontError] = useFonts({
+    BalooBhaijaan2_600SemiBold,
+    BalooBhaijaan2_700Bold,
+    Amiri_400Regular,
+  });
+  // A missing font falls back to the system face; it must not block learning.
+  if (!ready || !gameReady || (!fontsLoaded && !fontError)) return <LoadingScreen />;
 
   return (
     <Stack
       screenOptions={{
         headerStyle: { backgroundColor: colors.canvas },
         headerTintColor: colors.forest,
-        headerTitleStyle: { fontWeight: '700' },
+        headerTitleStyle: { fontFamily: fonts.display },
         headerShadowVisible: false,
         contentStyle: { backgroundColor: colors.canvas },
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen
-        name="lesson/[slug]"
-        options={{ title: 'Lesson', headerBackTitle: 'Journey' }}
-      />
+      <Stack.Screen name="(tabs)" options={{ title: 'Sabilo', headerShown: false }} />
+      <Stack.Screen name="lesson/[slug]" options={{ title: 'Lesson', headerShown: false }} />
+      <Stack.Screen name="review" options={{ title: 'Review', headerShown: false }} />
+      <Stack.Screen name="map" options={{ title: 'Map', headerShown: false }} />
+      <Stack.Screen name="support" options={{ title: 'Support Sabilo' }} />
+      <Stack.Screen name="dev-cast" options={{ title: 'Cast (development)' }} />
       <Stack.Screen
         name="practice/[slug]"
         options={{ title: 'Practice Guide', headerBackTitle: 'Back' }}
