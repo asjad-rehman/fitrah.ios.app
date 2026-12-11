@@ -1,0 +1,4 @@
+# Worker local secrets. Copy to .dev.vars; never commit real values.
+QAF_API_KEY=
+MODEL_API_KEY=
+SUPABASE_SERVICE_ROLE_KEY=
