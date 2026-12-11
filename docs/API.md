@@ -236,3 +236,9 @@ Migrations live in `supabase/migrations/0001_initial_schema.sql` through `0004_i
 | PostgreSQL migrations `0001`–`0004` + RLS + batch sync RPC | Implemented & verified on disposable Postgres 16 | Live Supabase credentials & founder P1 approval |
 | Real lesson / Wudu / Salah / Ramadan publication | `active_empty` (`0` published) | Qualified human scholarly review & founder publication approval |
 | Live Qaf-grounded Ask retrieval / production Cloudflare Worker deploy | Stubbed `503 unavailable` | Provider credentials & founder release decision |
+
+### Internal beta source search
+
+The private beta Worker handles `POST /api/ask/sources`. Send a tester bearer code and a JSON body containing `question` (1–1,000 characters) and `consent: true`. The app sends a request only after the tester presses **Send question to Qaf**. A successful response contains `links`, with up to three original Qaf passage titles and HTTPS URLs. An empty array means the search returned no matches. Only the reviewed-answer endpoint may return a Sabilo answer.
+
+Deploy the dedicated Worker with `npx wrangler@4 deploy --config wrangler.beta.jsonc`. Supply `QAF_API_KEY` and a random `BETA_ACCESS_CODE` of at least 20 characters through Wrangler secrets. Share the Worker origin and tester code privately. The app holds the code in memory and can prefill the origin from `EXPO_PUBLIC_ASK_ORIGIN`. A missing secret returns 503, an invalid tester code returns 401, a rate limit returns 429, and a provider failure or invalid response returns 502. Each Worker instance permits up to six authenticated attempts per minute. Worker observability is disabled.
