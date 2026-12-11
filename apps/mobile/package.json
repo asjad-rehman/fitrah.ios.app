@@ -25,6 +25,7 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
+    "test": "node --import ./src/__tests__/ts-resolver.mjs --test src/__tests__/*.test.ts",
     "export:ios": "expo export --platform ios",
     "export:android": "expo export --platform android",
     "doctor": "expo-doctor"
