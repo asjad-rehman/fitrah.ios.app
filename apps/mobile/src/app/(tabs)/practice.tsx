@@ -5,7 +5,6 @@ import { colors, fonts, radii, shadows, spacing } from '../../design/tokens';
 import {
   Action,
   Body,
-  Eyebrow,
   Heading,
   HeroCard,
   Notice,

@@ -1,7 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { mobileContentAdapter, PLANNED_PRACTICE_PATHWAYS } from '../../content/adapter';
-import { colors, radii, spacing } from '../../design/tokens';
+import { colors, spacing } from '../../design/tokens';
 import {
   Action,
   ArabicPassage,
