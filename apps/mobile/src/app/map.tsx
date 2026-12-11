@@ -9,12 +9,14 @@ import { Scene } from '../design/scenes';
 import { Title } from '../design/text';
 import { colors } from '../design/tokens';
 import { SandboxBanner } from '../design/ui';
+import { useGame } from '../state/game-context';
 import { useGuest } from '../state/guest-context';
 
 /** Every chapter as one continuous country. Any of them can be opened at any time. */
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const { state, updatePreferences } = useGuest();
+  const { game } = useGame();
   const sandbox = state.preferences.reviewSandboxEnabled;
   const visible = new Set(
     mobileContentAdapter.getCatalog({ includeDraftSandbox: sandbox }).lessons.map((l) => l.id),
@@ -54,7 +56,7 @@ export default function MapScreen() {
               onPress={() => router.navigate({ pathname: '/', params: { chapter: chapter.id } })}
               style={({ pressed }) => ({ opacity: pressed ? 0.88 : 1 })}
             >
-              <Scene chapter={chapter} height={196}>
+              <Scene chapter={chapter} height={196} built={game.openedChests}>
                 <View style={styles.name}>
                   <Title size={29} color={chapter.colors.onSky}>
                     {chapter.title}

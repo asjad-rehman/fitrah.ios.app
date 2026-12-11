@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
+  Animated,
   Modal,
   Pressable,
   ScrollView,
@@ -219,7 +220,7 @@ function Journey() {
         style={{ backgroundColor: c.soft }}
         contentContainerStyle={{ paddingBottom: 48 }}
       >
-        <Scene chapter={chapter} height={238}>
+        <Scene chapter={chapter} height={238} built={game.openedChests}>
           <View style={styles.place}>
             <Title size={34} header color={c.onSky}>
               {chapter.title}
@@ -354,10 +355,39 @@ function Journey() {
   );
 }
 
+/** The place as it was, and then with what this unit has added to it. */
+function Postcard({ chapter, unit }: { chapter: Chapter; unit: Unit }) {
+  const { game } = useGame();
+  const { effectiveReduceMotion } = useGuest();
+  const shown = useRef(new Animated.Value(effectiveReduceMotion ? 1 : 0)).current;
+  useEffect(() => {
+    if (effectiveReduceMotion) return shown.setValue(1);
+    const arrive = Animated.timing(shown, {
+      toValue: 1,
+      delay: 650,
+      duration: 700,
+      useNativeDriver: true,
+    });
+    arrive.start();
+    return () => arrive.stop();
+  }, [effectiveReduceMotion, shown]);
+  const before = game.openedChests.filter((id) => id !== unit.id);
+  return (
+    <View style={styles.postcard}>
+      <Scene chapter={chapter} height={204} built={before} />
+      <Animated.View style={[StyleSheet.absoluteFill, { opacity: shown }]}>
+        <Scene chapter={chapter} height={204} built={[...before, unit.id]} />
+      </Animated.View>
+    </View>
+  );
+}
+
 function ChestReveal({ unit, onClose }: { unit: Unit | null; onClose: () => void }) {
   const { toggleOutfit } = useGame();
   const { effectiveReduceMotion } = useGuest();
-  const outfit = OUTFITS.find((o) => o.id === unit?.chest?.outfitId);
+  const chapter = CHAPTERS.find((c) => c.units.some((u) => u.id === unit?.id));
+  const chest = unit?.chest;
+  const outfit = OUTFITS.find((o) => o.id === chest?.outfitId);
   return (
     <Modal
       visible={Boolean(unit)}
@@ -366,25 +396,51 @@ function ChestReveal({ unit, onClose }: { unit: Unit | null; onClose: () => void
       onRequestClose={onClose}
     >
       <View style={styles.veil}>
-        {unit?.chest && outfit ? (
-          <View style={styles.reveal}>
-            <View style={{ height: 190, justifyContent: 'flex-end', alignItems: 'center' }}>
-              <StarBurst scale={0.8} />
-              <Character name={outfit.character} mood="celebrating" size={150} trim={outfit} />
+        {unit && chest && chapter ? (
+          <ScrollView
+            style={styles.revealScroll}
+            contentContainerStyle={styles.reveal}
+            alwaysBounceVertical={false}
+          >
+            <View>
+              <Postcard chapter={chapter} unit={unit} />
+              <View style={styles.revealHost}>
+                <StarBurst scale={0.7} />
+                <Character
+                  name={outfit?.character ?? chapter.host}
+                  mood="celebrating"
+                  size={118}
+                  trim={outfit}
+                />
+              </View>
             </View>
-            <Title size={27} header center>
-              {outfit.name}
-            </Title>
-            <SparkReward amount={unit.chest.sparks} label={`for finishing ${unit.title}`} />
-            <Action
-              label="Wear it now"
-              onPress={() => {
-                toggleOutfit(outfit.id);
-                onClose();
-              }}
-            />
-            <Action label="Keep it for later" variant="text" onPress={onClose} />
-          </View>
+            <View>
+              <Title size={26} header>
+                {chest.adds}
+              </Title>
+              <Text style={styles.panelText} maxFontSizeMultiplier={1.5}>
+                {`New in ${chapter.place.toLowerCase()}, and here to stay.`}
+              </Text>
+            </View>
+            <SparkReward amount={chest.sparks} label={`for finishing ${unit.title}`} />
+            {outfit ? (
+              <>
+                <Text style={styles.panelText} maxFontSizeMultiplier={1.5}>
+                  {`Also in the chest: ${outfit.name}.`}
+                </Text>
+                <Action
+                  label="Wear it now"
+                  onPress={() => {
+                    toggleOutfit(outfit.id);
+                    onClose();
+                  }}
+                />
+                <Action label="Keep it for later" variant="text" onPress={onClose} />
+              </>
+            ) : (
+              <Action label="Back to the path" onPress={onClose} />
+            )}
+          </ScrollView>
         ) : null}
       </View>
     </Modal>
@@ -442,5 +498,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     padding: 20,
   },
-  reveal: { backgroundColor: colors.canvas, borderRadius: 32, padding: 22, gap: 12 },
+  revealScroll: {
+    flexGrow: 0,
+    maxHeight: '88%',
+    borderRadius: 32,
+    backgroundColor: colors.canvas,
+  },
+  reveal: { padding: 14, paddingBottom: 18, gap: 14 },
+  revealHost: { position: 'absolute', right: 10, bottom: -14, alignItems: 'center' },
+  postcard: { borderRadius: 22, overflow: 'hidden' },
 });

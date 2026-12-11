@@ -10,6 +10,8 @@ import {
 import { AccessibilityInfo, Animated } from 'react-native';
 import type { Activity } from '../../content/activities';
 import { WRITTEN_BEATS, mobileContentAdapter } from '../../content/adapter';
+import { CHAPTERS } from '../../content/world';
+import { ADDITIONS } from '../../design/additions';
 import { GAME_STORAGE_KEY, type GameState } from '../../state/game';
 import { PROGRESS_STORAGE_KEY, createEmptyGuestStore } from '../../state/storage';
 import type { GuestProgressStore } from '../../state/storage';
@@ -256,7 +258,8 @@ describe('rewards', () => {
     await saveGuest({ records: [finished(LESSON)] });
     await open('/?chapter=camp');
     await fireEvent.press(await screen.findByText('Open your chest'));
-    expect(await screen.findByText('Sunset cap')).toBeTruthy();
+    expect(await screen.findByText('A campfire by the tent')).toBeTruthy();
+    expect(screen.getByText('Also in the chest: Sunset cap.')).toBeTruthy();
     await fireEvent.press(screen.getByText('Wear it now'));
     await waitFor(() => expect(screen.queryByText('Open your chest')).toBeNull());
     expect(await savedGame()).toMatchObject({
@@ -264,6 +267,23 @@ describe('rewards', () => {
       outfits: { fanoos: 'fanoos-coral' },
       ledger: { 'chest:camp-1': 20 },
     });
+  });
+
+  it('leave something in the place even when there is no outfit', async () => {
+    const unit = CHAPTERS.flatMap((c) => c.units).find((u) => u.id === 'prophet-4')!;
+    await saveGuest({ records: unit.lessonIds.map(finished) });
+    await open('/?chapter=prophet');
+    await fireEvent.press(await screen.findByText('Open your chest'));
+    expect(await screen.findByText('Doves on the rooftops')).toBeTruthy();
+    expect(screen.queryByText('Wear it now')).toBeNull();
+    await fireEvent.press(screen.getByText('Back to the path'));
+    await waitFor(() => expect(screen.queryByText('Doves on the rooftops')).toBeNull());
+    expect((await savedGame()).openedChests).toEqual(['prophet-4']);
+  });
+
+  it('have a drawing for everything a chest says it adds', () => {
+    const chests = CHAPTERS.flatMap((c) => c.units).filter((u) => u.chest);
+    expect(Object.keys(ADDITIONS).sort()).toEqual(chests.map((u) => u.id).sort());
   });
 
   it('never come from Practice', async () => {

@@ -1,6 +1,9 @@
 import { beliefExercises, beliefLessons, beliefSources } from '../chapters/belief';
+import { everydayExercises, everydayLessons } from '../chapters/everyday';
 import { moralsExercises, moralsLessons, riyadSources } from '../chapters/morals';
 import { obligationsExercises, obligationsLessons } from '../chapters/obligations';
+import { bukhariSources, prophetExercises, prophetLessons } from '../chapters/prophet';
+import { quranExercises, quranLessons, quranSources } from '../chapters/quran';
 import { SAMPLE_DRAFT_CATALOG, parseContentCatalog, type ContentCatalog } from '../contracts';
 
 /**
@@ -14,13 +17,25 @@ export const rawDraftCatalog: ContentCatalog = {
     ...beliefLessons,
     ...moralsLessons,
     ...obligationsLessons,
+    ...prophetLessons,
+    ...quranLessons,
+    ...everydayLessons,
   ],
   exercises: [
     ...SAMPLE_DRAFT_CATALOG.exercises,
     ...beliefExercises,
     ...moralsExercises,
     ...obligationsExercises,
+    ...prophetExercises,
+    ...quranExercises,
+    ...everydayExercises,
   ],
-  sources: [...SAMPLE_DRAFT_CATALOG.sources, ...beliefSources, ...riyadSources],
+  sources: [
+    ...SAMPLE_DRAFT_CATALOG.sources,
+    ...beliefSources,
+    ...riyadSources,
+    ...bukhariSources,
+    ...quranSources,
+  ],
 };
 export const draftCatalog: ContentCatalog = parseContentCatalog(rawDraftCatalog);

@@ -91,6 +91,9 @@ export const LEVELS = [
   { name: 'Harbour', at: 660 },
   { name: 'Old city', at: 900 },
   { name: 'Far shore', at: 1200 },
+  { name: 'Lighthouse', at: 1600 },
+  { name: 'Island', at: 2100 },
+  { name: 'Home again', at: 2700 },
 ] as const;
 
 export interface Outfit {

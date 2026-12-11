@@ -3,8 +3,13 @@ import { describe, it } from 'node:test';
 import { activityProblems, shuffled } from '../content/activities.ts';
 import { mobileContentAdapter } from '../content/adapter.ts';
 import { beliefBeats, beliefLessons } from '../content/chapters/belief.ts';
+import { BUKHARI } from '../content/chapters/bukhariText.ts';
+import { everydayBeats, everydayLessons } from '../content/chapters/everyday.ts';
 import { moralsBeats, moralsLessons } from '../content/chapters/morals.ts';
 import { obligationsBeats, obligationsLessons } from '../content/chapters/obligations.ts';
+import { prophetBeats, prophetLessons } from '../content/chapters/prophet.ts';
+import { quranBeats, quranLessons } from '../content/chapters/quran.ts';
+import { QURAN, SCHOLARS } from '../content/chapters/quranText.ts';
 import { RIYAD } from '../content/chapters/riyadText.ts';
 import { TAHAWI } from '../content/chapters/tahawiText.ts';
 import { CHAPTERS } from '../content/world.ts';
@@ -19,40 +24,47 @@ describe('chapters', () => {
     assert.deepEqual([...placed].sort(), [...written].sort());
   });
 
-  it('give every chest a real, different outfit', () => {
+  it('can be won in full: every outfit is in exactly one chest', () => {
     const prizes = CHAPTERS.flatMap((c) =>
-      c.units.flatMap((u) => (u.chest ? [u.chest.outfitId] : [])),
+      c.units.flatMap((u) => (u.chest?.outfitId ? [u.chest.outfitId] : [])),
     );
-    assert.equal(new Set(prizes).size, prizes.length);
-    assert.ok(prizes.every((id) => OUTFITS.some((o) => o.id === id)));
+    assert.deepEqual([...prizes].sort(), OUTFITS.map((o) => o.id).sort());
+  });
+
+  it('give every written unit a chest, its own words and something new in its place', () => {
+    const units = CHAPTERS.flatMap((c) => c.units).filter((u) => u.lessonIds.length);
+    for (const u of units) assert.ok(u.chest && u.mastery, u.id);
+    const adds = units.map((u) => u.chest!.adds);
+    assert.equal(new Set(adds).size, adds.length);
+  });
+
+  it('never reuse an exercise id', () => {
+    const ids = WRITTEN.flatMap(({ beats }) =>
+      Object.values(beats).flatMap((play) =>
+        play.flatMap((b) => (b.type === 'do' ? [b.activity.id] : [])),
+      ),
+    );
+    assert.equal(ids.length, new Set(ids).size);
   });
 });
 
+const BOOK = 'src-nawawi-riyad';
+const QUOTED: [source: string, texts: Record<string, { arabic: string }>][] = [
+  ['src-tahawi-text', TAHAWI],
+  [BOOK, RIYAD],
+  ['src-bukhari', BUKHARI],
+  ['src-quran-text', QURAN],
+];
 const WRITTEN = [
-  {
-    name: 'Belief',
-    lessons: beliefLessons,
-    beats: beliefBeats,
-    quotes: TAHAWI,
-    sources: ['src-tahawi-text', 'src-maydani-commentary'],
-  },
-  {
-    name: 'Morals',
-    lessons: moralsLessons,
-    beats: moralsBeats,
-    quotes: RIYAD,
-    sources: ['src-nawawi-riyad'],
-  },
-  {
-    name: 'Obligations',
-    lessons: obligationsLessons,
-    beats: obligationsBeats,
-    quotes: RIYAD,
-    sources: ['src-nawawi-riyad'],
-  },
+  { name: 'Belief', lessons: beliefLessons, beats: beliefBeats },
+  { name: 'Obligations', lessons: obligationsLessons, beats: obligationsBeats },
+  { name: 'Morals', lessons: moralsLessons, beats: moralsBeats },
+  { name: "The Prophet's life", lessons: prophetLessons, beats: prophetBeats },
+  { name: 'The Quran', lessons: quranLessons, beats: quranBeats },
+  { name: 'Everyday life', lessons: everydayLessons, beats: everydayBeats },
 ];
 
-for (const { name, lessons, beats, quotes, sources } of WRITTEN) {
+for (const { name, lessons, beats } of WRITTEN) {
   describe(`${name} lessons`, () => {
     it('stay hidden until the Sandbox is on', () => {
       for (const lesson of lessons) {
@@ -64,15 +76,23 @@ for (const { name, lessons, beats, quotes, sources } of WRITTEN) {
     });
 
     it('quote their source, cite it and await review', () => {
-      const passages = Object.values(quotes).map((p) => p.arabic as string);
+      const scholars = Object.values(SCHOLARS).map((p) => p.arabic as string);
       for (const lesson of lessons) {
         const quoted = lesson.steps.flatMap((s) => (s.excerpt ? [s.excerpt.arabic] : []));
         assert.ok(quoted.length > 0, lesson.id);
-        assert.ok(
-          quoted.every((q) => passages.includes(q)),
-          lesson.id,
-        );
-        assert.deepEqual(lesson.sourceIds, sources);
+        for (const text of quoted) {
+          const from = QUOTED.find(([, texts]) =>
+            Object.values(texts).some((p) => p.arabic === text),
+          );
+          // Anything not cut from a known source file would be a typed quotation.
+          assert.ok(from || scholars.includes(text), `${lesson.id}: ${text}`);
+          if (from) assert.ok(lesson.sourceIds.includes(from[0]), `${lesson.id} cites ${from[0]}`);
+          else
+            assert.ok(
+              lesson.sourceIds.some((id) => /qurtubi|ghazali/.test(id)),
+              lesson.id,
+            );
+        }
         assert.equal(lesson.review.decision, 'pending');
       }
     });

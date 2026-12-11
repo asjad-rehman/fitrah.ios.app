@@ -1,7 +1,10 @@
 import { activityFromExercise, type Beat } from './activities';
 import { beliefBeats } from './chapters/belief';
+import { everydayBeats } from './chapters/everyday';
 import { moralsBeats } from './chapters/morals';
 import { obligationsBeats } from './chapters/obligations';
+import { prophetBeats } from './chapters/prophet';
+import { quranBeats } from './chapters/quran';
 
 import {
   CONTRACT_VERSION,
@@ -99,6 +102,9 @@ export const WRITTEN_BEATS: Record<string, Beat[]> = {
   ...beliefBeats,
   ...moralsBeats,
   ...obligationsBeats,
+  ...prophetBeats,
+  ...quranBeats,
+  ...everydayBeats,
 };
 
 const publishedProjection = getPublishedCatalog(draftCatalog);

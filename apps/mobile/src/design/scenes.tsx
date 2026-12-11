@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, Defs, Ellipse, G, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import type { Chapter, ChapterId } from '../content/world';
+import { ADDITIONS, palm } from './additions';
 
 type Colors = Chapter['colors'];
 const STARS = [
@@ -14,18 +15,6 @@ const STARS = [
   [318, 96, 1.3],
 ] as const;
 
-const palm = (x: number, y: number, k: number, trunk: string, leaf: string) => (
-  <G key={`${x}`} transform={`translate(${x} ${y}) scale(${k})`}>
-    <Path d="M0 0 Q5 -28 2 -54" stroke={trunk} strokeWidth={6} strokeLinecap="round" fill="none" />
-    <Path
-      d="M2 -54 Q-20 -66 -32 -48 M2 -54 Q-12 -76 -30 -70 M2 -54 Q4 -78 22 -78 M2 -54 Q22 -66 36 -48 M2 -54 Q14 -50 22 -34 M2 -54 Q-10 -48 -16 -34"
-      stroke={leaf}
-      strokeWidth={6.5}
-      strokeLinecap="round"
-      fill="none"
-    />
-  </G>
-);
 const cypress = (x: number, y: number, k: number, c: string) => (
   <Path
     key={x}
@@ -230,10 +219,13 @@ const LAND: Record<ChapterId, (c: Colors) => ReactNode> = {
 export function Scene({
   chapter,
   height,
+  built = [],
   children,
 }: {
   chapter: Chapter;
   height: number;
+  /** Units whose chest is open. Each one has left something here. */
+  built?: string[];
   children?: ReactNode;
 }) {
   const c = chapter.colors;
@@ -254,6 +246,11 @@ export function Scene({
           <Rect x={0} y={-400} width={360} height={401} fill={c.sky} />
           <Rect width={360} height={220} fill={`url(#sky-${chapter.id})`} />
           {LAND[chapter.id](c)}
+          {Object.keys(ADDITIONS)
+            .filter((id) => built.includes(id) && chapter.units.some((u) => u.id === id))
+            .map((id) => (
+              <G key={id}>{ADDITIONS[id]!()}</G>
+            ))}
           <Ellipse cx={180} cy={232} rx={260} ry={14} fill={c.landDark} opacity={0.35} />
         </Svg>
       </View>

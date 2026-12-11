@@ -5,7 +5,14 @@ export interface Passage {
   label: string;
   arabic: string;
   english: string;
+  /** The source record this passage comes from, when a chapter draws on several. */
+  source?: string;
 }
+/** Marks a set of passages with the source record they come from. */
+export const cited = <K extends string>(source: string, texts: Record<K, Passage>) =>
+  Object.fromEntries(
+    Object.entries<Passage>(texts).map(([key, text]) => [key, { ...text, source }]),
+  ) as Record<K, Passage & { source: string }>;
 export type Read = { title: string; body: string[]; passage?: Passage; note?: string };
 type Choose = Extract<Activity, { kind: 'choose' }>;
 
@@ -15,6 +22,8 @@ export interface Draft {
   title: string;
   objective: string;
   play: (Read | Activity)[];
+  /** Sources the lesson explains from without quoting them. */
+  cites?: string[];
   reviewerNote?: string;
 }
 
@@ -59,6 +68,14 @@ export function buildChapter(
       ...(card.note ? { schoolNote: card.note } : {}),
     }));
 
+  const sources = (d: Draft): string[] => {
+    const own = d.play.flatMap((item) =>
+      isRead(item) && item.passage?.source ? [item.passage.source] : [],
+    );
+    const all = [...new Set([...own, ...(d.cites ?? [])])];
+    return all.length ? all : meta.sourceIds;
+  };
+
   return {
     lessons: drafts.map((d) => ({
       id: d.id,
@@ -75,7 +92,7 @@ export function buildChapter(
       schoolScope: meta.schoolScope,
       steps: steps(d),
       exerciseIds: d.play.filter(isChoose).map((a) => a.id),
-      sourceIds: meta.sourceIds,
+      sourceIds: sources(d),
       review: {
         decision: 'pending',
         notes: `Needs a qualified scholar. ${meta.check}${d.reviewerNote ? ` ${d.reviewerNote}` : ''}`,
@@ -90,7 +107,7 @@ export function buildChapter(
         options: a.options,
         correctOptionId: a.answer,
         takeaway: a.takeaway,
-        sourceIds: meta.sourceIds,
+        sourceIds: sources(d),
       })),
     ),
     beats: Object.fromEntries(

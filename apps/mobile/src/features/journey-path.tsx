@@ -174,7 +174,7 @@ export function UnitPath({
                     : stop.type === 'chest'
                       ? chest === 'open'
                         ? 'Opened'
-                        : `${unit.chest!.sparks} sparks and a new outfit`
+                        : `${unit.chest!.sparks} sparks and something new for ${chapter.place.toLowerCase()}`
                       : stop.entry.lesson.status !== 'published'
                         ? `Draft, ${progressLabel(stop.entry.record).toLowerCase()}`
                         : progressLabel(stop.entry.record)}
