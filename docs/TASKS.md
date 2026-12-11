@@ -2,7 +2,20 @@
 
 The repository started with specifications only. P0 means required for the first working demo; P1 follows a usable guest path. Do not mark tasks complete without commands/results, browser evidence where relevant, and content review status. No credentials, paid services, or religious approvals are supplied.
 
-## First vertical slice & dependency map
+## Mobile direction correction (founder, 2026-12-10)
+
+The iOS and Android app is the product target. Tasks 1–6 and their recorded checks below describe the completed **web prototype** only; they are not mobile P0 completion. Do not publish or provision paid services yet.
+
+### Mobile P0 — next engineering sequence
+
+- [ ] M1. Confirm Expo/React Native architecture against current official SDK documentation and scaffold `apps/mobile` with pinned runtime, lockfile, simulator/emulator commands, and CI. Preserve the web prototype.
+- [ ] M2. Extract or adapt platform-neutral content schemas and publication gate so draft fixtures cannot become authoritative on either platform. Add shared contract tests.
+- [ ] M3. Build native-feeling iOS/Android Journey, Practice, Ask, Profile, onboarding, lesson player, feedback, and progress screens using Sabilo tokens and accessible React Native components.
+- [ ] M4. Implement versioned on-device guest persistence, refresh/relaunch resume, corrupt-data recovery, and idempotent future sync boundary.
+- [ ] M5. Verify real mobile flows on iOS simulator and Android emulator or devices, including accessibility, RTL, safe areas, dynamic type, reduced motion, and offline behavior. Record evidence before claiming mobile P0 done.
+- [ ] M6. Obtain qualified scholarly review before any lesson or guide is published as religious guidance. App-store submission and public release remain separate founder decisions.
+
+## Web prototype record — first vertical slice & dependency map
 
 **First vertical slice (Milestones 1–2):**
 A first-time guest visitor opens Sabilo on a mobile or desktop viewport with zero credentials -> sees the welcoming Sabilo shell (`Journey`, `Practice`, `Ask`, `Profile`) -> chooses a gentle starting point without declaring a religious identity -> enters the Journey -> views the honest publication gate (drafts excluded from authoritative public views) or enters the clearly watermarked Draft Review Sandbox -> completes a short structured lesson with Arabic/RTL support, a comprehension exercise, constructive feedback, and source attribution slots -> refreshes or closes the tab and resumes saved progress -> switches directly to `Practice` without unlocking prior stages -> sees an honest `Ask` unavailable state.
