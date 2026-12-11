@@ -42,7 +42,12 @@ function hasValidHumanApproval(
     const src = sourceMap.get(sourceId);
     if (!src) {
       reasons.push(`Missing source record "${sourceId}"`);
-    } else if (src.verificationStatus !== 'verified' || src.type === 'editorial_placeholder') {
+    } else if (
+      src.verificationStatus !== 'verified' ||
+      src.type === 'editorial_placeholder' ||
+      !src.verifiedBy ||
+      !src.verifiedAt
+    ) {
       reasons.push(`Source "${sourceId}" is not human-verified`);
     }
   }
@@ -75,6 +80,11 @@ export function parseAndValidateCatalog(raw: unknown): ContentCatalog {
       if (!ex.options.some((o) => o.id === ex.correctOptionId)) {
         throw new Error(`Exercise "${exId}" correctOptionId does not match any option`);
       }
+      for (const srcId of ex.sourceIds) {
+        if (!sourceMap.has(srcId)) {
+          throw new Error(`Exercise "${exId}" references missing source "${srcId}"`);
+        }
+      }
     }
     for (const srcId of lesson.sourceIds) {
       if (!sourceMap.has(srcId)) {
@@ -86,7 +96,10 @@ export function parseAndValidateCatalog(raw: unknown): ContentCatalog {
         lesson.version,
         lesson.status,
         lesson.review,
-        lesson.sourceIds,
+        [
+          ...lesson.sourceIds,
+          ...lesson.exerciseIds.flatMap((id) => exerciseMap.get(id)?.sourceIds ?? []),
+        ],
         sourceMap,
       );
       if (!check.allowed) {
@@ -135,7 +148,7 @@ export interface PublishedCatalogView {
  */
 export function getPublishedCatalog(catalog: ContentCatalog): PublishedCatalogView {
   const sourceMap = new Map(catalog.sources.map((s) => [s.id, s]));
-  const exercisesById = new Map(catalog.exercises.map((e) => [e.id, e]));
+  const exerciseMap = new Map(catalog.exercises.map((e) => [e.id, e]));
 
   const publishedLessons = catalog.lessons.filter(
     (lesson) =>
@@ -143,7 +156,10 @@ export function getPublishedCatalog(catalog: ContentCatalog): PublishedCatalogVi
         lesson.version,
         lesson.status,
         lesson.review,
-        lesson.sourceIds,
+        [
+          ...lesson.sourceIds,
+          ...lesson.exerciseIds.flatMap((id) => exerciseMap.get(id)?.sourceIds ?? []),
+        ],
         sourceMap,
       ).allowed,
   );
@@ -154,12 +170,32 @@ export function getPublishedCatalog(catalog: ContentCatalog): PublishedCatalogVi
         .allowed,
   );
 
+  // Keep the entire public projection behind the gate, including related data.
+  const publishedExerciseIds = new Set(publishedLessons.flatMap((lesson) => lesson.exerciseIds));
+  const exercisesById = new Map(
+    [...publishedExerciseIds]
+      .map((id) => exerciseMap.get(id))
+      .filter((exercise): exercise is Exercise => exercise !== undefined)
+      .map((exercise) => [exercise.id, exercise] as const),
+  );
+  const publishedSourceIds = new Set([
+    ...publishedLessons.flatMap((lesson) => lesson.sourceIds),
+    ...publishedGuides.flatMap((guide) => guide.sourceIds),
+    ...[...exercisesById.values()].flatMap((exercise) => exercise.sourceIds),
+  ]);
+  const sourcesById = new Map(
+    [...publishedSourceIds]
+      .map((id) => sourceMap.get(id))
+      .filter((source): source is SourceRecord => source !== undefined)
+      .map((source) => [source.id, source] as const),
+  );
+
   return {
     stages: [...catalog.stages].sort((a, b) => a.order - b.order),
     lessons: publishedLessons,
     guides: publishedGuides,
     exercisesById,
-    sourcesById: sourceMap,
+    sourcesById,
   };
 }
 
