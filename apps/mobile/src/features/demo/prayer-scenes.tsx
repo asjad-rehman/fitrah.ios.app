@@ -10,7 +10,7 @@ import { SideFigure } from './side-figure';
 const HEELS = 104;
 
 /** A quiet room: wall, arch, and a mat that runs towards the qiblah. */
-const room = (arrow = true) => (
+export const room = (arrow = true) => (
   <G>
     <Rect width={320} height={240} fill="#E3F3EE" />
     <Path d="M206 212 V96 Q252 34 298 96 V212 Z" fill="#CDE7DF" />

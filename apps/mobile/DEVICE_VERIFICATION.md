@@ -11,6 +11,7 @@
 > - iPhone simulator: eight steps viewed, and the prostration step recorded and checked frame by frame.
 > - Android emulator: opened from links, school and figure switched, a step marked as practised and saved, no errors. About 20 frames a second on a busy emulator; not measured on a real phone.
 > - Hanbali prayer and the Maliki and Hanafi corrections: seven checks passed on Android, covering text and drawing in three schools and both figures. One Hanbali step was viewed on iPhone.
+> - No water, illness and travel: all 17 steps opened on Android in the Hanafi school, then 12 checks in the Shafi'i school as a woman and the Hanbali school as a man. No errors. Six steps and the Practice list were viewed on iPhone. The Maliki text was not opened on a device.
 > - Every step, school and figure is drawn in an automated test. Not every combination has been viewed on a device.
 >
 > **Not yet verified for this design:**

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path, Rect } from 'react-native-svg';
 
@@ -8,8 +9,72 @@ export const PRACTICE_COLORS = {
   ramadan: { fill: '#6544C4', edge: '#472D92', soft: '#EBE5FC' },
 } as const;
 
+export type PracticeCover = 'earth' | 'bed' | 'road';
+
+const COVERS: Record<PracticeCover, ReactNode> = {
+  earth: (
+    <G>
+      <Circle cx={286} cy={34} r={17} fill="#FFD98A" />
+      <Path d="M0 74 Q80 46 176 72 T340 58 V130 H0 Z" fill="#EBC391" />
+      <Path d="M0 104 Q110 78 210 102 T340 98 V130 H0 Z" fill="#C98A4B" />
+      <Path d="M112 108 Q168 46 232 108 Z" fill="#9C6430" />
+      <Path
+        d="M136 92 Q168 62 204 92"
+        stroke="#E2B57C"
+        strokeWidth={5}
+        strokeLinecap="round"
+        fill="none"
+      />
+      <Path d="M30 30 H62 Q72 30 72 41 V50" stroke="#A9DCFF" strokeWidth={11} fill="none" />
+      <Path d="M34 14 H50" stroke="#A9DCFF" strokeWidth={7} strokeLinecap="round" />
+      {[92, 248, 282, 40].map((x, i) => (
+        <Circle key={x} cx={x} cy={114 + (i % 2) * 7} r={4} fill="#9C6430" />
+      ))}
+    </G>
+  ),
+  bed: (
+    <G>
+      <Rect x={24} y={14} width={72} height={58} rx={12} fill="#075445" />
+      <Path d="M62 28 A16 16 0 1 0 76 54 A13 13 0 1 1 62 28 Z" fill="#FFE08A" />
+      <Path d="M0 118 H340 V130 H0 Z" fill="#075445" />
+      <Path d="M112 120 V48 M302 120 V78" stroke="#8A5A00" strokeWidth={9} strokeLinecap="round" />
+      <Rect x={112} y={84} width={190} height={26} rx={10} fill="#FFFFFF" />
+      <Rect x={120} y={64} width={54} height={26} rx={13} fill="#DDF0FC" />
+      <Path d="M168 110 V82 Q172 70 190 70 H296 Q306 72 306 84 V110 Z" fill="#FF9A1F" />
+      <Path d="M168 92 H306" stroke="#FFC233" strokeWidth={7} />
+      <Rect x={40} y={92} width={46} height={26} rx={6} fill="#8A5A00" />
+      <Path d="M54 72 H72 L69 92 H57 Z" fill="#A9DCFF" />
+    </G>
+  ),
+  road: (
+    <G>
+      <Circle cx={52} cy={34} r={16} fill="#FFD98A" />
+      <Path d="M0 84 Q70 34 150 78 Q230 26 340 80 V130 H0 Z" fill="#075445" />
+      <Path d="M146 76 L158 76 L262 130 H76 Z" fill="#F2E7CF" />
+      <Path
+        d="M152 82 V90 M155 98 V108 M160 116 V128"
+        stroke="#8A7A66"
+        strokeWidth={4}
+        strokeLinecap="round"
+      />
+      <Path d="M256 120 V70" stroke="#8A5A00" strokeWidth={7} strokeLinecap="round" />
+      <Path d="M228 50 H284 L298 62 L284 74 H228 Z" fill="#FFC233" />
+      <Rect x={34} y={84} width={54} height={38} rx={9} fill="#C8442E" />
+      <Path d="M50 84 V76 H72 V84 M34 100 H88" stroke="#FFC233" strokeWidth={4.5} fill="none" />
+    </G>
+  ),
+};
+
 /** Still pictures of things, never of people at worship. */
-export function PracticeArt({ kind, height = 130 }: { kind: PracticeKind; height?: number }) {
+export function PracticeArt({
+  kind,
+  cover,
+  height = 130,
+}: {
+  kind: PracticeKind;
+  cover?: PracticeCover;
+  height?: number;
+}) {
   return (
     <View
       accessibilityElementsHidden
@@ -17,7 +82,9 @@ export function PracticeArt({ kind, height = 130 }: { kind: PracticeKind; height
       style={{ height, backgroundColor: PRACTICE_COLORS[kind].fill, overflow: 'hidden' }}
     >
       <Svg width="100%" height="100%" viewBox="0 0 340 130" preserveAspectRatio="xMidYMax slice">
-        {kind === 'wudu' ? (
+        {cover ? (
+          COVERS[cover]
+        ) : kind === 'wudu' ? (
           <G>
             <Path d="M0 96 Q85 82 170 96 T340 96 V130 H0 Z" fill="#0E4F7E" />
             <Path d="M92 92 Q96 122 136 122 H192 Q232 122 236 92 Z" fill="#F2E7CF" />

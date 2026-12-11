@@ -3,6 +3,7 @@ import { describe, it } from 'node:test';
 import {
   CONTRACT_VERSION,
   mobileContentAdapter,
+  CHANGED_PRACTICE_PATHWAYS,
   PLANNED_PRACTICE_PATHWAYS,
   validateAdapterErrorPayload,
   validatePublishedCatalogResponse,
@@ -32,6 +33,15 @@ describe('mobile content adapter and shared @sabilo/contracts integration', () =
     assert.equal(counts.guides, 0);
     assert.equal(mobileContentAdapter.mode, 'shared_contracts_offline_adapter');
     assert.equal(PLANNED_PRACTICE_PATHWAYS.length, 3);
+    for (const { slug, title, sectionCount } of CHANGED_PRACTICE_PATHWAYS) {
+      const guide = mobileContentAdapter.getGuideBySlug(slug, { includeDraftSandbox: true });
+      assert.equal(guide?.title, title);
+      assert.equal(guide?.steps.length, sectionCount);
+      assert.equal(
+        mobileContentAdapter.getGuideBySlug(slug, { includeDraftSandbox: false }),
+        undefined,
+      );
+    }
     assert.equal(
       mobileContentAdapter.getLessonBySlug('who-is-allah', { includeDraftSandbox: false }),
       undefined,

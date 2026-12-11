@@ -22,10 +22,12 @@ Written as drafts, 71 lessons in all. No lesson is published.
 
 Every step has an animated demonstration, drawn in code in `apps/mobile/src/features/demo`: 10 for wudu and 11 for a two-unit prayer. The words and rules are in `apps/mobile/src/content/guides/practice.ts`.
 
+Three more guides sit under "When things change", with 17 animated steps in `apps/mobile/src/content/guides/hardship.ts`: no water or a bandage, praying when ill, and praying when travelling. Every step tells people to ask a doctor or a scholar about their own case. They give no modern distance for travel, because none of the books opened gives one.
+
 - **One school at a time.** Hanafi, Maliki, Shafi'i and Hanbali. The drawing changes with the school: how high the hands go, where they rest, how the feet are placed, how much of the head is wiped. Never blend them.
 - **A man or a woman.** Where women do something differently, only their rule is shown.
-- **Sources:** Ibn Rushd's Bidayat al-Mujtahid, al-Sarakhsi's Mabsut, al-Ghazali's Wasit, Ibn Qudamah's Mughni, al-Hajjawi's Zad, al-Khiraqi, Nur al-Idah, al-Hidayah, the Risalah with al-Thamar al-Dani, al-Bukhari and Riyad al-Salihin.
-- **Every rule has its words and page in print**, in `tools/rulings.json`. `tools/rulings.py` cuts them from the books through Qaf, and a test fails if a rule has none.
+- **Sources:** Ibn Rushd's Bidayat al-Mujtahid, al-Sarakhsi's Mabsut, al-Ghazali's Wasit, Ibn Qudamah's Mughni, al-Hajjawi's Zad, al-Khiraqi, Nur al-Idah, al-Hidayah, the Risalah with al-Thamar al-Dani and al-Fawakih al-Dawani, the Mudawwanah, al-Nawawi's Majmu', al-Bukhari and Riyad al-Salihin. Read at least two manuals from a school before stating its rule: reading only one has led to mistakes more than once.
+- **Every rule has its words and page in print**, in `tools/rulings.json`. `tools/rulings.py` cuts them from the books through Qaf, and a test fails if a rule has none. Where Qaf does not mark the exact page, the range is given.
 - The figure has no face. It is nobody in particular, and never a prophet or a companion.
 - The chosen school is kept only while the app is open and is never saved.
 - Practice still earns nothing.
@@ -34,7 +36,9 @@ A reviewer must check the movements as well as the words, once for each school a
 
 Not built yet:
 
-- Wudu and prayer while ill or travelling, and what a Maliki says when praying behind an imam.
+- What a Maliki says when praying behind an imam.
+- Wiping over socks, a full bath replaced by tayammum, praying on a chair, on a plane or in a car, and making up missed prayers.
+- The two lessons planned for Obligations, "When you are ill" and "When you are travelling". The guides show how; the lessons would explain why.
 - Character stories.
 - The new exercise types in `packages/contracts`. They live in the app for now, in `apps/mobile/src/content/activities.ts`.
 - Sound.

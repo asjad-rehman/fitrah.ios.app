@@ -157,10 +157,16 @@ def where(hit):
 
 
 def printed_pages(passage, hit):
-    """The pages our words fall on. Qaf marks where a new page starts inside the text."""
+    """The pages our words fall on. Qaf usually marks where a new page starts inside the text.
+
+    Where a mark is missing the exact page cannot be known, so every page of the hit is given.
+    """
     first = (hit.get("pages") or [{}])[0]
     page, vol, text = first.get("page"), first.get("vol"), hit.get("text", "")
     pieces = re.split(r"⦗([٠-٩]+)⦘", text)
+    every = sorted({p["page"] for p in hit.get("pages") or [] if p.get("page")})
+    if len(pieces[1::2]) < len(every) - 1:
+        return {"vol": vol, "pages": every}
     starts, words = [(0, page)], len(plain(pieces[0]).split())
     for number, piece in zip(pieces[1::2], pieces[2::2]):
         starts.append((words, int(number.translate(str.maketrans("٠١٢٣٤٥٦٧٨٩", "0123456789")))))

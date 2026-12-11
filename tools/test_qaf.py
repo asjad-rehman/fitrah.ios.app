@@ -104,6 +104,15 @@ class Compare(unittest.TestCase):
         self.assertEqual(ranked[0][0], 1)
         self.assertIn("vol. 4, p. 233", qaf.where(ranked[0][3]))
 
+    def test_names_every_page_when_the_exact_one_is_not_marked(self):
+        ours = {"arabic": "الكلام الطيب صدقة"}
+        two = {"pages": [{"vol": "4", "page": 8}, {"vol": "4", "page": 9}]}
+        marked = {**two, "text": "باب في الأدب ⦗٩⦘ الكلام الطيب صدقة"}
+        unmarked = {**two, "text": "باب في الأدب الكلام الطيب صدقة"}
+        self.assertEqual(qaf.printed_pages(ours, marked)["pages"], [9])
+        self.assertEqual(qaf.printed_pages(ours, unmarked)["pages"], [8, 9])
+        self.assertEqual(qaf.printed_pages(ours, HIT)["pages"], [233])
+
 
 if __name__ == "__main__":
     unittest.main()
