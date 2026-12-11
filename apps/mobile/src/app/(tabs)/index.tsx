@@ -40,7 +40,7 @@ const STARTING_CHOICES: { id: StartingPoint; title: string; description: string 
     description: 'Open the First Ramadan pathway directly.',
   },
   {
-    id: 'practice',
+    id: 'direct_practice',
     title: 'Go straight to Practice',
     description: 'Open Wudu and Two-Rakah prayer rehearsal without prerequisites.',
   },
@@ -51,7 +51,7 @@ const STARTING_LABELS: Record<StartingPoint, string> = {
   new_muslim: 'Newly practicing',
   returning: 'Returning at my own pace',
   ramadan: 'Preparing for Ramadan',
-  practice: 'Practice first',
+  direct_practice: 'Practice first',
 };
 
 export default function JourneyScreen() {
@@ -90,7 +90,7 @@ export default function JourneyScreen() {
     await choose(point);
     if (point === 'ramadan') {
       router.push('/practice/first-ramadan');
-    } else if (point === 'practice') {
+    } else if (point === 'direct_practice') {
       router.navigate('/practice');
     }
   };

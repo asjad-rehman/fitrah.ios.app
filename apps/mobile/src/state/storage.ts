@@ -2,9 +2,12 @@
  * Versioned on-device guest progress & preference persistence for iOS and Android.
  *
  * - Never stores religious identity or chat history.
- * - Migrates seamlessly from the initial scaffold key (sabilo.mobile.guest.v1).
- * - Quarantines corrupt JSON / invalid records without crashing and salvages valid data.
- * - Exposes idempotent mergeProgressRecords() for future P1 account sync.
+ * - Uses canonical StartingPoint 'direct_practice' matching packages/contracts v1.0.0
+ *   and migrates any legacy stored 'practice' value cleanly on load.
+ * - Exposes explicit conversion to shared contract shapes (SharedGuestProgressStore &
+ *   SharedGuestPreferences) at the persistence boundary.
+ * - Serializes AsyncStorage writes via a latest-state coalescing queue so rapid lesson
+ *   navigation or preference toggles cannot leave a stale snapshot on disk.
  */
 
 export const LEGACY_GUEST_KEY = 'sabilo.mobile.guest.v1';
@@ -17,7 +20,7 @@ export const STARTING_POINTS = [
   'new_muslim',
   'returning',
   'ramadan',
-  'practice',
+  'direct_practice',
 ] as const;
 export type StartingPoint = (typeof STARTING_POINTS)[number];
 
@@ -32,6 +35,24 @@ export interface LessonProgressRecord {
   reviewDueAt?: string;
 }
 
+/** Shared contract shape from packages/contracts (GuestProgressStore). */
+export interface SharedGuestProgressStore {
+  schemaVersion: 1;
+  anonymousId: string;
+  records: LessonProgressRecord[];
+  rehearsedGuideSteps: Record<string, string[]>;
+}
+
+/** Shared contract shape from packages/contracts (GuestPreferences). */
+export interface SharedGuestPreferences {
+  schemaVersion: 1;
+  startingPoint: StartingPoint | null;
+  onboardingCompleted: boolean;
+  draftSandboxEnabled: boolean;
+  updatedAt: string;
+}
+
+/** Device-local mobile accessibility & reading preferences. */
 export interface GuestPreferences {
   textScale: 'default' | 'large';
   showTransliteration: boolean;
@@ -46,6 +67,7 @@ export interface GuestProgressStore {
   records: LessonProgressRecord[];
   rehearsedGuideSteps: Record<string, string[]>;
   preferences: GuestPreferences;
+  updatedAt?: string;
 }
 
 export interface AsyncStorageLike {
@@ -57,6 +79,7 @@ export interface AsyncStorageLike {
 export interface LoadGuestProgressResult {
   store: GuestProgressStore;
   recoveryNotice: string | null;
+  migratedStartingPoint: boolean;
 }
 
 export const defaultPreferences: GuestPreferences = {
@@ -81,6 +104,7 @@ export function createEmptyGuestStore(): GuestProgressStore {
     records: [],
     rehearsedGuideSteps: {},
     preferences: { ...defaultPreferences },
+    updatedAt: new Date().toISOString(),
   };
 }
 
@@ -88,8 +112,24 @@ function isObject(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null && !Array.isArray(v);
 }
 
-function isStartingPoint(v: unknown): v is StartingPoint {
-  return typeof v === 'string' && (STARTING_POINTS as readonly string[]).includes(v);
+/**
+ * Reconciles canonical starting points and migrates legacy 'practice' -> 'direct_practice'.
+ */
+export function normalizeStartingPoint(v: unknown): {
+  value: StartingPoint | null;
+  valid: boolean;
+  migrated: boolean;
+} {
+  if (v === null || v === undefined) {
+    return { value: null, valid: v === null, migrated: false };
+  }
+  if (v === 'practice') {
+    return { value: 'direct_practice', valid: true, migrated: true };
+  }
+  if (typeof v === 'string' && (STARTING_POINTS as readonly string[]).includes(v)) {
+    return { value: v as StartingPoint, valid: true, migrated: false };
+  }
+  return { value: null, valid: false, migrated: false };
 }
 
 function isValidIso(v: unknown): v is string {
@@ -99,7 +139,11 @@ function isValidIso(v: unknown): v is string {
 export function isValidLessonProgressRecord(v: unknown): v is LessonProgressRecord {
   if (!isObject(v)) return false;
   if (typeof v.lessonId !== 'string' || !v.lessonId.trim()) return false;
-  if (typeof v.lessonVersion !== 'number' || !Number.isInteger(v.lessonVersion) || v.lessonVersion < 1) {
+  if (
+    typeof v.lessonVersion !== 'number' ||
+    !Number.isInteger(v.lessonVersion) ||
+    v.lessonVersion < 1
+  ) {
     return false;
   }
   if (v.status !== 'in_progress' && v.status !== 'completed') return false;
@@ -110,7 +154,10 @@ export function isValidLessonProgressRecord(v: unknown): v is LessonProgressReco
   ) {
     return false;
   }
-  if (v.selectedOptionId !== undefined && (typeof v.selectedOptionId !== 'string' || !v.selectedOptionId)) {
+  if (
+    v.selectedOptionId !== undefined &&
+    (typeof v.selectedOptionId !== 'string' || !v.selectedOptionId)
+  ) {
     return false;
   }
   if (!isValidIso(v.updatedAt)) return false;
@@ -121,11 +168,17 @@ export function isValidLessonProgressRecord(v: unknown): v is LessonProgressReco
 
 function parsePreferences(v: unknown): { prefs: GuestPreferences; valid: boolean } {
   if (!isObject(v)) return { prefs: { ...defaultPreferences }, valid: false };
-  const textScale = v.textScale === 'large' ? 'large' : v.textScale === 'default' ? 'default' : null;
-  const showTransliteration = typeof v.showTransliteration === 'boolean' ? v.showTransliteration : null;
+  const textScale =
+    v.textScale === 'large' ? 'large' : v.textScale === 'default' ? 'default' : null;
+  const showTransliteration =
+    typeof v.showTransliteration === 'boolean' ? v.showTransliteration : null;
   const reduceMotion = typeof v.reduceMotion === 'boolean' ? v.reduceMotion : null;
   const reviewSandboxEnabled =
-    typeof v.reviewSandboxEnabled === 'boolean' ? v.reviewSandboxEnabled : null;
+    typeof v.reviewSandboxEnabled === 'boolean'
+      ? v.reviewSandboxEnabled
+      : typeof v.draftSandboxEnabled === 'boolean'
+        ? v.draftSandboxEnabled
+        : null;
 
   const valid =
     textScale !== null &&
@@ -197,27 +250,58 @@ export function mergeProgressRecords(
   return deduplicateRecords([...localRecords, ...remoteRecords]);
 }
 
+/**
+ * Explicit boundary converters matching packages/contracts (GuestProgressStore & GuestPreferences).
+ */
+export function toSharedGuestProgressStore(
+  store: GuestProgressStore,
+): SharedGuestProgressStore {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    anonymousId: store.anonymousId,
+    records: deduplicateRecords(store.records),
+    rehearsedGuideSteps: { ...store.rehearsedGuideSteps },
+  };
+}
+
+export function toSharedGuestPreferences(
+  store: GuestProgressStore,
+): SharedGuestPreferences {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    startingPoint: store.startingPoint,
+    onboardingCompleted: store.startingPoint !== null,
+    draftSandboxEnabled: store.preferences.reviewSandboxEnabled,
+    updatedAt: store.updatedAt ?? new Date().toISOString(),
+  };
+}
+
 export async function loadGuestProgress(
   storage: AsyncStorageLike,
 ): Promise<LoadGuestProgressResult> {
   try {
     const raw = await storage.getItem(PROGRESS_STORAGE_KEY);
     if (!raw) {
-      // Check legacy scaffold key (sabilo.mobile.guest.v1) for seamless upgrade
+      // Check legacy scaffold key (sabilo.mobile.guest.v1) for seamless upgrade & 'practice' migration
       const legacyRaw = await storage.getItem(LEGACY_GUEST_KEY);
       const fresh = createEmptyGuestStore();
+      let migrated = false;
       if (legacyRaw) {
         try {
           const legacy: unknown = JSON.parse(legacyRaw);
-          if (isObject(legacy) && legacy.schemaVersion === 1 && isStartingPoint(legacy.startingPoint)) {
-            fresh.startingPoint = legacy.startingPoint;
-            await storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(fresh));
+          if (isObject(legacy) && legacy.schemaVersion === 1) {
+            const sp = normalizeStartingPoint(legacy.startingPoint);
+            if (sp.valid && sp.value) {
+              fresh.startingPoint = sp.value;
+              migrated = sp.migrated;
+              await storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(fresh));
+            }
           }
         } catch {
           // Ignore malformed legacy entry cleanly
         }
       }
-      return { store: fresh, recoveryNotice: null };
+      return { store: fresh, recoveryNotice: null, migratedStartingPoint: migrated };
     }
 
     let parsed: unknown;
@@ -231,12 +315,14 @@ export async function loadGuestProgress(
         store: fresh,
         recoveryNotice:
           'Saved device progress was unreadable and has been safely reset so you can continue.',
+        migratedStartingPoint: false,
       };
     }
 
     if (isObject(parsed) && parsed.schemaVersion === SCHEMA_VERSION) {
-      const hasValidId = typeof parsed.anonymousId === 'string' && parsed.anonymousId.trim().length > 0;
-      const startingPointValid = parsed.startingPoint === null || isStartingPoint(parsed.startingPoint);
+      const hasValidId =
+        typeof parsed.anonymousId === 'string' && parsed.anonymousId.trim().length > 0;
+      const sp = normalizeStartingPoint(parsed.startingPoint);
       const recordsIsArray = Array.isArray(parsed.records);
       const validRecords: LessonProgressRecord[] = [];
       let droppedCount = 0;
@@ -255,19 +341,28 @@ export async function loadGuestProgress(
       const { map: guidesMap, valid: guidesValid } = parseGuideSteps(parsed.rehearsedGuideSteps);
 
       const fullyValid =
-        hasValidId && startingPointValid && recordsIsArray && droppedCount === 0 && prefsValid && guidesValid;
+        hasValidId && sp.valid && recordsIsArray && droppedCount === 0 && prefsValid && guidesValid;
 
       const normalized: GuestProgressStore = {
         schemaVersion: SCHEMA_VERSION,
         anonymousId: hasValidId ? (parsed.anonymousId as string) : generateAnonymousId(),
-        startingPoint: isStartingPoint(parsed.startingPoint) ? parsed.startingPoint : null,
+        startingPoint: sp.value,
         records: deduplicateRecords(validRecords),
         rehearsedGuideSteps: guidesMap,
         preferences: prefs,
+        updatedAt: isValidIso(parsed.updatedAt) ? parsed.updatedAt : new Date().toISOString(),
       };
 
       if (fullyValid) {
-        return { store: normalized, recoveryNotice: null };
+        if (sp.migrated) {
+          // Persist migrated 'practice' -> 'direct_practice' without surfacing an error notice
+          await storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(normalized));
+        }
+        return {
+          store: normalized,
+          recoveryNotice: null,
+          migratedStartingPoint: sp.migrated,
+        };
       }
 
       await storage.setItem(PROGRESS_CORRUPT_BACKUP_KEY, raw);
@@ -278,10 +373,10 @@ export async function loadGuestProgress(
           droppedCount > 0
             ? 'Some malformed progress entries were safely skipped while keeping your valid progress.'
             : 'Saved progress format was repaired safely on this device.',
+        migratedStartingPoint: sp.migrated,
       };
     }
 
-    // Wrong schemaVersion or non-object payload: quarantine and reset cleanly
     await storage.setItem(PROGRESS_CORRUPT_BACKUP_KEY, raw);
     const fresh = createEmptyGuestStore();
     await storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(fresh));
@@ -289,12 +384,14 @@ export async function loadGuestProgress(
       store: fresh,
       recoveryNotice:
         'Saved device progress used an unsupported format and has been safely reset so you can continue.',
+      migratedStartingPoint: false,
     };
   } catch {
     return {
       store: createEmptyGuestStore(),
       recoveryNotice:
         'Device storage could not be read. You can continue learning, and progress will retry saving.',
+      migratedStartingPoint: false,
     };
   }
 }
@@ -309,6 +406,81 @@ export async function saveGuestProgress(
   } catch {
     return false;
   }
+}
+
+export interface SerializedProgressWriter {
+  enqueue(store: GuestProgressStore): Promise<void>;
+  reset(preservePreferences?: GuestPreferences): Promise<GuestProgressStore>;
+  flush(): Promise<void>;
+}
+
+/**
+ * Latest-state coalescing AsyncStorage write queue.
+ * Guarantees at most one storage write is in flight at a time so rapid lesson steps
+ * or preference changes can never commit an older snapshot after a newer one.
+ */
+export function createSerializedProgressWriter(
+  storage: AsyncStorageLike,
+): SerializedProgressWriter {
+  let pending: GuestProgressStore | null = null;
+  let drainPromise: Promise<void> | null = null;
+
+  const drain = async () => {
+    while (pending !== null) {
+      const next = pending;
+      pending = null;
+      await saveGuestProgress(next, storage);
+    }
+  };
+
+  const ensureDraining = (): Promise<void> => {
+    if (!drainPromise) {
+      drainPromise = drain().finally(() => {
+        drainPromise = null;
+        if (pending !== null) {
+          void ensureDraining();
+        }
+      });
+    }
+    return drainPromise;
+  };
+
+  return {
+    enqueue(store: GuestProgressStore): Promise<void> {
+      pending = store;
+      return ensureDraining();
+    },
+
+    async reset(preservePreferences?: GuestPreferences): Promise<GuestProgressStore> {
+      // Drop any queued pre-reset snapshot and wait for any in-flight write to finish first
+      pending = null;
+      if (drainPromise) {
+        await drainPromise;
+      }
+      const fresh = createEmptyGuestStore();
+      if (preservePreferences) {
+        fresh.preferences = { ...preservePreferences };
+      }
+      try {
+        await storage.removeItem(LEGACY_GUEST_KEY);
+        await storage.removeItem(PROGRESS_CORRUPT_BACKUP_KEY);
+        await storage.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(fresh));
+      } catch {
+        // Continue with in-memory reset even if storage fails
+      }
+      return fresh;
+    },
+
+    async flush(): Promise<void> {
+      while (drainPromise || pending !== null) {
+        if (drainPromise) {
+          await drainPromise;
+        } else if (pending !== null) {
+          await ensureDraining();
+        }
+      }
+    },
+  };
 }
 
 export async function resetGuestProgress(
@@ -335,6 +507,7 @@ export function upsertLessonRecord(
 ): GuestProgressStore {
   return {
     ...store,
+    updatedAt: nextRecord.updatedAt,
     records: mergeProgressRecords(store.records, [nextRecord]),
   };
 }
@@ -350,6 +523,7 @@ export function toggleGuideStep(
     : [...current, stepId];
   return {
     ...store,
+    updatedAt: new Date().toISOString(),
     rehearsedGuideSteps: {
       ...store.rehearsedGuideSteps,
       [guideId]: next,

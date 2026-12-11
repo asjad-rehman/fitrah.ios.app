@@ -5,11 +5,14 @@ import {
   PROGRESS_CORRUPT_BACKUP_KEY,
   PROGRESS_STORAGE_KEY,
   createEmptyGuestStore,
+  createSerializedProgressWriter,
   getLessonRecord,
   loadGuestProgress,
   mergeProgressRecords,
   resetGuestProgress,
   saveGuestProgress,
+  toSharedGuestPreferences,
+  toSharedGuestProgressStore,
   toggleGuideStep,
   upsertLessonRecord,
   type AsyncStorageLike,
@@ -58,17 +61,158 @@ describe('mobile versioned guest progress storage', () => {
     ]);
   });
 
-  it('migrates startingPoint seamlessly from the legacy scaffold key', async () => {
-    const storage = createMemoryStorage();
-    await storage.setItem(
+  it('migrates legacy starting point "practice" to canonical "direct_practice" without data loss', async () => {
+    // Case 1: legacy scaffold key (sabilo.mobile.guest.v1)
+    const legacyStorage = createMemoryStorage();
+    await legacyStorage.setItem(
       LEGACY_GUEST_KEY,
-      JSON.stringify({ schemaVersion: 1, startingPoint: 'ramadan' }),
+      JSON.stringify({ schemaVersion: 1, startingPoint: 'practice' }),
+    );
+    const fromLegacy = await loadGuestProgress(legacyStorage);
+    assert.equal(fromLegacy.recoveryNotice, null);
+    assert.equal(fromLegacy.migratedStartingPoint, true);
+    assert.equal(fromLegacy.store.startingPoint, 'direct_practice');
+
+    // Case 2: existing v1 progress store containing old 'practice' value
+    const v1Storage = createMemoryStorage();
+    await v1Storage.setItem(
+      PROGRESS_STORAGE_KEY,
+      JSON.stringify({
+        schemaVersion: 1,
+        anonymousId: 'guest-existing-practice',
+        startingPoint: 'practice',
+        records: [],
+        rehearsedGuideSteps: { 'guide-wudu-basics': ['wudu-1-intention'] },
+        preferences: {
+          textScale: 'default',
+          showTransliteration: true,
+          reduceMotion: false,
+          reviewSandboxEnabled: false,
+        },
+      }),
+    );
+    const fromV1 = await loadGuestProgress(v1Storage);
+    assert.equal(fromV1.recoveryNotice, null);
+    assert.equal(fromV1.migratedStartingPoint, true);
+    assert.equal(fromV1.store.startingPoint, 'direct_practice');
+    assert.equal(fromV1.store.anonymousId, 'guest-existing-practice');
+    assert.deepEqual(fromV1.store.rehearsedGuideSteps['guide-wudu-basics'], ['wudu-1-intention']);
+
+    // Verify persisted value on disk is now 'direct_practice'
+    const reloaded = await loadGuestProgress(v1Storage);
+    assert.equal(reloaded.migratedStartingPoint, false);
+    assert.equal(reloaded.store.startingPoint, 'direct_practice');
+  });
+
+  it('converts mobile state to exact packages/contracts GuestProgressStore and GuestPreferences shapes', () => {
+    let store = createEmptyGuestStore();
+    store.startingPoint = 'direct_practice';
+    store.preferences.reviewSandboxEnabled = true;
+    store = upsertLessonRecord(store, {
+      lessonId: 'lesson-1',
+      lessonVersion: 1,
+      status: 'completed',
+      currentStepIndex: 3,
+      updatedAt: '2026-12-10T14:00:00.000Z',
+      completedAt: '2026-12-10T14:00:00.000Z',
+    });
+
+    const sharedProgress = toSharedGuestProgressStore(store);
+    assert.deepEqual(Object.keys(sharedProgress).sort(), [
+      'anonymousId',
+      'records',
+      'rehearsedGuideSteps',
+      'schemaVersion',
+    ]);
+    assert.equal(sharedProgress.records.length, 1);
+
+    const sharedPrefs = toSharedGuestPreferences(store);
+    assert.deepEqual(Object.keys(sharedPrefs).sort(), [
+      'draftSandboxEnabled',
+      'onboardingCompleted',
+      'schemaVersion',
+      'startingPoint',
+      'updatedAt',
+    ]);
+    assert.equal(sharedPrefs.startingPoint, 'direct_practice');
+    assert.equal(sharedPrefs.onboardingCompleted, true);
+    assert.equal(sharedPrefs.draftSandboxEnabled, true);
+  });
+
+  it('serializes rapid delayed AsyncStorage writes so the latest state always survives relaunch', async () => {
+    const data = new Map<string, string>();
+    let activeWrites = 0;
+    let maxConcurrentWrites = 0;
+    let writeCount = 0;
+
+    // First write intentionally takes much longer than subsequent writes
+    const delayedStorage: AsyncStorageLike = {
+      async getItem(key) {
+        return data.get(key) ?? null;
+      },
+      async setItem(key, value) {
+        writeCount += 1;
+        const currentCall = writeCount;
+        activeWrites += 1;
+        maxConcurrentWrites = Math.max(maxConcurrentWrites, activeWrites);
+        const delayMs = currentCall === 1 ? 45 : 5;
+        await new Promise((resolve) => setTimeout(resolve, delayMs));
+        data.set(key, value);
+        activeWrites -= 1;
+      },
+      async removeItem(key) {
+        data.delete(key);
+      },
+    };
+
+    const writer = createSerializedProgressWriter(delayedStorage);
+    const base = createEmptyGuestStore();
+
+    const snap1 = upsertLessonRecord(
+      { ...base, startingPoint: 'exploring' },
+      {
+        lessonId: 'lesson-believe-who-is-allah',
+        lessonVersion: 1,
+        status: 'in_progress',
+        currentStepIndex: 0,
+        updatedAt: '2026-12-10T12:00:00.000Z',
+      },
+    );
+    const snap2 = upsertLessonRecord(snap1, {
+      lessonId: 'lesson-believe-who-is-allah',
+      lessonVersion: 1,
+      status: 'in_progress',
+      currentStepIndex: 1,
+      updatedAt: '2026-12-10T12:00:01.000Z',
+    });
+    const snap3 = upsertLessonRecord(
+      { ...snap2, preferences: { ...snap2.preferences, textScale: 'large' } },
+      {
+        lessonId: 'lesson-believe-who-is-allah',
+        lessonVersion: 1,
+        status: 'in_progress',
+        currentStepIndex: 2,
+        updatedAt: '2026-12-10T12:00:02.000Z',
+      },
     );
 
-    const loaded = await loadGuestProgress(storage);
-    assert.equal(loaded.recoveryNotice, null);
-    assert.equal(loaded.store.startingPoint, 'ramadan');
-    assert.ok(storage.data.has(PROGRESS_STORAGE_KEY));
+    // Fire rapid updates back-to-back without awaiting each one
+    const p1 = writer.enqueue(snap1);
+    const p2 = writer.enqueue(snap2);
+    const p3 = writer.enqueue(snap3);
+    await Promise.all([p1, p2, p3]);
+    await writer.flush();
+
+    assert.equal(maxConcurrentWrites, 1, 'AsyncStorage writes must never overlap');
+
+    // Simulate app relaunch
+    const relaunched = await loadGuestProgress(delayedStorage);
+    assert.equal(relaunched.recoveryNotice, null);
+    assert.equal(relaunched.store.preferences.textScale, 'large');
+    assert.equal(
+      getLessonRecord(relaunched.store, 'lesson-believe-who-is-allah', 1)?.currentStepIndex,
+      2,
+    );
   });
 
   it('quarantines corrupt JSON and recovers cleanly without crashing', async () => {

@@ -1,7 +1,21 @@
 /**
- * Local typed boundary matching docs/API.md for optional P1 POST /api/ask.
+ * Local typed boundary matching docs/API.md and packages/contracts (v1.0.0)
+ * for optional P1 POST /api/ask.
  * Live Qaf retrieval is unconfigured in P0; Ask abstains safely when unavailable.
  */
+
+export const API_ERROR_CODES = [
+  'invalid_request',
+  'payload_too_large',
+  'unsupported_media_type',
+  'method_not_allowed',
+  'rate_limited',
+  'unavailable',
+  'upstream_failure',
+] as const;
+
+export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
+export type AskErrorCode = ApiErrorCode;
 
 export interface AskRequest {
   question: string;
@@ -21,18 +35,39 @@ export interface AskSuccessResponse {
   uncertainty: string | null;
 }
 
-export type AskErrorCode =
-  | 'invalid_request'
-  | 'rate_limited'
-  | 'unavailable'
-  | 'upstream_failure';
-
-export interface AskErrorResponse {
+export interface ApiErrorResponse {
   error: {
-    code: AskErrorCode;
+    code: ApiErrorCode;
     message: string;
     requestId?: string;
   };
+}
+export type AskErrorResponse = ApiErrorResponse;
+
+export function validateApiErrorResponse(
+  raw: unknown,
+): { ok: true; data: ApiErrorResponse } | { ok: false; message: string } {
+  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
+    return { ok: false, message: 'API error payload must be an object.' };
+  }
+  const err = (raw as Record<string, unknown>).error;
+  if (typeof err !== 'object' || err === null || Array.isArray(err)) {
+    return { ok: false, message: 'API error payload requires an error object.' };
+  }
+  const e = err as Record<string, unknown>;
+  if (
+    typeof e.code !== 'string' ||
+    !(API_ERROR_CODES as readonly string[]).includes(e.code)
+  ) {
+    return { ok: false, message: 'API error code is invalid.' };
+  }
+  if (typeof e.message !== 'string' || !e.message.trim()) {
+    return { ok: false, message: 'API error message must be a non-empty string.' };
+  }
+  if (e.requestId !== undefined && (typeof e.requestId !== 'string' || !e.requestId.trim())) {
+    return { ok: false, message: 'API error requestId must be a non-empty string when present.' };
+  }
+  return { ok: true, data: raw as ApiErrorResponse };
 }
 
 export function validateAskRequest(

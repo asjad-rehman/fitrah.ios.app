@@ -17,7 +17,7 @@ const FOCUS_LABELS: Record<StartingPoint, string> = {
   new_muslim: 'Newly practicing',
   returning: 'Returning at my own pace',
   ramadan: 'Preparing for Ramadan',
-  practice: 'Practice first',
+  direct_practice: 'Practice first',
 };
 
 export default function ProfileScreen() {

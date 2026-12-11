@@ -1,6 +1,13 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
-import { mobileContentAdapter, PLANNED_PRACTICE_PATHWAYS } from '../content/adapter.ts';
+import {
+  CONTRACT_VERSION,
+  mobileContentAdapter,
+  PLANNED_PRACTICE_PATHWAYS,
+  validateAdapterErrorPayload,
+  validatePublishedCatalogResponse,
+} from '../content/adapter.ts';
+import { rawDraftCatalog } from '../content/fixtures/draftCurriculum.ts';
 import {
   submitAskOfflineUnavailable,
   validateAskRequest,
@@ -20,6 +27,55 @@ describe('mobile content adapter and honest Ask contract', () => {
     assert.ok(
       mobileContentAdapter.getLessonBySlug('who-is-allah', { includeDraftSandbox: true }),
     );
+  });
+
+  it('validates PublishedCatalogResponse and ApiErrorResponse payloads at the adapter boundary', () => {
+    const validEmpty = validatePublishedCatalogResponse({
+      contractVersion: CONTRACT_VERSION,
+      generatedAt: '2026-12-10T12:00:00.000Z',
+      publicationGateStatus: 'active_empty',
+      stages: rawDraftCatalog.stages,
+      lessons: [],
+      guides: [],
+      exercises: [],
+      sources: [],
+    });
+    assert.equal(validEmpty.ok, true);
+
+    const wrongVersion = validatePublishedCatalogResponse({
+      contractVersion: '9.9.9',
+      generatedAt: '2026-12-10T12:00:00.000Z',
+      publicationGateStatus: 'active_empty',
+      stages: rawDraftCatalog.stages,
+      lessons: [],
+      guides: [],
+      exercises: [],
+      sources: [],
+    });
+    assert.equal(wrongVersion.ok, false);
+
+    // Draft lesson smuggled into catalog response must be rejected
+    const leakedDraft = validatePublishedCatalogResponse({
+      contractVersion: CONTRACT_VERSION,
+      generatedAt: '2026-12-10T12:00:00.000Z',
+      publicationGateStatus: 'published_available',
+      stages: rawDraftCatalog.stages,
+      lessons: rawDraftCatalog.lessons,
+      guides: [],
+      exercises: rawDraftCatalog.exercises,
+      sources: rawDraftCatalog.sources,
+    });
+    assert.equal(leakedDraft.ok, false);
+
+    const validErr = validateAdapterErrorPayload({
+      error: { code: 'payload_too_large', message: 'Request body exceeds limit', requestId: 'req-1' },
+    });
+    assert.equal(validErr.ok, true);
+
+    const badErr = validateAdapterErrorPayload({
+      error: { code: 'made_up_code', message: 'oops' },
+    });
+    assert.equal(badErr.ok, false);
   });
 
   it('validates Ask request bounds, unknown fields, and unpublished lessonId', () => {

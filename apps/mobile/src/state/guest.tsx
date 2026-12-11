@@ -5,10 +5,9 @@ import { AccessibilityInfo } from 'react-native';
 import { GuestContext, type GuestContextValue } from './guest-context';
 import {
   createEmptyGuestStore,
+  createSerializedProgressWriter,
   getLessonRecord,
   loadGuestProgress,
-  resetGuestProgress,
-  saveGuestProgress,
   toggleGuideStep,
   upsertLessonRecord,
   type GuestPreferences,
@@ -23,6 +22,8 @@ export function GuestProvider({ children }: PropsWithChildren) {
   const [systemReduceMotion, setSystemReduceMotion] = useState(false);
   const stateRef = useRef<GuestProgressStore>(state);
   stateRef.current = state;
+
+  const writerRef = useRef(createSerializedProgressWriter(AsyncStorage));
 
   useEffect(() => {
     let mounted = true;
@@ -54,14 +55,22 @@ export function GuestProvider({ children }: PropsWithChildren) {
   }, []);
 
   const persist = useCallback(async (next: GuestProgressStore) => {
-    stateRef.current = next;
-    setState(next);
-    await saveGuestProgress(next, AsyncStorage);
+    const stamped: GuestProgressStore = {
+      ...next,
+      updatedAt: next.updatedAt ?? new Date().toISOString(),
+    };
+    stateRef.current = stamped;
+    setState(stamped);
+    await writerRef.current.enqueue(stamped);
   }, []);
 
   const choose = useCallback(
     async (point: StartingPoint) => {
-      await persist({ ...stateRef.current, startingPoint: point });
+      await persist({
+        ...stateRef.current,
+        startingPoint: point,
+        updatedAt: new Date().toISOString(),
+      });
     },
     [persist],
   );
@@ -71,6 +80,7 @@ export function GuestProvider({ children }: PropsWithChildren) {
       await persist({
         ...stateRef.current,
         preferences: { ...stateRef.current.preferences, ...patch },
+        updatedAt: new Date().toISOString(),
       });
     },
     [persist],
@@ -139,8 +149,7 @@ export function GuestProvider({ children }: PropsWithChildren) {
   );
 
   const reset = useCallback(async (preservePreferences = true) => {
-    const fresh = await resetGuestProgress(
-      AsyncStorage,
+    const fresh = await writerRef.current.reset(
       preservePreferences ? stateRef.current.preferences : undefined,
     );
     stateRef.current = fresh;
