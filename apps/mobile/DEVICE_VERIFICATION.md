@@ -1,13 +1,14 @@
 # Sabilo Mobile — Reproducible iOS & Android Device Verification Checklist
 
-> **Current status (`9f39c84`):** The guest flow passes on an iOS simulator and an Android emulator, and an Android release build passes with no network. Nobody has used the app with a screen reader or on a physical device yet, so mobile P0 is not complete.
+> **Current status (`ec7a586`, the game redesign):** Every screen has been viewed on an iPhone 17 Pro simulator and an Android 15 emulator. The evidence rows below that name earlier commits describe the previous design.
 >
-> **Not yet verified:**
+> **Not yet verified for this design:**
 >
-> - VoiceOver and TalkBack in use: spoken output, focus order, and announcements. Labels, roles and values were checked in both platforms' accessibility trees, and Xcode's accessibility audit ran on 12 iOS screens.
-> - Any physical device.
-> - iOS release build and iOS offline launch. The iOS simulator shares the Mac's network, so it cannot be taken offline on its own.
-> - The iOS system Reduce Motion setting on a running app. It is covered by `npm run test:screens` and was observed on Android.
+> - VoiceOver and TalkBack in use, and Xcode's accessibility audit, which last ran on the previous design.
+> - A release build and offline launch. Both last passed on Android at an earlier commit.
+> - Any physical device, including whether the vibrations feel right.
+> - Motion. Scripted Android runs had animations switched off, and screenshots cannot show movement.
+> - The full walkthrough on iPhone. Screens were viewed there one by one, not played end to end.
 
 ## Prerequisites & Launch
 
@@ -61,3 +62,5 @@ npm run doctor
 | iOS (Follow-up)            | iPhone 17 Pro Simulator / iOS 26.5 | `9f39c84`                   | Passed                                            | Automated UI run: reset, onboarding, Step 2 resume after relaunch, wrong and right answers, completion, Guided Wudu steps after relaunch, First Ramadan opens. Xcode accessibility audit: 12 screens, no contrast, tap size, label or clipping issues; 2 unspecified text notes on Journey did not recur. |
 | Android (Follow-up)        | Pixel 7 AVD / Android 15 (arm64)   | `9f39c84`                   | Passed                                            | Earlier flows repeated, plus all three guides with the Sandbox off and on, saved steps after restart, and the system "remove animations" setting.                                                                                                                                                         |
 | Android (Release, offline) | Pixel 7 AVD / Android 15 (arm64)   | `1b2de68` plus test tooling | Passed                                            | Airplane mode, no dev server: cold start, lesson, Step 2 resume from relaunch and cold link, completion, saved Practice step, Ask 503.                                                                                                                                                                    |
+| Android (Game redesign)    | Pixel 7 AVD / Android 15 (arm64)   | `ec7a586`                   | Passed, 20 of 20                                  | Onboarding, 0 published lessons, draft banner on every draft screen, resume after restart and from a cold link, wrong and right answers, completion, chest and outfit, Practice earning nothing, quests, review round, Ask, donations off, reset. 1.5x font viewed.                                       |
+| iOS (Game redesign)        | iPhone 17 Pro Simulator / iOS 26.5 | `ec7a586`                   | Viewed                                            | Journey, map, lessons, Practice, Quests, Ask, Profile and Support. Arabic checked at full resolution. `accessibility-large` text viewed.                                                                                                                                                                  |

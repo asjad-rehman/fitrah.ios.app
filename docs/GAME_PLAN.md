@@ -2,6 +2,25 @@
 
 Founder direction, 2026-12-11: a deeply gamified app with real characters, chapters built on named sources, and donations. This wins over `docs/DESIGN.md` where they differ. The colours, type, controls and sparks rules there still apply.
 
+## Status at `ec7a586`
+
+Built: the four characters with six moods, seven illustrated places, the map, winding unit paths, the lesson player with six exercise types, review rounds, sparks, levels, learning days, daily and weekly quests, chests, ten outfits, Support Sabilo with payments off, and new Practice, Ask and Profile screens.
+
+Written as drafts: Belief (17 lessons), Obligations (6) and Morals (7), plus the original sample lesson. No lesson is published.
+
+Not built yet:
+
+- The Prophet's life, the Quran and Everyday life. Choose a named source for each first.
+- "How to do them" in Obligations, and "Harder moments" in Morals.
+- Character stories, and lasting changes to a place when a unit is finished.
+- The new exercise types in `packages/contracts`. They live in the app for now, in `apps/mobile/src/content/activities.ts`.
+- Sound.
+
+Before any lesson can be published:
+
+- A qualified scholar reviews it. Each lesson carries review notes in its `review.notes`.
+- The Arabic is compared with a printed edition. The creed was compared with a scan of a second edition, where the scan garbled some words. The hadith have been read in one digital text only.
+
 ## Characters
 
 Original characters with faces, moods and habits. They set the tone, react to the learner and carry the story between lessons. They never recite Quran, state a ruling or voice doctrine: teaching text stands alone, with its source. Never depict prophets, companions, angels or anything unseen. No owl, and no green bird.
