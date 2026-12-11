@@ -2,7 +2,7 @@
 
 Read all documents in docs/ before implementation. Antigravity leads implementation; the founder owns scope, religious publication approval, spending, and release decisions.
 
-1. Build a mobile-first installable PWA. The repository name is historical; do not rename it or start native iOS without explicit approval.
+1. Build Sabilo as an iOS and Android app. The existing PWA is a prototype and reference, not the product deliverable. Do not rename the repository or publish to app stores without explicit approval.
 2. Preserve existing work. Use focused branches from main, keep main deployable, coordinate shared-file edits, and never force push.
 3. Build one vertical slice first: guest onboarding, reviewed lesson, feedback, saved progress, resume, and direct practice access.
 4. Follow docs/ARCHITECTURE.md and docs/API.md. Change contracts, implementation, and tests together. Verify third-party behavior before use.
@@ -15,7 +15,7 @@ Read all documents in docs/ before implementation. Antigravity leads implementat
 11. Keep secrets server-side. Never commit credentials, service-role keys, user data, .env files, or .dev.vars. No paid provisioning without approval.
 12. Guest progress stays local. Personal database rows need owner-only RLS. Validate input/output, limit abuse, and avoid storing chats by default.
 13. Core lessons work without AI. Failed services show an honest unavailable state.
-14. Target WCAG 2.2 AA: keyboard operation, visible focus, names, contrast, reduced motion, Arabic/RTL, and narrow mobile widths.
+14. Target accessible mobile UI: screen-reader labels, focus order, contrast, reduced motion, dynamic text sizing, touch targets, Arabic/RTL, and narrow devices. Retain WCAG 2.2 AA for the web prototype.
 15. Use stable IDs and explicit content versions. Progress migration and writes must be idempotent.
 16. Lock dependencies, use least privilege, and add no analytics until privacy and consent requirements are defined.
 17. Run docs/TESTING.md checks. Do not claim CI, browser coverage, religious review, or live integrations that did not occur.
