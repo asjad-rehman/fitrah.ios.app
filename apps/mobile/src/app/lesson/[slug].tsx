@@ -74,7 +74,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
     recordLessonStep,
     completeLesson,
   } = useGuest();
-  const { send } = useGame();
+  const { send, hostFor } = useGame();
   const scrollRef = useRef<ScreenScrollRef | null>(null);
   const beats = mobileContentAdapter.getBeats(lesson, {
     includeDraftSandbox: state.preferences.reviewSandboxEnabled,
@@ -121,7 +121,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
 
   const exercise = useExercise(
     beat?.type === 'do' ? beat.activity : undefined,
-    chapter.host,
+    hostFor(chapter.host),
     last ? 'Complete lesson' : 'Continue',
     next,
   );
@@ -267,7 +267,7 @@ function Complete({
 }) {
   const insets = useSafeAreaInsets();
   const { state, getLessonProgress } = useGuest();
-  const { game, quests } = useGame();
+  const { game, quests, hostFor } = useGame();
   const chapter = chapterOf(lesson.id) ?? CHAPTERS[1]!;
   const unit = unitOf(lesson.id);
   const unitDone = unit?.lessonIds.every((id) =>
@@ -312,7 +312,7 @@ function Complete({
     >
       <View style={[styles.cheer, { paddingTop: Math.max(0, 70 - insets.top) }]}>
         {first ? <StarBurst /> : null}
-        <Character name={chapter.host} mood="celebrating" size={170} />
+        <Character name={hostFor(chapter.host)} mood="celebrating" size={170} />
       </View>
       <Title size={32} header center>
         Well done.

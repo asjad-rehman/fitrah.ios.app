@@ -71,12 +71,15 @@ Original characters with faces, moods and habits. They set the tone, react to th
 | Jamal     | A camel, dry and patient                | Obligations, long units | Packs one more thing than needed           |
 | Mishmish  | An apricot cat, nosy and kind           | Morals, Everyday life   | Falls asleep on the map                    |
 | Nahla     | A bee, exact and busy                   | Practice, review rounds | Counts everything                          |
+| Nuqta     | A ladybug, small and brave              | Any learner's guide     | Lands on the hard questions and stays      |
+
+Fanoos is the default guide. In Profile the learner can pick any of the five as their guide, and the guide then stands in for Fanoos wherever he leads (welcome, Base camp, Belief, Ask, his daily quest). The choice is kept on the device only.
 
 Each needs: idle, happy, thinking, encouraging, celebrating, resting. Draw them in `react-native-svg` from shared parts so moods can animate. They must be recognisable as a 24 point silhouette.
 
 ## World
 
-Each chapter is a place on one map, with its own colours, landmarks and path. Finishing a unit adds something lasting to the place, such as a lit street or a planted garden, so progress is visible in the world and not only in numbers.
+Each chapter is a place on one map, with its own colours, landmarks and path. Every scene keeps the same zones so text and characters never overlap: the title top left, the host bottom right, the sun or moon top right above the host, and the landmark in the middle below the title. Scenes are never shorter than their drawing, so nothing is cropped off the top. `dev-scenes` (development builds only) shows every chapter, bare and fully built, at three widths. Finishing a unit adds something lasting to the place, such as a lit street or a planted garden, so progress is visible in the world and not only in numbers.
 
 | Chapter               | Place                    | Units                                                   |
 | --------------------- | ------------------------ | ------------------------------------------------------- |

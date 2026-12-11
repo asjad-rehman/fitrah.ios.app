@@ -16,7 +16,7 @@ import { useGuest } from '../state/guest-context';
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
   const { state, updatePreferences } = useGuest();
-  const { game } = useGame();
+  const { game, hostFor } = useGame();
   const sandbox = state.preferences.reviewSandboxEnabled;
   const visible = new Set(
     mobileContentAdapter.getCatalog({ includeDraftSandbox: sandbox }).lessons.map((l) => l.id),
@@ -67,7 +67,7 @@ export default function MapScreen() {
                 </View>
                 <View style={styles.host}>
                   <Character
-                    name={chapter.host}
+                    name={hostFor(chapter.host)}
                     size={84}
                     mood={ids.length ? 'happy' : 'resting'}
                     still

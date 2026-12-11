@@ -1,5 +1,5 @@
 /** The map: chapters are places, units are stretches of path. See docs/GAME_PLAN.md. */
-export type HostName = 'fanoos' | 'jamal' | 'mishmish' | 'nahla';
+export type HostName = 'fanoos' | 'jamal' | 'mishmish' | 'nahla' | 'nuqta';
 export type ChapterId =
   'camp' | 'belief' | 'obligations' | 'morals' | 'prophet' | 'quran' | 'everyday';
 

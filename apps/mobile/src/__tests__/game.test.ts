@@ -4,7 +4,10 @@ import { CHAPTERS } from '../content/world.ts';
 import {
   applyEvent,
   chestReady,
+  chooseGuide,
   emptyGame,
+  guideOf,
+  hostFor,
   levelFor,
   openChest,
   ownedOutfits,
@@ -103,5 +106,30 @@ describe('levels and saved state', () => {
     );
     assert.deepEqual(odd.ledger, { ok: 5 });
     assert.equal(odd.days.count, 0);
+  });
+});
+
+describe('choosing a guide', () => {
+  it('starts with Fanoos and lets the learner pick Nuqta the ladybug', () => {
+    const fresh = emptyGame(day(1));
+    assert.equal(guideOf(fresh), 'fanoos');
+    const picked = chooseGuide(fresh, 'nuqta');
+    assert.equal(guideOf(picked), 'nuqta');
+    assert.equal(chooseGuide(picked, 'nuqta'), picked, 'choosing the same guide changes nothing');
+  });
+
+  it('puts the guide where Fanoos hosts and leaves the other hosts alone', () => {
+    const picked = chooseGuide(emptyGame(day(1)), 'nuqta');
+    assert.equal(hostFor(picked, 'fanoos'), 'nuqta');
+    assert.equal(hostFor(picked, 'jamal'), 'jamal');
+    assert.equal(hostFor(emptyGame(day(1)), 'fanoos'), 'fanoos');
+  });
+
+  it('keeps the guide across a save and ignores a name it does not know', () => {
+    const picked = chooseGuide(emptyGame(day(1)), 'nuqta');
+    assert.equal(guideOf(parseGame(JSON.stringify(picked), day(2))), 'nuqta');
+    const tampered = JSON.stringify({ ...picked, guide: 'dragon' });
+    assert.equal(guideOf(parseGame(tampered, day(2))), 'fanoos');
+    assert.equal(chooseGuide(emptyGame(day(1)), 'dragon' as never).guide, undefined);
   });
 });

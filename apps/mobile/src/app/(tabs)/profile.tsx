@@ -18,7 +18,7 @@ const unitWith = (outfitId: string) =>
 
 export default function ProfileScreen() {
   const { state, effectiveReduceMotion, updatePreferences, reset } = useGuest();
-  const { game, sparks, level, owned, toggleOutfit, resetGame } = useGame();
+  const { game, sparks, level, owned, toggleOutfit, resetGame, guide, chooseGuide } = useGame();
   const { badges, earnedBadgesCount, completedLessons } = computeLearningSummary(state);
   const prefs = state.preferences;
 
@@ -65,63 +65,92 @@ export default function ProfileScreen() {
           <Title size={24} header>
             Your crew
           </Title>
-          {(Object.keys(CHARACTERS) as CharacterName[]).map((name) => {
-            const wearing = game.outfits[name];
-            return (
-              <View key={name} style={styles.crew}>
-                <Character name={name} size={92} mood={wearing ? 'happy' : 'idle'} />
-                <View style={{ flex: 1, gap: 6 }}>
-                  <Title size={20}>{CHARACTERS[name].name}</Title>
-                  <Text style={styles.small} maxFontSizeMultiplier={1.5}>
-                    {CHARACTERS[name].about}
-                  </Text>
-                  {OUTFITS.filter((o) => o.character === name).map((outfit) => {
-                    const has = owned.some((o) => o.id === outfit.id);
-                    const on = wearing === outfit.id;
-                    return (
-                      <Pressable
-                        key={outfit.id}
-                        accessibilityRole="button"
-                        accessibilityLabel={
-                          has
-                            ? `${outfit.name}. ${on ? 'Take it off' : 'Wear it'}`
-                            : `${outfit.name}. In the chest after ${unitWith(outfit.id)}`
-                        }
-                        accessibilityState={{ disabled: !has, selected: on }}
-                        disabled={!has}
-                        onPress={() => {
-                          haptic.select();
-                          toggleOutfit(outfit.id);
-                        }}
-                        style={[
-                          styles.outfit,
-                          has && {
-                            borderStyle: 'solid',
-                            backgroundColor: on ? colors.goldSoft : colors.surface,
-                            borderColor: on ? colors.goldEdge : colors.borderStrong,
-                          },
-                        ]}
+          <Text style={styles.small} maxFontSizeMultiplier={1.5}>
+            Pick a guide to walk with you. Your guide leads Base camp and Belief and waits for you
+            in Ask.
+          </Text>
+          <View accessibilityRole="radiogroup" accessibilityLabel="Your guide" style={{ gap: 14 }}>
+            {(Object.keys(CHARACTERS) as CharacterName[]).map((name) => {
+              const wearing = game.outfits[name];
+              const leads = guide === name;
+              return (
+                <View key={name} style={styles.crew}>
+                  <Character
+                    name={name}
+                    size={92}
+                    mood={leads ? 'encouraging' : wearing ? 'happy' : 'idle'}
+                  />
+                  <View style={{ flex: 1, gap: 6 }}>
+                    <Title size={20}>{CHARACTERS[name].name}</Title>
+                    <Text style={styles.small} maxFontSizeMultiplier={1.5}>
+                      {CHARACTERS[name].about}
+                    </Text>
+                    <Pressable
+                      accessibilityRole="radio"
+                      accessibilityLabel={`${CHARACTERS[name].name} as your guide`}
+                      accessibilityState={{ checked: leads }}
+                      onPress={() => {
+                        haptic.select();
+                        chooseGuide(name);
+                      }}
+                      style={[styles.outfit, styles.guide, leads && styles.guideOn]}
+                    >
+                      <Text
+                        style={[styles.outfitText, leads && styles.guideOnText]}
+                        maxFontSizeMultiplier={1.4}
                       >
-                        <View
+                        {leads ? 'Your guide' : 'Walk with me'}
+                      </Text>
+                      {leads ? <Tick size={18} color={colors.surface} /> : null}
+                    </Pressable>
+                    {OUTFITS.filter((o) => o.character === name).map((outfit) => {
+                      const has = owned.some((o) => o.id === outfit.id);
+                      const on = wearing === outfit.id;
+                      return (
+                        <Pressable
+                          key={outfit.id}
+                          accessibilityRole="button"
+                          accessibilityLabel={
+                            has
+                              ? `${outfit.name}. ${on ? 'Take it off' : 'Wear it'}`
+                              : `${outfit.name}. In the chest after ${unitWith(outfit.id)}`
+                          }
+                          accessibilityState={{ disabled: !has, selected: on }}
+                          disabled={!has}
+                          onPress={() => {
+                            haptic.select();
+                            toggleOutfit(outfit.id);
+                          }}
                           style={[
-                            styles.swatch,
-                            {
-                              backgroundColor: has ? outfit.fill : 'transparent',
-                              borderColor: has ? outfit.edge : colors.borderStrong,
+                            styles.outfit,
+                            has && {
+                              borderStyle: 'solid',
+                              backgroundColor: on ? colors.goldSoft : colors.surface,
+                              borderColor: on ? colors.goldEdge : colors.borderStrong,
                             },
                           ]}
-                        />
-                        <Text style={styles.outfitText} maxFontSizeMultiplier={1.4}>
-                          {has ? outfit.name : `In the chest after "${unitWith(outfit.id)}"`}
-                        </Text>
-                        {on ? <Tick size={18} color={colors.goldInk} /> : null}
-                      </Pressable>
-                    );
-                  })}
+                        >
+                          <View
+                            style={[
+                              styles.swatch,
+                              {
+                                backgroundColor: has ? outfit.fill : 'transparent',
+                                borderColor: has ? outfit.edge : colors.borderStrong,
+                              },
+                            ]}
+                          />
+                          <Text style={styles.outfitText} maxFontSizeMultiplier={1.4}>
+                            {has ? outfit.name : `In the chest after "${unitWith(outfit.id)}"`}
+                          </Text>
+                          {on ? <Tick size={18} color={colors.goldInk} /> : null}
+                        </Pressable>
+                      );
+                    })}
+                  </View>
                 </View>
-              </View>
-            );
-          })}
+              );
+            })}
+          </View>
         </View>
 
         <View style={{ gap: 14 }}>
@@ -266,6 +295,14 @@ const styles = StyleSheet.create({
   },
   outfitText: { flex: 1, color: colors.ink, fontSize: 15, lineHeight: 20 },
   swatch: { width: 22, height: 22, borderRadius: 8, borderWidth: 3 },
+  // Choosing a guide is always open, so its button is solid, never dashed like a locked outfit.
+  guide: {
+    borderStyle: 'solid',
+    borderColor: colors.forestBorder,
+    backgroundColor: colors.surface,
+  },
+  guideOn: { borderColor: colors.forestDark, backgroundColor: colors.forest },
+  guideOnText: { color: colors.surface, fontWeight: '700' },
   badges: { flexDirection: 'row', flexWrap: 'wrap', rowGap: 18 },
   badge: { width: '33.3%', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
   medal: {

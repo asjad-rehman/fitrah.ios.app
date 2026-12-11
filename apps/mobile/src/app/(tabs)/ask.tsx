@@ -39,6 +39,7 @@ import {
   submitAskOfflineUnavailable,
   type AskErrorResponse,
 } from '../../features/assistant/contract';
+import { useGame } from '../../state/game-context';
 import { useGuest } from '../../state/guest-context';
 
 /** Written answers, shown only in the Draft Review Sandbox until a scholar approves them. */
@@ -56,6 +57,7 @@ const EXAMPLE_QUESTIONS = [
 
 export default function AskScreen() {
   const { effectiveReduceMotion, textMultiplier, state, updatePreferences } = useGuest();
+  const { guide } = useGame();
   const sandbox = state.preferences.reviewSandboxEnabled;
   const [question, setQuestion] = useState('');
   const [lastError, setLastError] = useState<AskErrorResponse | null>(null);
@@ -142,7 +144,7 @@ export default function AskScreen() {
       ) : null}
       <ReadingRoom />
       <View style={styles.host}>
-        <Character name="fanoos" mood="resting" size={76} />
+        <Character name={guide} mood="resting" size={76} />
         <Bubble>
           <Title size={20} header>
             {sandbox ? 'Answers written in advance' : 'The reading room'}

@@ -7,6 +7,7 @@ import { Character } from '../design/characters';
 import { Chest, Flame, OpenBook } from '../design/icons';
 import { Title } from '../design/text';
 import { colors, fonts } from '../design/tokens';
+import { useGame } from '../state/game-context';
 import { useGuest } from '../state/guest-context';
 
 const ROW = 116;
@@ -46,6 +47,7 @@ export function UnitPath({
   onChest: () => void;
 }) {
   const c = chapter.colors;
+  const { hostFor } = useGame();
   const stops: Stop[] = [
     ...lessons.map((entry): Stop => ({ type: 'lesson', entry })),
     ...plannedTitles.map((title): Stop => ({ type: 'planned', title })),
@@ -87,7 +89,7 @@ export function UnitPath({
             </Text>
           ) : null}
         </View>
-        {written ? <Character name={chapter.host} size={74} mood="happy" /> : null}
+        {written ? <Character name={hostFor(chapter.host)} size={74} mood="happy" /> : null}
       </View>
 
       <View style={{ height: stops.length * ROW }}>
