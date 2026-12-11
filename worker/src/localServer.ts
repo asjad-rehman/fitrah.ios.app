@@ -1,6 +1,17 @@
 import http from 'node:http';
-import { CONTRACT_VERSION } from '../../packages/contracts/src';
+import {
+  CONTRACT_VERSION,
+  MAX_PROGRESS_SYNC_BODY_BYTES,
+  SAMPLE_DRAFT_CATALOG,
+  createSealedSyntheticRevisionTestCatalog,
+  createSealedSyntheticTestCatalog,
+  type ContentCatalog,
+} from '../../packages/contracts/src';
 import { DEFAULT_MAX_ASK_BODY_BYTES, createWorkerApp, type WorkerAppOptions } from './app';
+import {
+  createInMemoryProgressSyncRepository,
+  createSyntheticPrincipalResolver,
+} from './progressSync';
 
 export interface LocalNodeServerOptions extends WorkerAppOptions {
   host?: string;
@@ -13,13 +24,23 @@ export interface LocalNodeServerOptions extends WorkerAppOptions {
  */
 export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
   const host = options.host ?? '127.0.0.1';
-  const maxBodyBytes = options.maxAskBodyBytes ?? DEFAULT_MAX_ASK_BODY_BYTES;
-  const app = createWorkerApp(options);
+  const defaultAskMaxBytes = options.maxAskBodyBytes ?? DEFAULT_MAX_ASK_BODY_BYTES;
+  const progressSyncMaxBytes = options.maxProgressSyncBodyBytes ?? MAX_PROGRESS_SYNC_BODY_BYTES;
+  const app = createWorkerApp({
+    enableLocalTestScenarios: true,
+    trustProxyHeaders: 'none',
+    allowedCorsOrigins: ['*'],
+    ...options,
+  });
 
   return http.createServer(async (req, res) => {
     let closeSocketAfterResponse = false;
 
     try {
+      const rawUrl = req.url ?? '/';
+      const maxBodyBytes = rawUrl.startsWith('/api/progress/sync')
+        ? progressSyncMaxBytes
+        : defaultAskMaxBytes;
       const address = req.socket.address();
       const socketPort =
         address &&
@@ -116,13 +137,15 @@ export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
         res.setHeader(key, value);
       });
       const text = await response.text();
-      res.end(text, () => {
-        if (closeSocketAfterResponse) {
-          req.destroy();
-        }
-      });
+      if (!res.writableEnded && !res.destroyed) {
+        res.end(text, () => {
+          if (closeSocketAfterResponse) {
+            req.destroy();
+          }
+        });
+      }
     } catch {
-      if (!res.headersSent) {
+      if (!res.headersSent && !res.writableEnded && !res.destroyed) {
         res.statusCode = 500;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(
@@ -130,23 +153,96 @@ export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
             error: { code: 'upstream_failure', message: 'Internal local server error.' },
           }),
         );
-      } else {
+      } else if (!res.writableEnded && !res.destroyed) {
         res.end();
       }
     }
   });
 }
 
+export type LocalDevScenario =
+  'active_empty' | 'synthetic_published' | 'withdrawn_revision' | 'progress_sync_local';
+
+/**
+ * Resolves a reproducible credential-free fixture configuration for local mobile/emulator testing.
+ * Test-only fixtures MUST NEVER be used as real Sabilo religious guidance.
+ */
+export async function buildLocalScenarioOptions(
+  scenario: LocalDevScenario = 'active_empty',
+): Promise<WorkerAppOptions> {
+  if (scenario === 'synthetic_published') {
+    const catalog: ContentCatalog = await createSealedSyntheticTestCatalog();
+    return { catalog, requireIntegritySeal: true };
+  }
+  if (scenario === 'withdrawn_revision') {
+    const catalog: ContentCatalog = await createSealedSyntheticRevisionTestCatalog();
+    return { catalog, requireIntegritySeal: true };
+  }
+  if (scenario === 'progress_sync_local') {
+    const catalog: ContentCatalog = await createSealedSyntheticRevisionTestCatalog();
+    return {
+      catalog,
+      draftReconciliationCatalog: SAMPLE_DRAFT_CATALOG,
+      requireIntegritySeal: true,
+      progressSyncRepository: createInMemoryProgressSyncRepository(),
+      principalResolver: createSyntheticPrincipalResolver({
+        'sabilo-dev-token': '11111111-1111-4111-8111-111111111111',
+      }),
+    };
+  }
+  return { catalog: SAMPLE_DRAFT_CATALOG };
+}
+
+function parseLocalServerArgs(argv: string[]): {
+  host?: string;
+  port?: number;
+  scenario: LocalDevScenario;
+} {
+  let host: string | undefined;
+  let port: number | undefined;
+  let scenario: LocalDevScenario =
+    (process.env.SABILO_LOCAL_SCENARIO as LocalDevScenario | undefined) ?? 'active_empty';
+
+  for (let i = 0; i < argv.length; i += 1) {
+    const arg = argv[i]!;
+    if (arg.startsWith('--scenario=')) {
+      scenario = arg.slice('--scenario='.length) as LocalDevScenario;
+    } else if (arg === '--scenario' && argv[i + 1]) {
+      scenario = argv[i + 1] as LocalDevScenario;
+      i += 1;
+    } else if (arg.startsWith('--host=')) {
+      host = arg.slice('--host='.length);
+    } else if (arg === '--host' && argv[i + 1]) {
+      host = argv[i + 1];
+      i += 1;
+    } else if (arg.startsWith('--port=')) {
+      port = Number(arg.slice('--port='.length));
+    } else if (arg === '--port' && argv[i + 1]) {
+      port = Number(argv[i + 1]);
+      i += 1;
+    }
+  }
+  return { host, port, scenario };
+}
+
 const isMainEntry =
   typeof process !== 'undefined' &&
+  !process.env.VITEST &&
   Array.isArray(process.argv) &&
-  process.argv[1]?.endsWith('localServer.ts');
+  process.argv.some((arg) => arg.endsWith('localServer.ts'));
 
 if (isMainEntry) {
-  const port = Number(process.env.PORT ?? 8787);
-  const host = process.env.HOST ?? '127.0.0.1';
-  const server = createLocalNodeServer({ host, port });
-  server.listen(port, host, () => {
-    console.log(`Sabilo local credential-free backend running at http://${host}:${port}`);
-  });
+  void (async () => {
+    const scriptIdx = process.argv.findIndex((arg) => arg.endsWith('localServer.ts'));
+    const parsed = parseLocalServerArgs(process.argv.slice(scriptIdx + 1));
+    const port = parsed.port ?? Number(process.env.SABILO_LOCAL_PORT ?? process.env.PORT ?? 8787);
+    const host = parsed.host ?? process.env.SABILO_LOCAL_HOST ?? process.env.HOST ?? '127.0.0.1';
+    const scenarioOptions = await buildLocalScenarioOptions(parsed.scenario);
+    const server = createLocalNodeServer({ host, port, ...scenarioOptions });
+    server.listen(port, host, () => {
+      console.log(
+        `Sabilo local credential-free backend (${parsed.scenario}) running at http://${host}:${port}`,
+      );
+    });
+  })();
 }

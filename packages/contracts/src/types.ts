@@ -1,4 +1,6 @@
-export const CONTRACT_VERSION = '1.0.0' as const;
+export const CONTRACT_VERSION = '1.1.0' as const;
+export const SUPPORTED_CONTRACT_VERSIONS = ['1.0.0', '1.1.0'] as const;
+export type SupportedContractVersion = (typeof SUPPORTED_CONTRACT_VERSIONS)[number];
 
 export const CONTENT_STATUSES = [
   'draft',
@@ -52,6 +54,11 @@ export interface ReviewMetadata {
   reviewerRole?: string;
   reviewedAt?: string;
   approvedVersion?: number;
+  /**
+   * Lowercase 64-hex SHA-256 integrity seal computed over canonical claim-bearing fields
+   * of the reviewed item (steps, Arabic/translations, school scope, exercises, verified sources).
+   */
+  approvedContentHash?: string;
   notes?: string;
 }
 
@@ -114,6 +121,10 @@ export interface Lesson {
   exerciseIds: string[];
   sourceIds: string[];
   review: ReviewMetadata;
+  supersededByVersion?: number;
+  withdrawnAt?: string;
+  withdrawalReason?: string;
+  correctionNote?: string;
 }
 
 export interface GuideStepItem {
@@ -139,6 +150,10 @@ export interface Guide {
   steps: GuideStepItem[];
   sourceIds: string[];
   review: ReviewMetadata;
+  supersededByVersion?: number;
+  withdrawnAt?: string;
+  withdrawalReason?: string;
+  correctionNote?: string;
 }
 
 export interface ContentCatalog {
@@ -149,8 +164,20 @@ export interface ContentCatalog {
   guides: Guide[];
 }
 
+export interface WithdrawnContentNotice {
+  contentType: 'lesson' | 'guide';
+  id: string;
+  slug: string;
+  version: number;
+  status: 'withdrawn' | 'superseded';
+  supersededByVersion?: number;
+  withdrawnAt?: string;
+  reason?: string;
+  correctionNote?: string;
+}
+
 export interface PublishedCatalogResponse {
-  contractVersion: typeof CONTRACT_VERSION;
+  contractVersion: SupportedContractVersion;
   generatedAt: string;
   publicationGateStatus: 'active_empty' | 'published_available';
   stages: Stage[];
@@ -158,6 +185,7 @@ export interface PublishedCatalogResponse {
   guides: Guide[];
   exercises: Exercise[];
   sources: SourceRecord[];
+  withdrawnNotices?: WithdrawnContentNotice[];
 }
 
 export interface GuestPreferences {
@@ -206,6 +234,7 @@ export interface AskSuccessResponse {
 
 export const API_ERROR_CODES = [
   'invalid_request',
+  'unauthorized',
   'payload_too_large',
   'unsupported_media_type',
   'method_not_allowed',
@@ -213,6 +242,44 @@ export const API_ERROR_CODES = [
   'unavailable',
   'upstream_failure',
 ] as const;
+
+export const PROGRESS_SYNC_SCHEMA_VERSION = 1 as const;
+export const MAX_PROGRESS_SYNC_RECORDS = 100 as const;
+export const MAX_PROGRESS_SYNC_BODY_BYTES = 32 * 1024;
+export const ALLOWED_LESSON_ID_RE = /^[a-z0-9][a-z0-9-]{1,127}$/;
+
+export type ProgressSyncResetPolicy = 'none' | 'local_only';
+
+export interface ProgressSyncRequest {
+  schemaVersion: typeof PROGRESS_SYNC_SCHEMA_VERSION;
+  clientSyncId?: string;
+  resetPolicy?: ProgressSyncResetPolicy;
+  records: LessonProgressRecord[];
+}
+
+export type ReconciledProgressState =
+  'active' | 'superseded' | 'withdrawn' | 'unavailable' | 'draft_sandbox';
+
+export interface ReconciledProgressEntry {
+  record: LessonProgressRecord;
+  state: ReconciledProgressState;
+  countsTowardApprovedCompletion: boolean;
+  latestLessonId?: string;
+  latestVersionAvailable?: number;
+  notice?: string;
+}
+
+export interface ProgressSyncResponse {
+  schemaVersion: typeof PROGRESS_SYNC_SCHEMA_VERSION;
+  contractVersion: SupportedContractVersion;
+  syncedAt: string;
+  atomicBatch: true;
+  resetBehavior: 'local_only_no_remote_delete';
+  deduplicatedInputCount: number;
+  acceptedCount: number;
+  records: LessonProgressRecord[];
+  reconciliation: ReconciledProgressEntry[];
+}
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 

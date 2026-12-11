@@ -118,6 +118,7 @@ describe('@sabilo/contracts content catalog & publication gate', () => {
     mixed.guides[0] = {
       ...mixed.guides[0]!,
       status: 'withdrawn',
+      withdrawnAt: '2026-12-10T00:00:00Z',
       review: { decision: 'withdrawn', notes: 'Withdrawn pending revision' },
     };
 

@@ -5,6 +5,17 @@ function recordKey(lessonId: string, lessonVersion: number): string {
   return `${lessonId}::v${lessonVersion}`;
 }
 
+// PostgreSQL's C collation compares UTF-8 in Unicode code point order.
+function compareOptionIds(a: string, b: string): number {
+  const left = Array.from(a);
+  const right = Array.from(b);
+  for (let index = 0; index < Math.min(left.length, right.length); index += 1) {
+    const difference = left[index]!.codePointAt(0)! - right[index]!.codePointAt(0)!;
+    if (difference !== 0) return difference;
+  }
+  return left.length - right.length;
+}
+
 function pickPreferredRecord(
   a: LessonProgressRecord,
   b: LessonProgressRecord,
@@ -12,13 +23,32 @@ function pickPreferredRecord(
   if (a.status === 'completed' && b.status !== 'completed') return a;
   if (b.status === 'completed' && a.status !== 'completed') return b;
 
-  if (a.status === 'completed' && b.status === 'completed') {
-    const aTime = Date.parse(a.completedAt ?? a.updatedAt);
-    const bTime = Date.parse(b.completedAt ?? b.updatedAt);
+  const aTime =
+    a.status === 'completed' ? Date.parse(a.completedAt ?? a.updatedAt) : Date.parse(a.updatedAt);
+  const bTime =
+    b.status === 'completed' ? Date.parse(b.completedAt ?? b.updatedAt) : Date.parse(b.updatedAt);
+
+  if (bTime !== aTime) {
     return bTime > aTime ? b : a;
   }
 
-  return Date.parse(b.updatedAt) > Date.parse(a.updatedAt) ? b : a;
+  // Deterministic tie-breakers so merge(local, remote) === merge(remote, local)
+  if (b.currentStepIndex !== a.currentStepIndex) {
+    return b.currentStepIndex > a.currentStepIndex ? b : a;
+  }
+  const optA = a.selectedOptionId ?? '';
+  const optB = b.selectedOptionId ?? '';
+  const optionOrder = compareOptionIds(optB, optA);
+  if (optionOrder !== 0) return optionOrder > 0 ? b : a;
+
+  const optionalTime = (value?: string) => (value ? Date.parse(value) : -Infinity);
+  const reviewA = optionalTime(a.reviewDueAt);
+  const reviewB = optionalTime(b.reviewDueAt);
+  if (reviewA !== reviewB) return reviewB > reviewA ? b : a;
+  const updatedA = Date.parse(a.updatedAt);
+  const updatedB = Date.parse(b.updatedAt);
+  if (updatedA !== updatedB) return updatedB > updatedA ? b : a;
+  return optionalTime(b.completedAt) > optionalTime(a.completedAt) ? b : a;
 }
 
 export function deduplicateProgressRecords(
