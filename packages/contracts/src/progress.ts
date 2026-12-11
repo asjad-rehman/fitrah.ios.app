@@ -12,13 +12,25 @@ function pickPreferredRecord(
   if (a.status === 'completed' && b.status !== 'completed') return a;
   if (b.status === 'completed' && a.status !== 'completed') return b;
 
-  if (a.status === 'completed' && b.status === 'completed') {
-    const aTime = Date.parse(a.completedAt ?? a.updatedAt);
-    const bTime = Date.parse(b.completedAt ?? b.updatedAt);
+  const aTime =
+    a.status === 'completed' ? Date.parse(a.completedAt ?? a.updatedAt) : Date.parse(a.updatedAt);
+  const bTime =
+    b.status === 'completed' ? Date.parse(b.completedAt ?? b.updatedAt) : Date.parse(b.updatedAt);
+
+  if (bTime !== aTime) {
     return bTime > aTime ? b : a;
   }
 
-  return Date.parse(b.updatedAt) > Date.parse(a.updatedAt) ? b : a;
+  // Deterministic tie-breakers so merge(local, remote) === merge(remote, local)
+  if (b.currentStepIndex !== a.currentStepIndex) {
+    return b.currentStepIndex > a.currentStepIndex ? b : a;
+  }
+  const optA = a.selectedOptionId ?? '';
+  const optB = b.selectedOptionId ?? '';
+  if (optA !== optB) {
+    return optB > optA ? b : a;
+  }
+  return (b.reviewDueAt ?? '') > (a.reviewDueAt ?? '') ? b : a;
 }
 
 export function deduplicateProgressRecords(

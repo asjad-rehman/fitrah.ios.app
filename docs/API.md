@@ -7,7 +7,7 @@ These are Sabilo contracts (`contractVersion: "1.1.0"` in `packages/contracts/sr
 Platform-neutral TypeScript contracts and zero-dependency runtime validators live in `packages/contracts/src`:
 
 - Zero DOM or Node runtime APIs (safe for Expo/React Native iOS & Android, Cloudflare Workers, and Node).
-- Key exports: `CONTRACT_VERSION` (`"1.1.0"`), `SUPPORTED_CONTRACT_VERSIONS` (`["1.0.0", "1.1.0"]`), `parseContentCatalog`, `validateContentCatalog`, `validateCatalogRevisions`, `projectPublishedCatalog`, `projectDraftSandboxCatalog`, `validatePublishedCatalogResponse`, `reconcileProgressWithCatalog`, `validateGuestProgressStore`, `salvageGuestProgressPayload`, `mergeProgressRecords`, `validateGuestPreferences`, `validateAskRequest`, `validateAskSuccessResponse`, `validateApiErrorResponse`, `verifyAskCitations`, `buildGroundedCitation`, `buildAskAbstentionResponse`, and fixtures (`SAMPLE_DRAFT_CATALOG`, `SAMPLE_EMPTY_PUBLISHED_CATALOG_RESPONSE`).
+- Key exports: `CONTRACT_VERSION` (`"1.1.0"`), `SUPPORTED_CONTRACT_VERSIONS` (`["1.0.0", "1.1.0"]`), `PROGRESS_SYNC_SCHEMA_VERSION` (`1`), `MAX_PROGRESS_SYNC_RECORDS` (`100`), `MAX_PROGRESS_SYNC_BODY_BYTES` (`32768`), `parseContentCatalog`, `validateContentCatalog`, `validateCatalogRevisions`, `projectPublishedCatalog`, `projectPublishedCatalogVerified`, `projectDraftSandboxCatalog`, `validatePublishedCatalogResponse`, `reconcileProgressWithCatalog`, `RECONCILED_PROGRESS_UI_GUIDANCE`, `validateGuestProgressStore`, `validateProgressSyncRequest`, `validateProgressSyncResponse`, `salvageGuestProgressPayload`, `mergeProgressRecords`, `validateGuestPreferences`, `validateAskRequest`, `validateAskSuccessResponse`, `validateApiErrorResponse`, `verifyAskCitations`, `buildGroundedCitation`, `buildAskAbstentionResponse`, and fixtures (`SAMPLE_DRAFT_CATALOG`, `SAMPLE_EMPTY_PUBLISHED_CATALOG_RESPONSE`).
 
 ## Content, revisions, withdrawals, and progress
 
@@ -17,7 +17,7 @@ Revision & withdrawal rules:
 - At most one `published` version per `slug` is allowed at any time.
 - Replacing a published version marks the old version `superseded` with `supersededByVersion > version`; withdrawing removes public access (`status: "withdrawn"`, `review.decision: "withdrawn"`, `withdrawnAt`) without deleting historical records.
 - `GET /api/catalog` never returns `withdrawn` or `superseded` lesson/guide bodies; instead it may include claim-free `withdrawnNotices` (`contentType`, `id`, `slug`, `version`, `status`, optional `supersededByVersion`, `withdrawnAt`, `reason`, `correctionNote`).
-- Saved guest/user progress tied to an older or withdrawn `(lessonId, lessonVersion)` is **never silently deleted**. `reconcileProgressWithCatalog(records, catalog)` keeps the saved record and marks it `active`, `superseded` (pointing to `latestLessonId` / `latestVersionAvailable`), `withdrawn`, or `unavailable`.
+- Saved guest/user progress tied to an older or withdrawn `(lessonId, lessonVersion)` is **never silently deleted**. `reconcileProgressWithCatalog(records, catalog, { draftCatalog })` offline classifies each record as `active`, `superseded` (pointing to `latestLessonId` / `latestVersionAvailable`), `withdrawn`, `draft_sandbox` (`countsTowardApprovedCompletion: false`, never counting draft completions toward approved releases), or `unavailable`. See `RECONCILED_PROGRESS_UI_GUIDANCE` for per-state display guidance.
 
 Guest progress uses versioned on-device storage: `schemaVersion` (`1`), `anonymousId`, `records` (`lessonId`, `lessonVersion`, `status`, `currentStepIndex`, optional `selectedOptionId`, `updatedAt`, optional `completedAt`, optional `reviewDueAt`), and `rehearsedGuideSteps`. Reject or salvage malformed records safely via `salvageGuestProgressPayload`. On sign-in, merge by `(lessonId, lessonVersion)` via `mergeProgressRecords` and retain latest completion. Retrying must not duplicate rows. Never upload religious identity or chat history.
 
@@ -60,7 +60,7 @@ Request JSON (`Content-Type: application/json`, max 8 KiB streamed): `{ question
 
 Success JSON (`200`, `Cache-Control: no-store`): `{ answer: string, citations: [{ sourceId: string, locator: string, title: string, url?: string }], uncertainty: string|null }`. Every citation must match a verified published source record (`sourceId`, `work`, `locator`, `url`) and support the linked claim. Abstain when retrieval is empty, conflicting, or unverifiable. Never return an uncited answer as source-grounded guidance.
 
-Error JSON (`Cache-Control: no-store`): `{ error: { code: string, message: string, requestId?: string } }`. Codes: `invalid_request` (400), `method_not_allowed` (405), `payload_too_large` (413), `unsupported_media_type` (415), `rate_limited` (429), `unavailable` (503), `upstream_failure` (502). Do not expose provider errors, tokens, or prompts. When unconfigured in P0, `/api/ask` returns `503 unavailable`. The client displays a friendly unavailable/failure state and leaves lessons usable.
+Error JSON (`Cache-Control: no-store`): `{ error: { code: string, message: string, requestId?: string } }`. Codes: `invalid_request` (400), `unauthorized` (401), `method_not_allowed` (405), `payload_too_large` (413), `unsupported_media_type` (415), `rate_limited` (429), `unavailable` (503), `upstream_failure` (502). Do not expose provider errors, tokens, or prompts. When unconfigured in P0, `/api/ask` returns `503 unavailable`. The client displays a friendly unavailable/failure state and leaves lessons usable.
 
 Example `503` response when Qaf is unconfigured:
 
@@ -71,6 +71,76 @@ Example `503` response when Qaf is unconfigured:
     "message": "Ask is currently unavailable because verified source retrieval is not configured on this server.",
     "requestId": "req-example-001"
   }
+}
+```
+
+## POST /api/progress/sync — P1 contract boundary (disabled in production until approved)
+
+Authenticates via server-verified bearer identity (`Authorization: Bearer ...` mapped server-side by `PrincipalResolver`, never accepting client-supplied `user_id` or `userId` in the request body). When remote persistence is unconfigured (production default before founder approval), returns `503 unavailable` cleanly while on-device guest progress continues working.
+
+Request JSON (`Content-Type: application/json`, max 32 KiB streamed, max 100 records):
+
+```json
+{
+  "schemaVersion": 1,
+  "clientSyncId": "sync-retry-001",
+  "resetPolicy": "local_only",
+  "records": [
+    {
+      "lessonId": "lesson-believe-who-is-allah",
+      "lessonVersion": 1,
+      "status": "completed",
+      "currentStepIndex": 2,
+      "selectedOptionId": "opt-creator-mercy",
+      "updatedAt": "2026-12-10T18:10:00Z",
+      "completedAt": "2026-12-10T18:10:00Z"
+    }
+  ]
+}
+```
+
+Success JSON (`200`, `Cache-Control: no-store`):
+
+- Idempotent merge by `(lessonId, lessonVersion)`: preserves `completed` status, keeps latest timestamp, breaks equal-timestamp ties deterministically, and executes atomically (`atomicBatch: true` — either all records persist or none commit so clients can safely retry on `502 upstream_failure`).
+- Explicit reset rule: `resetPolicy: "local_only"` clears local device storage only (`resetBehavior: "local_only_no_remote_delete"`); remote account rows are never deleted unless an explicit server deletion flow is later approved.
+- Personal sync rows omit religious identity, chat history, and raw analytics.
+
+```json
+{
+  "schemaVersion": 1,
+  "contractVersion": "1.1.0",
+  "syncedAt": "2026-12-10T19:05:00Z",
+  "atomicBatch": true,
+  "resetBehavior": "local_only_no_remote_delete",
+  "deduplicatedInputCount": 1,
+  "acceptedCount": 1,
+  "records": [
+    {
+      "lessonId": "lesson-believe-who-is-allah",
+      "lessonVersion": 1,
+      "status": "completed",
+      "currentStepIndex": 2,
+      "selectedOptionId": "opt-creator-mercy",
+      "updatedAt": "2026-12-10T18:10:00Z",
+      "completedAt": "2026-12-10T18:10:00Z"
+    }
+  ],
+  "reconciliation": [
+    {
+      "record": {
+        "lessonId": "lesson-believe-who-is-allah",
+        "lessonVersion": 1,
+        "status": "completed",
+        "currentStepIndex": 2,
+        "selectedOptionId": "opt-creator-mercy",
+        "updatedAt": "2026-12-10T18:10:00Z",
+        "completedAt": "2026-12-10T18:10:00Z"
+      },
+      "state": "draft_sandbox",
+      "countsTowardApprovedCompletion": false,
+      "notice": "Recorded in the non-authoritative draft sandbox (not approved public guidance)."
+    }
+  ]
 }
 ```
 

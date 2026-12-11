@@ -527,5 +527,5 @@ describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
       }
       fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
-  });
+  }, 20_000);
 });

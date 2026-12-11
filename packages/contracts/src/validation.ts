@@ -2,10 +2,13 @@ import { SHA256_HEX_RE } from './integrity';
 import { checkHumanApproval } from './publicationGate';
 import { validateCatalogRevisions } from './revisions';
 import {
+  ALLOWED_LESSON_ID_RE,
   API_ERROR_CODES,
   AUDIENCE_GROUPS,
   CONTENT_STATUSES,
   GUIDE_CATEGORIES,
+  MAX_PROGRESS_SYNC_RECORDS,
+  PROGRESS_SYNC_SCHEMA_VERSION,
   REVIEW_DECISIONS,
   SOURCE_TYPES,
   STARTING_POINTS,
@@ -21,6 +24,8 @@ import {
   type Guide,
   type Lesson,
   type LessonProgressRecord,
+  type ProgressSyncRequest,
+  type ProgressSyncResponse,
   type PublishedCatalogResponse,
   type ReviewMetadata,
   type SourceRecord,
@@ -1473,4 +1478,125 @@ export function verifyAskCitations(
   }
 
   return { verified: true, response };
+}
+
+export function validateProgressSyncRequest(raw: unknown): ValidationResult<ProgressSyncRequest> {
+  if (!isRecord(raw)) {
+    return {
+      ok: false,
+      issues: [{ path: 'request', message: 'Progress sync payload must be a JSON object.' }],
+    };
+  }
+  const issues: ValidationIssue[] = [];
+  checkUnknownKeys(
+    raw,
+    ['schemaVersion', 'clientSyncId', 'resetPolicy', 'records'],
+    'request',
+    issues,
+  );
+
+  if (raw.schemaVersion !== PROGRESS_SYNC_SCHEMA_VERSION) {
+    issues.push({
+      path: 'schemaVersion',
+      message: `schemaVersion must be ${PROGRESS_SYNC_SCHEMA_VERSION}.`,
+    });
+  }
+  if (raw.clientSyncId !== undefined && !isNonEmptyString(raw.clientSyncId)) {
+    issues.push({ path: 'clientSyncId', message: 'clientSyncId must be non-empty when set.' });
+  }
+  if (
+    raw.resetPolicy !== undefined &&
+    raw.resetPolicy !== 'none' &&
+    raw.resetPolicy !== 'local_only'
+  ) {
+    issues.push({
+      path: 'resetPolicy',
+      message: 'resetPolicy must be "none" or "local_only".',
+    });
+  }
+
+  if (!Array.isArray(raw.records)) {
+    issues.push({ path: 'records', message: 'records must be an array.' });
+  } else {
+    if (raw.records.length > MAX_PROGRESS_SYNC_RECORDS) {
+      issues.push({
+        path: 'records',
+        message: `records batch exceeds maximum of ${MAX_PROGRESS_SYNC_RECORDS} entries.`,
+      });
+    }
+    raw.records.forEach((rec, idx) => {
+      const recCheck = validateLessonProgressRecord(rec);
+      if (!recCheck.ok) {
+        recCheck.issues.forEach((issue) => {
+          issues.push({ path: `records[${idx}].${issue.path}`, message: issue.message });
+        });
+      } else if (!ALLOWED_LESSON_ID_RE.test(recCheck.data.lessonId)) {
+        issues.push({
+          path: `records[${idx}].lessonId`,
+          message:
+            'lessonId must match safe slug/identifier format (/^[a-z0-9][a-z0-9-]{1,127}$/).',
+        });
+      }
+    });
+  }
+
+  if (issues.length > 0) return { ok: false, issues };
+  return { ok: true, data: raw as unknown as ProgressSyncRequest };
+}
+
+export function validateProgressSyncResponse(raw: unknown): ValidationResult<ProgressSyncResponse> {
+  if (!isRecord(raw)) {
+    return {
+      ok: false,
+      issues: [{ path: 'response', message: 'Progress sync response must be an object.' }],
+    };
+  }
+  const issues: ValidationIssue[] = [];
+  if (raw.schemaVersion !== PROGRESS_SYNC_SCHEMA_VERSION) {
+    issues.push({
+      path: 'schemaVersion',
+      message: `schemaVersion must be ${PROGRESS_SYNC_SCHEMA_VERSION}.`,
+    });
+  }
+  if (!isInEnum(raw.contractVersion, SUPPORTED_CONTRACT_VERSIONS)) {
+    issues.push({ path: 'contractVersion', message: 'Unsupported contractVersion.' });
+  }
+  if (!isIsoDatetime(raw.syncedAt)) {
+    issues.push({ path: 'syncedAt', message: 'syncedAt must be an ISO-8601 date.' });
+  }
+  if (raw.atomicBatch !== true) {
+    issues.push({ path: 'atomicBatch', message: 'atomicBatch must be true.' });
+  }
+  if (raw.resetBehavior !== 'local_only_no_remote_delete') {
+    issues.push({
+      path: 'resetBehavior',
+      message: 'resetBehavior must be "local_only_no_remote_delete".',
+    });
+  }
+  if (!isNonNegativeInt(raw.deduplicatedInputCount)) {
+    issues.push({
+      path: 'deduplicatedInputCount',
+      message: 'deduplicatedInputCount must be non-negative int.',
+    });
+  }
+  if (!isNonNegativeInt(raw.acceptedCount)) {
+    issues.push({ path: 'acceptedCount', message: 'acceptedCount must be non-negative int.' });
+  }
+  if (!Array.isArray(raw.records)) {
+    issues.push({ path: 'records', message: 'records must be an array.' });
+  } else {
+    raw.records.forEach((rec, idx) => {
+      const check = validateLessonProgressRecord(rec);
+      if (!check.ok) {
+        check.issues.forEach((i) =>
+          issues.push({ path: `records[${idx}].${i.path}`, message: i.message }),
+        );
+      }
+    });
+  }
+  if (!Array.isArray(raw.reconciliation)) {
+    issues.push({ path: 'reconciliation', message: 'reconciliation must be an array.' });
+  }
+  if (issues.length > 0) return { ok: false, issues };
+  return { ok: true, data: raw as unknown as ProgressSyncResponse };
 }

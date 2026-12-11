@@ -155,12 +155,12 @@ describe('Editorial Ingestion Pipeline & Strict Failure Matrix (Section 4)', () 
 
     const childEnv = { ...process.env };
     delete childEnv.VITEST;
+    const viteNodeBin = path.resolve(process.cwd(), 'node_modules/.bin/vite-node');
 
     try {
       const stdout = execFileSync(
-        'npx',
+        viteNodeBin,
         [
-          'vite-node',
           '--script',
           'worker/src/ingestCatalog.ts',
           '--input',
@@ -184,13 +184,13 @@ describe('Editorial Ingestion Pipeline & Strict Failure Matrix (Section 4)', () 
       fs.writeFileSync(badJsonPath, '{ invalid json', 'utf8');
       expect(() =>
         execFileSync(
-          'npx',
-          ['vite-node', '--script', 'worker/src/ingestCatalog.ts', '--input', badJsonPath],
+          viteNodeBin,
+          ['--script', 'worker/src/ingestCatalog.ts', '--input', badJsonPath],
           { cwd: process.cwd(), stdio: 'pipe', env: childEnv },
         ),
       ).toThrow();
     } finally {
       fs.rmSync(tmpDir, { recursive: true, force: true });
     }
-  });
+  }, 15_000);
 });

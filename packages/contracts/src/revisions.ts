@@ -1,9 +1,14 @@
+import type { CatalogIndex } from './publicationGate';
 import type {
   ContentCatalog,
   LessonProgressRecord,
   PublishedCatalogResponse,
+  ReconciledProgressEntry,
+  ReconciledProgressState,
   WithdrawnContentNotice,
 } from './types';
+
+export type { ReconciledProgressEntry, ReconciledProgressState };
 
 export interface RevisionValidationIssue {
   path: string;
@@ -118,23 +123,65 @@ export function validateCatalogRevisions(catalog: ContentCatalog): RevisionValid
   return issues;
 }
 
-export type ReconciledProgressState = 'active' | 'superseded' | 'withdrawn' | 'unavailable';
-
-export interface ReconciledProgressEntry {
-  record: LessonProgressRecord;
-  state: ReconciledProgressState;
-  latestLessonId?: string;
-  latestVersionAvailable?: number;
-  notice?: string;
+export interface ReconcileProgressOptions {
+  /** Optional offline draft catalog/sandbox to identify non-authoritative draft progress without network calls. */
+  draftCatalog?: ContentCatalog | CatalogIndex;
 }
 
+export const RECONCILED_PROGRESS_UI_GUIDANCE: Record<
+  ReconciledProgressState,
+  {
+    badgeLabel: string;
+    preserveRecord: boolean;
+    countsTowardApprovedCompletion: boolean;
+    recommendedUiAction: string;
+  }
+> = {
+  active: {
+    badgeLabel: 'Reviewed',
+    preserveRecord: true,
+    countsTowardApprovedCompletion: true,
+    recommendedUiAction: 'Display normal resume/completed status and open active published lesson.',
+  },
+  superseded: {
+    badgeLabel: 'Updated version available',
+    preserveRecord: true,
+    countsTowardApprovedCompletion: true,
+    recommendedUiAction:
+      'Preserve learner completion note and offer optional navigation to latestLessonId without showing old claims.',
+  },
+  withdrawn: {
+    badgeLabel: 'Removed for correction',
+    preserveRecord: true,
+    countsTowardApprovedCompletion: false,
+    recommendedUiAction:
+      'Keep saved completion history intact and show non-claim correctionNote without repeating withdrawn steps.',
+  },
+  draft_sandbox: {
+    badgeLabel: 'Unreviewed draft sandbox',
+    preserveRecord: true,
+    countsTowardApprovedCompletion: false,
+    recommendedUiAction:
+      'Explain clearly that sandbox practice does not count as reviewed guidance completion.',
+  },
+  unavailable: {
+    badgeLabel: 'Unavailable offline or pending',
+    preserveRecord: true,
+    countsTowardApprovedCompletion: false,
+    recommendedUiAction:
+      'Preserve saved record locally until an updated catalog is fetched or the draft sandbox is opened.',
+  },
+};
+
 /**
- * Reconciles saved learner progress against the authoritative published catalog
- * after content revisions or withdrawals—never deleting a learner's saved record.
+ * Reconciles saved learner progress offline against the authoritative published catalog
+ * (and optional non-authoritative draft catalog) after revisions, withdrawals, or offline use—
+ * never deleting saved progress and never showing withdrawn religious claims.
  */
 export function reconcileProgressWithCatalog(
   records: LessonProgressRecord[],
   publishedCatalog: PublishedCatalogResponse,
+  options: ReconcileProgressOptions = {},
 ): ReconciledProgressEntry[] {
   const activeByKey = new Map<string, (typeof publishedCatalog.lessons)[number]>();
   for (const lesson of publishedCatalog.lessons) {
@@ -153,10 +200,19 @@ export function reconcileProgressWithCatalog(
     publishedBySlug.set(lesson.slug, lesson);
   }
 
+  const draftByKey = new Map<string, (typeof publishedCatalog.lessons)[number]>();
+  if (options.draftCatalog) {
+    for (const lesson of options.draftCatalog.lessons) {
+      if (lesson.status !== 'published') {
+        draftByKey.set(`${lesson.id}::v${lesson.version}`, lesson);
+      }
+    }
+  }
+
   return records.map((record) => {
     const key = `${record.lessonId}::v${record.lessonVersion}`;
     if (activeByKey.has(key)) {
-      return { record, state: 'active' };
+      return { record, state: 'active', countsTowardApprovedCompletion: true };
     }
 
     const notice = noticeByKey.get(key);
@@ -167,6 +223,7 @@ export function reconcileProgressWithCatalog(
           return {
             record,
             state: 'superseded',
+            countsTowardApprovedCompletion: true,
             latestLessonId: replacement.id,
             latestVersionAvailable: replacement.version,
             notice:
@@ -177,6 +234,7 @@ export function reconcileProgressWithCatalog(
         return {
           record,
           state: 'withdrawn',
+          countsTowardApprovedCompletion: false,
           notice:
             notice.correctionNote ??
             'The earlier version was superseded and no active replacement is currently published.',
@@ -186,13 +244,33 @@ export function reconcileProgressWithCatalog(
       return {
         record,
         state: 'withdrawn',
+        countsTowardApprovedCompletion: false,
         notice:
           notice.correctionNote ??
           'This lesson was withdrawn for scholarly correction and is temporarily unavailable.',
       };
     }
 
-    // Also handle id-matched newer version if the old lesson row kept the same slug/id pattern
+    const draftMatch = draftByKey.get(key);
+    if (draftMatch) {
+      const publishedForDraftSlug = publishedBySlug.get(draftMatch.slug);
+      return {
+        record,
+        state: 'draft_sandbox',
+        countsTowardApprovedCompletion: false,
+        ...(publishedForDraftSlug
+          ? {
+              latestLessonId: publishedForDraftSlug.id,
+              latestVersionAvailable: publishedForDraftSlug.version,
+            }
+          : {}),
+        notice: publishedForDraftSlug
+          ? `Recorded in the non-authoritative draft sandbox; does not count as completing reviewed v${publishedForDraftSlug.version}.`
+          : 'Recorded in the non-authoritative draft sandbox (not approved public guidance).',
+      };
+    }
+
+    // Handle id-matched newer version if the old lesson row kept the same id across versions
     const newerSameId = publishedCatalog.lessons.find(
       (l) => l.id === record.lessonId && l.version > record.lessonVersion,
     );
@@ -200,6 +278,7 @@ export function reconcileProgressWithCatalog(
       return {
         record,
         state: 'superseded',
+        countsTowardApprovedCompletion: true,
         latestLessonId: newerSameId.id,
         latestVersionAvailable: newerSameId.version,
         notice: `A reviewed update (v${newerSameId.version}) is available. Your v${record.lessonVersion} progress is preserved.`,
@@ -209,8 +288,9 @@ export function reconcileProgressWithCatalog(
     return {
       record,
       state: 'unavailable',
+      countsTowardApprovedCompletion: false,
       notice:
-        'This saved progress belongs to a draft or unpublished version not currently in the public catalog.',
+        'This saved progress could not be matched to the currently cached catalog; your saved record remains intact.',
     };
   });
 }

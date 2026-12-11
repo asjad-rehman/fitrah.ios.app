@@ -1,5 +1,5 @@
 import http from 'node:http';
-import { CONTRACT_VERSION } from '../../packages/contracts/src';
+import { CONTRACT_VERSION, MAX_PROGRESS_SYNC_BODY_BYTES } from '../../packages/contracts/src';
 import { DEFAULT_MAX_ASK_BODY_BYTES, createWorkerApp, type WorkerAppOptions } from './app';
 
 export interface LocalNodeServerOptions extends WorkerAppOptions {
@@ -13,7 +13,8 @@ export interface LocalNodeServerOptions extends WorkerAppOptions {
  */
 export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
   const host = options.host ?? '127.0.0.1';
-  const maxBodyBytes = options.maxAskBodyBytes ?? DEFAULT_MAX_ASK_BODY_BYTES;
+  const defaultAskMaxBytes = options.maxAskBodyBytes ?? DEFAULT_MAX_ASK_BODY_BYTES;
+  const progressSyncMaxBytes = options.maxProgressSyncBodyBytes ?? MAX_PROGRESS_SYNC_BODY_BYTES;
   const app = createWorkerApp({
     enableLocalTestScenarios: true,
     ...options,
@@ -25,13 +26,20 @@ export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
     try {
       res.setHeader('Access-Control-Allow-Origin', '*');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Sabilo-Test-Scenario');
+      res.setHeader(
+        'Access-Control-Allow-Headers',
+        'Content-Type, Authorization, X-Sabilo-Test-Scenario',
+      );
 
       if (req.method === 'OPTIONS') {
         res.statusCode = 204;
         res.end();
         return;
       }
+      const rawUrl = req.url ?? '/';
+      const maxBodyBytes = rawUrl.startsWith('/api/progress/sync')
+        ? progressSyncMaxBytes
+        : defaultAskMaxBytes;
       const address = req.socket.address();
       const socketPort =
         address &&

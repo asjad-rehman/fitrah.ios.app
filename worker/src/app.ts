@@ -1,11 +1,17 @@
 import {
   CONTRACT_VERSION,
+  MAX_PROGRESS_SYNC_BODY_BYTES,
+  PROGRESS_SYNC_SCHEMA_VERSION,
   SAMPLE_DRAFT_CATALOG,
   buildAskAbstentionResponse,
+  deduplicateProgressRecords,
   parseContentCatalog,
   projectPublishedCatalogVerified,
+  reconcileProgressWithCatalog,
   validateAskRequest,
   validateAskSuccessResponse,
+  validateProgressSyncRequest,
+  validateProgressSyncResponse,
   verifyAskCitations,
   type ApiErrorCode,
   type ApiErrorResponse,
@@ -15,6 +21,7 @@ import {
   type PublishedCatalogResponse,
   type SourceRecord,
 } from '../../packages/contracts/src';
+import type { PrincipalResolver, ProgressSyncRepository } from './progressSync';
 import { FixedWindowRateLimiter, type RateLimiter } from './rateLimit';
 
 export const DEFAULT_MAX_ASK_BODY_BYTES = 8 * 1024;
@@ -26,9 +33,14 @@ export interface AskRetriever {
 
 export interface WorkerAppOptions {
   catalog?: ContentCatalog;
+  /** Optional non-authoritative draft catalog used only to classify `draft_sandbox` records in reconciliation (never exposed on GET /api/catalog). */
+  draftReconciliationCatalog?: ContentCatalog;
   askRetriever?: AskRetriever | null;
+  progressSyncRepository?: ProgressSyncRepository | null;
+  principalResolver?: PrincipalResolver | null;
   rateLimiter?: RateLimiter;
   maxAskBodyBytes?: number;
+  maxProgressSyncBodyBytes?: number;
   askTimeoutMs?: number;
   enableLocalTestScenarios?: boolean;
   /** When true, published items without approvedContentHash are excluded (mismatched hashes are always excluded). */
@@ -186,9 +198,13 @@ async function retrieveWithHardTimeout(
 export function createWorkerApp(options: WorkerAppOptions = {}) {
   const validatedCatalog = parseContentCatalog(options.catalog ?? SAMPLE_DRAFT_CATALOG);
   const askRetriever = options.askRetriever ?? null;
+  const progressSyncRepository = options.progressSyncRepository ?? null;
+  const principalResolver = options.principalResolver ?? null;
+  const draftReconciliationCatalog = options.draftReconciliationCatalog ?? validatedCatalog;
   const rateLimiter =
     options.rateLimiter ?? new FixedWindowRateLimiter({ maxRequests: 20, windowMs: 60_000 });
   const maxAskBodyBytes = options.maxAskBodyBytes ?? DEFAULT_MAX_ASK_BODY_BYTES;
+  const maxProgressSyncBodyBytes = options.maxProgressSyncBodyBytes ?? MAX_PROGRESS_SYNC_BODY_BYTES;
   const askTimeoutMs = options.askTimeoutMs ?? DEFAULT_ASK_TIMEOUT_MS;
   const enableLocalTestScenarios = options.enableLocalTestScenarios ?? false;
   const requireIntegritySeal = options.requireIntegritySeal ?? false;
@@ -334,6 +350,119 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
     }
   }
 
+  async function handleProgressSync(request: Request, requestId: string): Promise<Response> {
+    if (!progressSyncRepository || !principalResolver) {
+      return errorResponse(
+        503,
+        'unavailable',
+        'Account progress sync is not enabled yet. Local guest progress remains safely saved on your device.',
+        requestId,
+      );
+    }
+
+    if (!isJsonContentType(request.headers.get('content-type'))) {
+      return errorResponse(
+        415,
+        'unsupported_media_type',
+        'Content-Type must be application/json.',
+        requestId,
+      );
+    }
+
+    const limit = rateLimiter.check(`progress:${getClientKey(request)}`, now().getTime());
+    if (!limit.allowed) {
+      return errorResponse(
+        429,
+        'rate_limited',
+        'Too many progress sync requests in a short period. Please retry shortly.',
+        requestId,
+        { 'Retry-After': String(limit.retryAfterSeconds) },
+      );
+    }
+
+    const principal = await principalResolver(request).catch(() => null);
+    if (!principal || !principal.userId || principal.userId.trim().length === 0) {
+      return errorResponse(
+        401,
+        'unauthorized',
+        'Authentication is required to sync progress.',
+        requestId,
+        { 'WWW-Authenticate': 'Bearer' },
+      );
+    }
+
+    const bodyRead = await readBoundedText(request, maxProgressSyncBodyBytes);
+    if (!bodyRead.ok) {
+      return errorResponse(
+        413,
+        'payload_too_large',
+        `Request body exceeds ${maxProgressSyncBodyBytes} bytes.`,
+        requestId,
+      );
+    }
+
+    let parsedJson: unknown;
+    try {
+      parsedJson = JSON.parse(bodyRead.text);
+    } catch {
+      return errorResponse(400, 'invalid_request', 'Malformed JSON request body.', requestId);
+    }
+
+    const validatedReq = validateProgressSyncRequest(parsedJson);
+    if (!validatedReq.ok) {
+      return errorResponse(
+        400,
+        'invalid_request',
+        validatedReq.issues.map((i) => `${i.path}: ${i.message}`).join(' | '),
+        requestId,
+      );
+    }
+
+    const deduplicatedInput = deduplicateProgressRecords(validatedReq.data.records);
+
+    try {
+      const mergedRecords = await progressSyncRepository.syncProgressBatch(
+        principal.userId,
+        deduplicatedInput,
+      );
+      const published = await buildPublishedCatalog();
+      const reconciliation = reconcileProgressWithCatalog(mergedRecords, published, {
+        draftCatalog: draftReconciliationCatalog,
+      });
+
+      const payload = {
+        schemaVersion: PROGRESS_SYNC_SCHEMA_VERSION,
+        contractVersion: CONTRACT_VERSION,
+        syncedAt: now().toISOString(),
+        atomicBatch: true as const,
+        resetBehavior: 'local_only_no_remote_delete' as const,
+        deduplicatedInputCount: deduplicatedInput.length,
+        acceptedCount: mergedRecords.length,
+        records: mergedRecords,
+        reconciliation,
+      };
+
+      const validOut = validateProgressSyncResponse(payload);
+      if (!validOut.ok) {
+        return errorResponse(
+          502,
+          'upstream_failure',
+          'Progress sync response failed contract validation.',
+          requestId,
+        );
+      }
+
+      return jsonResponse(validOut.data, 200, { 'Cache-Control': 'no-store' });
+    } catch {
+      return errorResponse(
+        502,
+        'upstream_failure',
+        'Progress could not be persisted cleanly; no partial changes were saved. Please retry.',
+        requestId,
+      );
+    }
+  }
+
   return {
     async fetch(request: Request): Promise<Response> {
       const url = new URL(request.url);
@@ -352,6 +481,7 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
             publishedLessonCount: published.lessons.length,
             publishedGuideCount: published.guides.length,
             askConfigured: Boolean(askRetriever),
+            progressSyncConfigured: Boolean(progressSyncRepository && principalResolver),
           },
           200,
           { 'Cache-Control': 'no-store' },
@@ -372,6 +502,18 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
           return errorResponse(405, 'method_not_allowed', 'Use POST for /api/ask.', requestId);
         }
         return handleAsk(request, requestId);
+      }
+
+      if (url.pathname === '/api/progress/sync') {
+        if (request.method !== 'POST') {
+          return errorResponse(
+            405,
+            'method_not_allowed',
+            'Use POST for /api/progress/sync.',
+            requestId,
+          );
+        }
+        return handleProgressSync(request, requestId);
       }
 
       return errorResponse(404, 'invalid_request', `Unknown route "${url.pathname}".`, requestId);

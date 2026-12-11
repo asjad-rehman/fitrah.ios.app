@@ -234,6 +234,7 @@ export interface AskSuccessResponse {
 
 export const API_ERROR_CODES = [
   'invalid_request',
+  'unauthorized',
   'payload_too_large',
   'unsupported_media_type',
   'method_not_allowed',
@@ -241,6 +242,44 @@ export const API_ERROR_CODES = [
   'unavailable',
   'upstream_failure',
 ] as const;
+
+export const PROGRESS_SYNC_SCHEMA_VERSION = 1 as const;
+export const MAX_PROGRESS_SYNC_RECORDS = 100 as const;
+export const MAX_PROGRESS_SYNC_BODY_BYTES = 32 * 1024;
+export const ALLOWED_LESSON_ID_RE = /^[a-z0-9][a-z0-9-]{1,127}$/;
+
+export type ProgressSyncResetPolicy = 'none' | 'local_only';
+
+export interface ProgressSyncRequest {
+  schemaVersion: typeof PROGRESS_SYNC_SCHEMA_VERSION;
+  clientSyncId?: string;
+  resetPolicy?: ProgressSyncResetPolicy;
+  records: LessonProgressRecord[];
+}
+
+export type ReconciledProgressState =
+  'active' | 'superseded' | 'withdrawn' | 'unavailable' | 'draft_sandbox';
+
+export interface ReconciledProgressEntry {
+  record: LessonProgressRecord;
+  state: ReconciledProgressState;
+  countsTowardApprovedCompletion: boolean;
+  latestLessonId?: string;
+  latestVersionAvailable?: number;
+  notice?: string;
+}
+
+export interface ProgressSyncResponse {
+  schemaVersion: typeof PROGRESS_SYNC_SCHEMA_VERSION;
+  contractVersion: SupportedContractVersion;
+  syncedAt: string;
+  atomicBatch: true;
+  resetBehavior: 'local_only_no_remote_delete';
+  deduplicatedInputCount: number;
+  acceptedCount: number;
+  records: LessonProgressRecord[];
+  reconciliation: ReconciledProgressEntry[];
+}
 
 export type ApiErrorCode = (typeof API_ERROR_CODES)[number];
 
