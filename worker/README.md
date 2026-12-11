@@ -6,9 +6,11 @@ Credential-free backend service, editor ingestion pipeline, and local HTTP harne
 
 - Validate authoritative catalog projection (asserts 0 unreviewed drafts leak):
   `npm run backend:catalog-check`
-- Run editor ingestion & validation workflow (validates catalog, isolates drafts, emits authoritative vs draft report):
-  `npm run backend:ingest`
-  (Optional: `npm run backend:ingest -- --input path/to/bundle.json --out-dir ./tmp-out`)
+- Run editor ingestion & validation workflow (validates catalog, isolates drafts, emits authoritative vs draft report, summary Markdown, and timestamp-isolated SHA-256 release checksums):
+  - Default check: `npm run backend:ingest`
+  - Preview authoritative output without writing files (`--dry-run`): `npm run backend:ingest -- --input path/to/bundle.json --dry-run`
+  - Write outputs (`published-catalog.json`, `draft-review-bundle.json`, `ingestion-report.json`, `ingestion-summary.md`, `release-checksums.json`):
+    `npm run backend:ingest -- --input path/to/bundle.json --out-dir ./tmp-out`
 - Start local HTTP API server on `http://127.0.0.1:8787` (with CORS and local Ask test scenarios):
   `npm run backend:dev`
 - Run backend contract, worker, ingestion, revision, and PostgreSQL 16 RLS tests:

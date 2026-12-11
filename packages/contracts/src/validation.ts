@@ -45,6 +45,13 @@ export class ContractValidationError extends Error {
 }
 
 const ISO_DATETIME_RE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})$/;
+const LOCALE_TAG_RE = /^[a-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/;
+export const SUPPORTED_CATALOG_LOCALES = ['en', 'en-US', 'en-GB', 'ar'] as const;
+
+export interface ValidateContentCatalogOptions {
+  /** Reject unknown fields, unsupported locales, orphan exercises, and unsupported schemaVersion (default false). */
+  strictSchema?: boolean;
+}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -100,10 +107,30 @@ function validateSourceRecord(
   raw: unknown,
   path: string,
   issues: ValidationIssue[],
+  strictSchema: boolean = false,
 ): SourceRecord | null {
   if (!isRecord(raw)) {
     issues.push({ path, message: 'Source record must be an object.' });
     return null;
+  }
+  if (strictSchema) {
+    checkUnknownKeys(
+      raw,
+      [
+        'id',
+        'type',
+        'work',
+        'locator',
+        'translationAttribution',
+        'license',
+        'url',
+        'verificationStatus',
+        'verifiedBy',
+        'verifiedAt',
+      ],
+      path,
+      issues,
+    );
   }
   if (!isNonEmptyString(raw.id)) issues.push({ path: `${path}.id`, message: 'id is required.' });
   if (!isInEnum(raw.type, SOURCE_TYPES)) {
@@ -139,6 +166,35 @@ function validateSourceRecord(
   if (raw.verifiedAt !== undefined && !isIsoDatetime(raw.verifiedAt)) {
     issues.push({ path: `${path}.verifiedAt`, message: 'verifiedAt must be an ISO-8601 date.' });
   }
+  if (raw.verificationStatus === 'verified') {
+    if (raw.type === 'editorial_placeholder') {
+      issues.push({
+        path: `${path}.type`,
+        message: 'editorial_placeholder sources cannot be marked verificationStatus="verified".',
+      });
+    }
+    if (!isNonEmptyString(raw.verifiedBy)) {
+      issues.push({
+        path: `${path}.verifiedBy`,
+        message: 'verified sources require verifiedBy human attribution.',
+      });
+    }
+    if (!isIsoDatetime(raw.verifiedAt)) {
+      issues.push({
+        path: `${path}.verifiedAt`,
+        message: 'verified sources require verifiedAt ISO-8601 timestamp.',
+      });
+    }
+    if (
+      (raw.type === 'quran' || raw.type === 'hadith') &&
+      !isNonEmptyString(raw.translationAttribution)
+    ) {
+      issues.push({
+        path: `${path}.translationAttribution`,
+        message: `verified ${raw.type} sources require translationAttribution.`,
+      });
+    }
+  }
   return raw as unknown as SourceRecord;
 }
 
@@ -146,10 +202,27 @@ function validateReviewMetadata(
   raw: unknown,
   path: string,
   issues: ValidationIssue[],
+  strictSchema: boolean = false,
 ): ReviewMetadata | null {
   if (!isRecord(raw)) {
     issues.push({ path, message: 'review metadata must be an object.' });
     return null;
+  }
+  if (strictSchema) {
+    checkUnknownKeys(
+      raw,
+      [
+        'decision',
+        'reviewerName',
+        'reviewerRole',
+        'reviewedAt',
+        'approvedVersion',
+        'approvedContentHash',
+        'notes',
+      ],
+      path,
+      issues,
+    );
   }
   if (!isInEnum(raw.decision, REVIEW_DECISIONS)) {
     issues.push({ path: `${path}.decision`, message: 'Invalid review decision.' });
@@ -186,10 +259,23 @@ function validateReviewMetadata(
   return raw as unknown as ReviewMetadata;
 }
 
-function validateStage(raw: unknown, path: string, issues: ValidationIssue[]): Stage | null {
+function validateStage(
+  raw: unknown,
+  path: string,
+  issues: ValidationIssue[],
+  strictSchema: boolean = false,
+): Stage | null {
   if (!isRecord(raw)) {
     issues.push({ path, message: 'Stage must be an object.' });
     return null;
+  }
+  if (strictSchema) {
+    checkUnknownKeys(
+      raw,
+      ['id', 'slug', 'order', 'title', 'summary', 'moduleTitles'],
+      path,
+      issues,
+    );
   }
   if (!isNonEmptyString(raw.id)) issues.push({ path: `${path}.id`, message: 'id is required.' });
   if (!isNonEmptyString(raw.slug))
@@ -213,10 +299,23 @@ function validateStage(raw: unknown, path: string, issues: ValidationIssue[]): S
   return raw as unknown as Stage;
 }
 
-function validateExercise(raw: unknown, path: string, issues: ValidationIssue[]): Exercise | null {
+function validateExercise(
+  raw: unknown,
+  path: string,
+  issues: ValidationIssue[],
+  strictSchema: boolean = false,
+): Exercise | null {
   if (!isRecord(raw)) {
     issues.push({ path, message: 'Exercise must be an object.' });
     return null;
+  }
+  if (strictSchema) {
+    checkUnknownKeys(
+      raw,
+      ['id', 'lessonId', 'type', 'prompt', 'options', 'correctOptionId', 'takeaway', 'sourceIds'],
+      path,
+      issues,
+    );
   }
   if (!isNonEmptyString(raw.id)) issues.push({ path: `${path}.id`, message: 'id is required.' });
   if (!isNonEmptyString(raw.lessonId))
@@ -235,6 +334,9 @@ function validateExercise(raw: unknown, path: string, issues: ValidationIssue[])
       if (!isRecord(opt)) {
         issues.push({ path: optPath, message: 'option must be an object.' });
         return;
+      }
+      if (strictSchema) {
+        checkUnknownKeys(opt, ['id', 'label', 'hint', 'feedback'], optPath, issues);
       }
       if (!isNonEmptyString(opt.id)) {
         issues.push({ path: `${optPath}.id`, message: 'id is required.' });
@@ -278,10 +380,44 @@ function validateExercise(raw: unknown, path: string, issues: ValidationIssue[])
   return raw as unknown as Exercise;
 }
 
-function validateLesson(raw: unknown, path: string, issues: ValidationIssue[]): Lesson | null {
+function validateLesson(
+  raw: unknown,
+  path: string,
+  issues: ValidationIssue[],
+  strictSchema: boolean = false,
+): Lesson | null {
   if (!isRecord(raw)) {
     issues.push({ path, message: 'Lesson must be an object.' });
     return null;
+  }
+  if (strictSchema) {
+    checkUnknownKeys(
+      raw,
+      [
+        'id',
+        'stageId',
+        'slug',
+        'version',
+        'status',
+        'title',
+        'objective',
+        'audience',
+        'locale',
+        'author',
+        'durationMinutes',
+        'schoolScope',
+        'steps',
+        'exerciseIds',
+        'sourceIds',
+        'review',
+        'supersededByVersion',
+        'withdrawnAt',
+        'withdrawalReason',
+        'correctionNote',
+      ],
+      path,
+      issues,
+    );
   }
   if (!isNonEmptyString(raw.id)) issues.push({ path: `${path}.id`, message: 'id is required.' });
   if (!isNonEmptyString(raw.stageId))
@@ -303,8 +439,16 @@ function validateLesson(raw: unknown, path: string, issues: ValidationIssue[]): 
   ) {
     issues.push({ path: `${path}.audience`, message: 'Invalid audience list.' });
   }
-  if (typeof raw.locale !== 'string' || raw.locale.trim().length < 2) {
-    issues.push({ path: `${path}.locale`, message: 'locale must be at least 2 characters.' });
+  if (typeof raw.locale !== 'string' || !LOCALE_TAG_RE.test(raw.locale)) {
+    issues.push({
+      path: `${path}.locale`,
+      message: 'locale must be a valid language tag (e.g. "en").',
+    });
+  } else if (strictSchema && !isInEnum(raw.locale, SUPPORTED_CATALOG_LOCALES)) {
+    issues.push({
+      path: `${path}.locale`,
+      message: `Unsupported locale "${raw.locale}". Supported locales: ${SUPPORTED_CATALOG_LOCALES.join(', ')}.`,
+    });
   }
   if (!isNonEmptyString(raw.author))
     issues.push({ path: `${path}.author`, message: 'author is required.' });
@@ -328,6 +472,9 @@ function validateLesson(raw: unknown, path: string, issues: ValidationIssue[]): 
         issues.push({ path: sp, message: 'step must be an object.' });
         return;
       }
+      if (strictSchema) {
+        checkUnknownKeys(step, ['id', 'title', 'body', 'excerpt', 'schoolNote'], sp, issues);
+      }
       if (!isNonEmptyString(step.id)) {
         issues.push({ path: `${sp}.id`, message: 'id is required.' });
       } else if (stepIds.has(step.id)) {
@@ -348,6 +495,14 @@ function validateLesson(raw: unknown, path: string, issues: ValidationIssue[]): 
         if (!isRecord(step.excerpt)) {
           issues.push({ path: `${sp}.excerpt`, message: 'excerpt must be an object.' });
         } else {
+          if (strictSchema) {
+            checkUnknownKeys(
+              step.excerpt,
+              ['label', 'arabic', 'transliteration', 'translation'],
+              `${sp}.excerpt`,
+              issues,
+            );
+          }
           if (!isNonEmptyString(step.excerpt.label))
             issues.push({ path: `${sp}.excerpt.label`, message: 'label is required.' });
           if (!isNonEmptyString(step.excerpt.arabic))
@@ -385,7 +540,7 @@ function validateLesson(raw: unknown, path: string, issues: ValidationIssue[]): 
   ) {
     issues.push({ path: `${path}.sourceIds`, message: 'sourceIds must be non-empty.' });
   }
-  validateReviewMetadata(raw.review, `${path}.review`, issues);
+  validateReviewMetadata(raw.review, `${path}.review`, issues, strictSchema);
   if (raw.supersededByVersion !== undefined && !isPositiveInt(raw.supersededByVersion)) {
     issues.push({
       path: `${path}.supersededByVersion`,
@@ -410,10 +565,40 @@ function validateLesson(raw: unknown, path: string, issues: ValidationIssue[]): 
   return raw as unknown as Lesson;
 }
 
-function validateGuide(raw: unknown, path: string, issues: ValidationIssue[]): Guide | null {
+function validateGuide(
+  raw: unknown,
+  path: string,
+  issues: ValidationIssue[],
+  strictSchema: boolean = false,
+): Guide | null {
   if (!isRecord(raw)) {
     issues.push({ path, message: 'Guide must be an object.' });
     return null;
+  }
+  if (strictSchema) {
+    checkUnknownKeys(
+      raw,
+      [
+        'id',
+        'slug',
+        'category',
+        'version',
+        'status',
+        'title',
+        'objective',
+        'directAccess',
+        'schoolScope',
+        'steps',
+        'sourceIds',
+        'review',
+        'supersededByVersion',
+        'withdrawnAt',
+        'withdrawalReason',
+        'correctionNote',
+      ],
+      path,
+      issues,
+    );
   }
   if (!isNonEmptyString(raw.id)) issues.push({ path: `${path}.id`, message: 'id is required.' });
   if (!isNonEmptyString(raw.slug))
@@ -442,6 +627,14 @@ function validateGuide(raw: unknown, path: string, issues: ValidationIssue[]): G
       if (!isRecord(step)) {
         issues.push({ path: sp, message: 'step must be an object.' });
         return;
+      }
+      if (strictSchema) {
+        checkUnknownKeys(
+          step,
+          ['id', 'title', 'instruction', 'arabic', 'transliteration', 'translation', 'schoolScope'],
+          sp,
+          issues,
+        );
       }
       if (!isNonEmptyString(step.id)) {
         issues.push({ path: `${sp}.id`, message: 'id is required.' });
@@ -481,7 +674,7 @@ function validateGuide(raw: unknown, path: string, issues: ValidationIssue[]): G
   ) {
     issues.push({ path: `${path}.sourceIds`, message: 'sourceIds must be non-empty.' });
   }
-  validateReviewMetadata(raw.review, `${path}.review`, issues);
+  validateReviewMetadata(raw.review, `${path}.review`, issues, strictSchema);
   if (raw.supersededByVersion !== undefined && !isPositiveInt(raw.supersededByVersion)) {
     issues.push({
       path: `${path}.supersededByVersion`,
@@ -529,12 +722,34 @@ function collectUniqueIds<T extends { id: string }>(
  * Validates an entire ContentCatalog at runtime: shapes, duplicate IDs/versions,
  * referential integrity, and the strict human-review publication gate.
  */
-export function validateContentCatalog(raw: unknown): ValidationResult<ContentCatalog> {
+export function validateContentCatalog(
+  raw: unknown,
+  options: ValidateContentCatalogOptions = {},
+): ValidationResult<ContentCatalog> {
   if (!isRecord(raw)) {
     return { ok: false, issues: [{ path: 'catalog', message: 'Catalog must be an object.' }] };
   }
 
+  const strictSchema = options.strictSchema ?? false;
   const issues: ValidationIssue[] = [];
+  if (strictSchema) {
+    checkUnknownKeys(
+      raw,
+      ['schemaVersion', 'stages', 'sources', 'lessons', 'exercises', 'guides'],
+      'catalog',
+      issues,
+    );
+    if (
+      raw.schemaVersion !== undefined &&
+      !isInEnum(raw.schemaVersion, SUPPORTED_CONTRACT_VERSIONS)
+    ) {
+      issues.push({
+        path: 'schemaVersion',
+        message: `Unsupported schemaVersion "${String(raw.schemaVersion)}". Supported: ${SUPPORTED_CONTRACT_VERSIONS.join(', ')}.`,
+      });
+    }
+  }
+
   const stages: Stage[] = [];
   const sources: SourceRecord[] = [];
   const lessons: Lesson[] = [];
@@ -545,7 +760,7 @@ export function validateContentCatalog(raw: unknown): ValidationResult<ContentCa
     issues.push({ path: 'stages', message: 'stages must be a non-empty array.' });
   } else {
     raw.stages.forEach((s, idx) => {
-      const item = validateStage(s, `stages[${idx}]`, issues);
+      const item = validateStage(s, `stages[${idx}]`, issues, strictSchema);
       if (item) stages.push(item);
     });
   }
@@ -554,7 +769,7 @@ export function validateContentCatalog(raw: unknown): ValidationResult<ContentCa
     issues.push({ path: 'sources', message: 'sources must be an array.' });
   } else {
     raw.sources.forEach((s, idx) => {
-      const item = validateSourceRecord(s, `sources[${idx}]`, issues);
+      const item = validateSourceRecord(s, `sources[${idx}]`, issues, strictSchema);
       if (item) sources.push(item);
     });
   }
@@ -563,7 +778,7 @@ export function validateContentCatalog(raw: unknown): ValidationResult<ContentCa
     issues.push({ path: 'lessons', message: 'lessons must be an array.' });
   } else {
     raw.lessons.forEach((l, idx) => {
-      const item = validateLesson(l, `lessons[${idx}]`, issues);
+      const item = validateLesson(l, `lessons[${idx}]`, issues, strictSchema);
       if (item) lessons.push(item);
     });
   }
@@ -572,7 +787,7 @@ export function validateContentCatalog(raw: unknown): ValidationResult<ContentCa
     issues.push({ path: 'exercises', message: 'exercises must be an array.' });
   } else {
     raw.exercises.forEach((e, idx) => {
-      const item = validateExercise(e, `exercises[${idx}]`, issues);
+      const item = validateExercise(e, `exercises[${idx}]`, issues, strictSchema);
       if (item) exercises.push(item);
     });
   }
@@ -581,7 +796,7 @@ export function validateContentCatalog(raw: unknown): ValidationResult<ContentCa
     issues.push({ path: 'guides', message: 'guides must be an array.' });
   } else {
     raw.guides.forEach((g, idx) => {
-      const item = validateGuide(g, `guides[${idx}]`, issues);
+      const item = validateGuide(g, `guides[${idx}]`, issues, strictSchema);
       if (item) guides.push(item);
     });
   }
@@ -641,6 +856,8 @@ export function validateContentCatalog(raw: unknown): ValidationResult<ContentCa
   // Referential integrity + strict publication gate
   const sourceMap = new Map(sources.map((s) => [s.id, s]));
   const exerciseMap = new Map(exercises.map((e) => [e.id, e]));
+  const lessonMap = new Map(lessons.map((l) => [l.id, l]));
+  const referencedExerciseIds = new Set<string>();
 
   lessons.forEach((lesson, idx) => {
     if (!stageIds.has(lesson.stageId)) {
@@ -662,6 +879,8 @@ export function validateContentCatalog(raw: unknown): ValidationResult<ContentCa
           path: `lessons[${idx}].exerciseIds`,
           message: `Exercise "${exId}" lessonId mismatch for "${lesson.id}".`,
         });
+      } else {
+        referencedExerciseIds.add(exId);
       }
     }
 
@@ -695,6 +914,17 @@ export function validateContentCatalog(raw: unknown): ValidationResult<ContentCa
   });
 
   exercises.forEach((ex, idx) => {
+    if (!lessonMap.has(ex.lessonId)) {
+      issues.push({
+        path: `exercises[${idx}].lessonId`,
+        message: `Exercise "${ex.id}" references missing lesson "${ex.lessonId}".`,
+      });
+    } else if (strictSchema && !referencedExerciseIds.has(ex.id)) {
+      issues.push({
+        path: `exercises[${idx}]`,
+        message: `Exercise "${ex.id}" is orphaned (not listed in lesson "${ex.lessonId}" exerciseIds).`,
+      });
+    }
     for (const srcId of ex.sourceIds) {
       if (!sourceMap.has(srcId)) {
         issues.push({
