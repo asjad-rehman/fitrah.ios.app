@@ -131,6 +131,16 @@ describe('practice guides', () => {
     },
   );
 
+  it.each([false, true])(
+    'opens the Practice tab from a cold-linked guide (sandbox %s)',
+    async (sandbox) => {
+      await saveGuest({ preferences: { reviewSandboxEnabled: sandbox } as never });
+      await open('/practice/guided-wudu');
+      await fireEvent.press(await screen.findByText('Back to Practice'));
+      expect(screen).toHavePathname('/practice');
+    },
+  );
+
   it('saves rehearsed steps', async () => {
     await saveGuest();
     await open('/practice/guided-wudu');

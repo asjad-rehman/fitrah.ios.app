@@ -44,7 +44,7 @@ function RootNavigator() {
       />
       <Stack.Screen
         name="practice/[slug]"
-        options={{ title: 'Practice Guide', headerBackTitle: 'Practice' }}
+        options={{ title: 'Practice Guide', headerBackTitle: 'Back' }}
       />
     </Stack>
   );
