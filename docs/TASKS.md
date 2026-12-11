@@ -8,7 +8,7 @@ The iOS and Android app is the product target. Tasks 1–6 and their recorded ch
 
 ### Mobile P0 — next engineering sequence
 
-- [ ] M1. Confirm Expo/React Native architecture against current official SDK documentation and scaffold `apps/mobile` with pinned runtime, lockfile, simulator/emulator commands, and CI. Preserve the web prototype.
+- [ ] M1. Confirm Expo/React Native architecture against current official SDK documentation and scaffold `apps/mobile` with pinned runtime, lockfile, simulator/emulator commands, and CI. Preserve the web prototype. **In progress:** Expo SDK 58 scaffold, native tabs, guest starting-point persistence, Sabilo tokens, iOS/Android bundle exports, and CI job implemented. Local iOS Simulator build installed on iPhone 17 Pro; screen flow was not verified because the simulator deep-link confirmation could not be accepted in this session. Android emulator/device verification remains.
 - [ ] M2. Extract or adapt platform-neutral content schemas and publication gate so draft fixtures cannot become authoritative on either platform. Add shared contract tests.
 - [ ] M3. Build native-feeling iOS/Android Journey, Practice, Ask, Profile, onboarding, lesson player, feedback, and progress screens using Sabilo tokens and accessible React Native components.
 - [ ] M4. Implement versioned on-device guest persistence, refresh/relaunch resume, corrupt-data recovery, and idempotent future sync boundary.
