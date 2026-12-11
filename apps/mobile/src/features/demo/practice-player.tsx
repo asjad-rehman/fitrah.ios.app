@@ -2,7 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { PRACTICE_STEPS, schoolsFor } from '../../content/guides/practice';
+import { PRACTICE_STEPS, SCHOOL_ORDER } from '../../content/guides/practice';
 import type { Guide, SourceRecord } from '../../content/contracts';
 import { haptic } from '../../design/feedback';
 import { Tick } from '../../design/icons';
@@ -69,10 +69,7 @@ export function PracticePlayer({
   const { width, height } = useWindowDimensions();
   const { step: asked } = useLocalSearchParams<{ step?: string }>();
   const tone = PRACTICE_COLORS[guide.category];
-  const schools = schoolsFor(guide.id);
-  const [school, setSchool] = useState<School>(
-    schools.includes(view.school) ? view.school : schools[0]!,
-  );
+  const [school, setSchool] = useState<School>(view.school);
   const [wear, setWear] = useState<Wear>(view.wear);
   const linked = Math.min(Math.max(1, Number(asked) || 1), guide.steps.length) - 1;
   const [index, setIndex] = useState(linked);
@@ -85,7 +82,7 @@ export function PracticePlayer({
   const last = index === steps.length - 1;
   const done = state.rehearsedGuideSteps[guide.id] ?? [];
   const practised = done.includes(step.id);
-  const say = step.sayBySchool ? step.sayBySchool[school] : step.say;
+  const say = step.sayBySchool?.[school] ?? step.say;
   const rule = step.schools?.[school];
   const women = wear === 'scarf' ? step.women?.[school] : undefined;
   // Leaves room to read beneath it on small phones.
@@ -242,7 +239,7 @@ export function PracticePlayer({
             mosque follows. {guide.schoolScope}
           </Text>
           <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="School">
-            {schools.map((s) => (
+            {SCHOOL_ORDER.map((s) => (
               <Choice
                 key={s}
                 label={SCHOOLS[s]}

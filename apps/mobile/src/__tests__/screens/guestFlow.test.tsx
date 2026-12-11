@@ -232,12 +232,13 @@ describe('animated demonstrations', () => {
     await fireEvent.press(screen.getByRole('radio', { name: 'Maliki' }));
     expect(await screen.findByText(/Arms at your sides/)).toBeTruthy();
     expect(screen.queryByText(/below the navel/)).toBeNull();
-    // No Hanbali manual for prayer has been opened, so it is not offered.
-    expect(screen.queryByRole('radio', { name: 'Hanbali' })).toBeNull();
 
     await fireEvent.press(screen.getByText('Next step'));
     expect(await screen.findByText('Bow')).toBeTruthy();
-    expect(screen.getByText(/Malik set no fixed words for bowing/)).toBeTruthy();
+    expect(screen.getByText(/Malik set no fixed words and no number/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Hanbali' }));
+    expect(await screen.findByText(/Raise your hands to your shoulders as you bow/)).toBeTruthy();
   });
 
   it('never save which school was chosen', async () => {

@@ -6,6 +6,8 @@ const gap = (a: XY, b: XY) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const pairs: [string, Pose, Pose][] = [
   ['standing to bowing', POSES.belowNavel, POSES.bow],
   ['standing to kneeling', POSES.sides, POSES.kneel],
+  ['standing to hands first', POSES.sides, POSES.handsFirst],
+  ['hands first to the floor', POSES.handsFirst, POSES.prostrateShoulders],
   ['kneeling to the floor', POSES.kneel, POSES.prostrateEars],
   ['the floor to sitting', POSES.prostrateShoulders, POSES.sit],
   ['the floor to sitting, kept close', POSES.prostrateClose, POSES.sit],
@@ -38,6 +40,12 @@ describe('the demonstration figure', () => {
     assert.ok(Math.abs(s.shoulder[1] - s.hip[1]) < 3);
     assert.ok(gap(s.hip, POSES.bow.ankle) > BODY.thigh + BODY.shin - 2);
     assert.ok(gap(s.knee, POSES.bow.hand) < 10);
+  });
+
+  it('reaches the floor with the hands before the knees, the Maliki way down', () => {
+    const s = solve(POSES.handsFirst);
+    assert.ok(POSES.handsFirst.hand[1] < 8);
+    assert.ok(s.knee[1] > 25, `knee ${s.knee[1]}`);
   });
 
   it('plays keys in order and holds at both ends', () => {

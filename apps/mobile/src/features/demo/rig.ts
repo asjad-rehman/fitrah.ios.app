@@ -96,6 +96,7 @@ export const POSES = {
   sides: stand([3, 93]),
   belowNavel: stand([17, 106]),
   belowChest: stand([18, 127]),
+  onChest: stand([18, 138]),
   raisedEars: stand([17, 170]),
   raisedShoulders: stand([20, 156]),
   bow: {
@@ -105,6 +106,16 @@ export const POSES = {
     ...FLAT,
     hand: [-1, 55],
     farHand: [2, 55],
+    ...ARMS,
+  },
+  /** Hands on the floor while the knees are still off it: how Malikis go down and get up. */
+  handsFirst: {
+    hip: [-4, 72],
+    torso: -14,
+    head: -20,
+    ...FLAT,
+    hand: [88, 5],
+    farHand: [92, 6],
     ...ARMS,
   },
   kneel: {
