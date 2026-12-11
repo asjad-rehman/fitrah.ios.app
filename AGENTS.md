@@ -1,9 +1,9 @@
 # Sabilo agent rules
 
-Read all documents in docs/ before implementation. Antigravity leads implementation; the founder owns scope, religious publication approval, spending, and release decisions.
+Read all documents in docs/ before implementation. Follow docs/WORKSTREAMS.md: Antigravity owns backend/contracts, Replit owns the React Native app, and Codex audits backend pull requests before merge. The founder owns scope, religious publication approval, spending, and release decisions.
 
 1. Build Sabilo as an iOS and Android app. The existing PWA is a prototype and reference, not the product deliverable. Do not rename the repository or publish to app stores without explicit approval.
-2. Preserve existing work. Use focused branches from main, keep main deployable, coordinate shared-file edits, and never force push.
+2. Preserve existing work. Use focused branches from main, keep main deployable, follow workstream path ownership, and never force push.
 3. Build one vertical slice first: guest onboarding, reviewed lesson, feedback, saved progress, resume, and direct practice access.
 4. Follow docs/ARCHITECTURE.md and docs/API.md. Change contracts, implementation, and tests together. Verify third-party behavior before use.
 5. Update docs/TASKS.md with test evidence, review status, demo paths, and blockers. Report actual results, never inferred results.

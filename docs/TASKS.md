@@ -2,6 +2,10 @@
 
 The repository started with specifications only. P0 means required for the first working demo; P1 follows a usable guest path. Do not mark tasks complete without commands/results, browser evidence where relevant, and content review status. No credentials, paid services, or religious approvals are supplied.
 
+## Current ownership
+
+Replit owns mobile tasks M1–M5 in `apps/mobile`. Antigravity owns backend/shared contracts and local service preparation in `worker`, `supabase/migrations`, and proposed `packages/contracts`. Codex audits backend PRs before merge. See `docs/WORKSTREAMS.md`. Live P1 services, paid provisioning, scholarly publication, and public release remain founder gates.
+
 ## Mobile direction correction (founder, 2026-12-10)
 
 The iOS and Android app is the product target. Tasks 1–6 and their recorded checks below describe the completed **web prototype** only; they are not mobile P0 completion. Do not publish or provision paid services yet.
@@ -9,10 +13,10 @@ The iOS and Android app is the product target. Tasks 1–6 and their recorded ch
 ### Mobile P0 — next engineering sequence
 
 - [ ] M1. Confirm Expo/React Native architecture against current official SDK documentation and scaffold `apps/mobile` with pinned runtime, lockfile, simulator/emulator commands, and CI. Preserve the web prototype. **In progress:** Expo SDK 58 scaffold, native tabs, guest starting-point persistence, Sabilo tokens, iOS/Android bundle exports, and CI job implemented. Local iOS Simulator build installed on iPhone 17 Pro; screen flow was not verified because the simulator deep-link confirmation could not be accepted in this session. Android emulator/device verification remains.
-- [ ] M2. Extract or adapt platform-neutral content schemas and publication gate so draft fixtures cannot become authoritative on either platform. Add shared contract tests.
-- [ ] M3. Build native-feeling iOS/Android Journey, Practice, Ask, Profile, onboarding, lesson player, feedback, and progress screens using Sabilo tokens and accessible React Native components.
-- [ ] M4. Implement versioned on-device guest persistence, refresh/relaunch resume, corrupt-data recovery, and idempotent future sync boundary.
-- [ ] M5. Verify real mobile flows on iOS simulator and Android emulator or devices, including accessibility, RTL, safe areas, dynamic type, reduced motion, and offline behavior. Record evidence before claiming mobile P0 done.
+- [ ] M2 (Antigravity contract; Replit integration). Extract or adapt platform-neutral content schemas and publication gate so draft fixtures cannot become authoritative on either platform. Add shared contract tests and obtain Codex backend audit before merge.
+- [ ] M3 (Replit). Build native-feeling iOS/Android Journey, Practice, Ask, Profile, onboarding, lesson player, feedback, and progress screens using Sabilo tokens and accessible React Native components.
+- [ ] M4 (Replit). Implement versioned on-device guest persistence, refresh/relaunch resume, corrupt-data recovery, and idempotent future sync boundary.
+- [ ] M5 (Replit). Verify real mobile flows on iOS simulator and Android emulator or devices, including accessibility, RTL, safe areas, dynamic type, reduced motion, and offline behavior. Record evidence before claiming mobile P0 done.
 - [ ] M6. Obtain qualified scholarly review before any lesson or guide is published as religious guidance. App-store submission and public release remain separate founder decisions.
 
 ## Web prototype record — first vertical slice & dependency map
