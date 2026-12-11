@@ -1,5 +1,6 @@
 /** Every Arabic passage the app quotes. Run directly, it prints them for tools/qaf.py. */
 import { BUKHARI } from '../src/content/chapters/bukhariText';
+import { MUSLIM } from '../src/content/chapters/muslimText';
 import { SCHOLARS } from '../src/content/chapters/quranText';
 import { RIYAD } from '../src/content/chapters/riyadText';
 import { TAHAWI } from '../src/content/chapters/tahawiText';
@@ -9,6 +10,7 @@ const groups: Record<string, Record<string, { arabic: string; label?: string }>>
   tahawi: TAHAWI,
   riyad: RIYAD,
   bukhari: BUKHARI,
+  muslim: MUSLIM,
   scholars: SCHOLARS,
   said: SAID,
 };

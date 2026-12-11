@@ -1,6 +1,29 @@
-import { buildChapter, choose, type Draft } from './build';
+import type { SourceRecord } from '../contracts';
+import { buildChapter, choose, cited, type Draft } from './build';
+import { BUKHARI } from './bukhariText';
 import { BOOK } from './morals';
+import { MUSLIM } from './muslimText';
+import { QURAN } from './quranText';
 import { RIYAD } from './riyadText';
+
+export const muslimSources: SourceRecord[] = [
+  {
+    id: 'src-muslim',
+    type: 'hadith',
+    work: 'Sahih Muslim, by Muslim ibn al-Hajjaj (d. 261 AH)',
+    locator:
+      'Hadith number shown on each quote. Printed edition read through Qaf, 11 December 2026.',
+    translationAttribution: 'Sabilo draft English. Not reviewed.',
+    license: 'Classical text, public domain',
+    url: 'https://app.turath.io/book/711',
+    verificationStatus: 'pending_verification',
+  },
+];
+
+const bukhari = cited('src-bukhari', BUKHARI);
+const muslim = cited('src-muslim', MUSLIM);
+const quran = cited('src-quran-text', QURAN);
+const riyad = cited(BOOK, RIYAD);
 
 /**
  * What the pillars mean, not how to perform them. Procedures differ between schools
@@ -359,6 +382,176 @@ const DRAFTS: Draft[] = [
         ],
       ),
     ],
+  },
+  {
+    id: 'duty-ill',
+    title: 'When you are ill',
+    objective: 'Explain what the Prophet (peace be upon him) told someone who could not stand.',
+    play: [
+      {
+        title: 'He asked',
+        body: [
+          'Imran ibn Husayn had a painful condition, and an awkward one. He went and asked how to pray with it.',
+        ],
+        passage: bukhari.sitting,
+        note: 'If you are ill, ask a doctor what is safe for you, and a scholar about your own prayer.',
+      },
+      {
+        kind: 'order',
+        id: 'ill-order',
+        prompt: 'Put the three ways in the order he was given them.',
+        items: ['Standing', 'Sitting', 'Lying on your side'],
+        takeaway: 'Each one is there for someone who cannot do the one before it.',
+      },
+      {
+        title: 'One short line',
+        body: ['The last verse of the longest chapter in the Quran opens with this.'],
+        passage: quran.capacity,
+      },
+      {
+        kind: 'gap',
+        id: 'ill-gap',
+        prompt: 'Finish the meaning.',
+        before: 'God does not ask of any soul more than it is',
+        after: '.',
+        options: ['able to do', 'used to doing', 'praised for doing'],
+        answer: 'able to do',
+        takeaway: 'What you are asked for is measured by what you can do.',
+      },
+      {
+        title: 'What you had to stop',
+        body: ['Illness can also take away good things you did every day. This is about those.'],
+        passage: riyad.excused,
+      },
+      {
+        kind: 'sort',
+        id: 'ill-sort',
+        prompt: 'Sami is too ill to stand this week. Does it fit what you have read?',
+        bins: ['Fits', 'Does not fit'],
+        items: [
+          { label: 'He prays sitting down', bin: 0, why: '"If you cannot, then sitting."' },
+          {
+            label: 'He thinks his usual good deeds are lost',
+            bin: 1,
+            why: 'What he used to do is written for him just the same.',
+          },
+          {
+            label: 'He forces himself up until he falls',
+            bin: 1,
+            why: 'No soul is asked for more than it is able to do.',
+          },
+          {
+            label: 'He stands again once he can',
+            bin: 0,
+            why: 'Standing comes first in the answer. Sitting is for when you cannot.',
+          },
+        ],
+        takeaway: 'The way he prays has changed. That he prays has not.',
+      },
+      choose(
+        'ill-choose',
+        'A friend is ill, prays sitting down and feels ashamed. What could you tell them?',
+        'Sitting is the answer the Prophet (peace be upon him) gave.',
+        [
+          [
+            'Someone asked about this, and was told to sit',
+            'Yes. The question was asked long ago, and answered kindly.',
+          ],
+          [
+            'It would be better not to pray',
+            'No. He was given a way to pray, not a reason to stop.',
+          ],
+          ['Only people who stand are heard', 'No. Nothing here says that.'],
+        ],
+      ),
+    ],
+    reviewerNote:
+      'Check which deeds the hadith on reward covers, and that nothing reads as medical advice. Fasting while ill is not covered.',
+  },
+  {
+    id: 'duty-travel',
+    title: 'When you are travelling',
+    objective: 'Explain why the prayer is shorter on a journey.',
+    play: [
+      {
+        title: 'A good question',
+        body: [
+          'On a long journey Zuhr, Asr and Isha go from four units to two. Fajr stays at two and Maghrib at three.',
+          "Ya'la ibn Umayyah noticed something. The verse about it speaks of fear, and by then people were safe.",
+        ],
+        passage: muslim.asked,
+      },
+      {
+        kind: 'spot',
+        id: 'travel-spot',
+        prompt: "What puzzled Ya'la?",
+        statements: [
+          {
+            text: 'The verse speaks of fear, but people were safe.',
+            right: true,
+            why: '"But people are safe now!"',
+          },
+          {
+            text: 'The journey was too short to count.',
+            right: false,
+            why: 'He says nothing about distance.',
+          },
+        ],
+        takeaway: 'He read closely, noticed a gap, and asked.',
+      },
+      {
+        title: 'Umar had wondered too',
+        body: ['Umar does not brush him off. He had once taken the same question further.'],
+        passage: muslim.gift,
+      },
+      {
+        kind: 'order',
+        id: 'travel-order',
+        prompt: 'Put it in the order it happened.',
+        items: [
+          'Umar wonders about the verse',
+          'Umar asks the Prophet (peace be upon him)',
+          "Ya'la brings Umar the same question",
+          "Umar passes the answer on to Ya'la",
+        ],
+        takeaway: 'One person asked, and the answer reached everyone after him.',
+      },
+      {
+        title: 'Which one changed?',
+        body: [
+          'Aisha remembers how it began, and it may be the other way round from what you expect.',
+        ],
+        passage: muslim.began,
+        note: 'The schools differ on whether you must shorten, how far you have to be going, and how long you can stay. Practice shows each school on its own.',
+      },
+      {
+        kind: 'match',
+        id: 'travel-match',
+        prompt: 'Match each prayer to its length on a long journey.',
+        pairs: [
+          { left: 'Zuhr', right: 'Four become two' },
+          { left: 'Maghrib', right: 'Stays at three' },
+          { left: 'Fajr', right: 'Stays at two' },
+        ],
+        takeaway: 'Only the prayers of four units get shorter.',
+      },
+      choose(
+        'travel-choose',
+        'Someone says a shorter prayer is for lazy travellers. What does the hadith call it?',
+        'You can take a gift with thanks.',
+        [
+          ['A gift to accept', 'Yes. "So accept His gift."'],
+          ['A punishment for leaving home', 'No. It is called a gift.'],
+          [
+            'A rule only for dangerous roads',
+            "No. That is exactly what Ya'la asked, and the answer was still a gift.",
+          ],
+        ],
+      ),
+    ],
+    cites: ['src-ibn-rushd-bidayah', 'src-qayrawani-risalah'],
+    reviewerNote:
+      'The Arabic word translated as "gift" is sadaqah, usually "charity". The hadith quotes Quran 4:101 without its opening words. Check that the translation of the verse is fair to its context. That Maghrib is not shortened is from the Risalah, vol. 1, pp. 45 to 46.',
   },
 ];
 

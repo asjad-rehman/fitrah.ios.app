@@ -6,17 +6,17 @@ Founder direction, 2026-12-11: a deeply gamified app with real characters, chapt
 
 Built: the four characters with six moods, seven illustrated places, the map, winding unit paths, the lesson player with six exercise types, review rounds, sparks, levels, learning days, daily and weekly quests, chests, ten outfits, a lasting change to the place for every finished unit, Support Sabilo with payments off, and new Practice, Ask and Profile screens.
 
-Written as drafts, 71 lessons in all. No lesson is published.
+Written as drafts, 73 lessons in all. No lesson is published.
 
-| Chapter            | Lessons | Sources opened                                                                                    |
-| ------------------ | ------- | ------------------------------------------------------------------------------------------------- |
-| Belief             | 17      | Al-Tahawi's creed, explained from al-Maydani's commentary                                         |
-| Obligations        | 6       | Riyad al-Salihin. What each pillar means, not how to perform it                                   |
-| Morals             | 11      | Riyad al-Salihin                                                                                  |
-| The Prophet's life | 13      | Sahih al-Bukhari and Riyad al-Salihin                                                             |
-| The Quran          | 12      | The Quran (Tanzil text), al-Qurtubi's commentary, al-Ghazali's Ihya, al-Bukhari, Riyad al-Salihin |
-| Everyday life      | 11      | Riyad al-Salihin and Sahih al-Bukhari                                                             |
-| Base camp          | 1       | The original sample lesson                                                                        |
+| Chapter            | Lessons | Sources opened                                                                                                               |
+| ------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Belief             | 17      | Al-Tahawi's creed, explained from al-Maydani's commentary                                                                    |
+| Obligations        | 8       | Riyad al-Salihin, with al-Bukhari, Muslim and the Quran on illness and travel. What each pillar means, not how to perform it |
+| Morals             | 11      | Riyad al-Salihin                                                                                                             |
+| The Prophet's life | 13      | Sahih al-Bukhari and Riyad al-Salihin                                                                                        |
+| The Quran          | 12      | The Quran (Tanzil text), al-Qurtubi's commentary, al-Ghazali's Ihya, al-Bukhari, Riyad al-Salihin                            |
+| Everyday life      | 11      | Riyad al-Salihin and Sahih al-Bukhari                                                                                        |
+| Base camp          | 1       | The original sample lesson                                                                                                   |
 
 ## Practice: wudu and prayer
 
@@ -31,6 +31,7 @@ Three more guides sit under "When things change", with 17 animated steps in `app
 - The figure has no face. It is nobody in particular, and never a prophet or a companion.
 - The chosen school is kept only while the app is open and is never saved.
 - Practice still earns nothing.
+- **Lessons lead to guides.** Four Obligations lessons end with a link to the guide that shows how it is done. Set them in `GUIDES_FOR_LESSON`.
 
 A reviewer must check the movements as well as the words, once for each school and figure.
 
@@ -38,7 +39,6 @@ Not built yet:
 
 - What a Maliki says when praying behind an imam.
 - Wiping over socks, a full bath replaced by tayammum, praying on a chair, on a plane or in a car, and making up missed prayers.
-- The two lessons planned for Obligations, "When you are ill" and "When you are travelling". The guides show how; the lessons would explain why.
 - Character stories.
 - The new exercise types in `packages/contracts`. They live in the app for now, in `apps/mobile/src/content/activities.ts`.
 - Sound.

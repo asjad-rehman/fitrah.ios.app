@@ -3,7 +3,8 @@
  * upon by al-Bukhari and Muslim unless the label says otherwise. The Arabic is copied by
  * script from Arabic Wikisource (opened 2026-12-11) and compared word for word with a
  * printed edition through Qaf on the same day. `body`, `farewell` and `home` follow the
- * printed edition, because the Wikisource copy had lost or changed a word. Do not retype
+ * printed edition, because the Wikisource copy had lost or changed a word. `excused` was cut
+ * from the printed edition itself. Do not retype
  * or edit it by hand. The English is Sabilo's own draft and has not been reviewed.
  */
 export const RIYAD = {
@@ -242,5 +243,11 @@ export const RIYAD = {
       'الذي يقرأ القرآن وهو ماهر به مع السفرة الكرام البررة، والذي يقرأ القرآن ويتتعتع فيه وهو عليه شاق له أجران',
     english:
       'The one who reads the Quran with skill is with the noble, dutiful scribes. The one who reads it and stumbles, and finds it hard, has two rewards.',
+  },
+  excused: {
+    label: 'Riyad al-Salihin, hadith 133',
+    arabic: 'إِذَا مَرِضَ العَبْدُ أَوْ سَافَرَ كُتِبَ لَهُ مِثْلُ مَا كَانَ يَعْمَلُ مُقِيمًا صَحِيحًا',
+    english:
+      'When a servant of God falls ill or travels, what he used to do at home and in good health is written for him just the same.',
   },
 } as const;

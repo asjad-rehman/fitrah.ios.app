@@ -2,6 +2,7 @@
  * Passages from Sahih al-Bukhari, copied by script from Arabic Wikisource (opened
  * 2026-12-11). Do not retype or edit them by hand. The numbers are the ones used there
  * and differ from some printed editions. Every word was also found in a printed edition through Qaf.
+ * `sitting` was cut from a printed edition that uses the same numbers.
  * The English is Sabilo's own draft and has not been reviewed.
  */
 export const BUKHARI = {
@@ -91,5 +92,12 @@ export const BUKHARI = {
     arabic: 'فتتبعت القرآن أجمعه من العسب واللخاف وصدور الرجال',
     english:
       'So I searched out the Quran, gathering it from palm stalks, flat stones and the hearts of people.',
+  },
+  sitting: {
+    label: 'Sahih al-Bukhari, Shortening the prayer, 1066',
+    arabic:
+      'كَانَتْ بِي بَوَاسِيرُ، فَسَأَلْتُ النَّبِيَّ ﷺ عَنِ الصَّلَاةِ، فَقَالَ: صَلِّ قَائِمًا، فَإِنْ لَمْ تَسْتَطِعْ فَقَاعِدًا، فَإِنْ لَمْ تَسْتَطِعْ فَعَلَى جَنْبٍ',
+    english:
+      'I had haemorrhoids, so I asked the Prophet (peace be upon him) about prayer. He said, "Pray standing. If you cannot, then sitting. If you cannot, then on your side."',
   },
 } as const;

@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mobileContentAdapter } from '../../content/adapter';
+import { GUIDES_FOR_LESSON } from '../../content/guides/hardship';
 import type { Lesson, LessonStepItem } from '../../content/schema';
 import { CHAPTERS, chapterOf, unitOf } from '../../content/world';
 import { Character } from '../../design/characters';
@@ -283,6 +284,9 @@ function Complete({
     (l) => ids.includes(l.id) && getLessonProgress(l.id, l.version)?.status !== 'completed',
   );
   const record = getLessonProgress(lesson.id, lesson.version);
+  const guides = (GUIDES_FOR_LESSON[lesson.id] ?? []).flatMap(
+    (slug) => catalog.guides.find((g) => g.slug === slug) ?? [],
+  );
 
   return (
     <PlayerFrame
@@ -323,6 +327,19 @@ function Complete({
         <View style={[styles.mastery, { backgroundColor: chapter.colors.soft }]}>
           <Title size={19}>{`${unit.title}: done`}</Title>
           <Body>{unit.mastery}</Body>
+        </View>
+      ) : null}
+      {guides.length ? (
+        <View style={styles.guides}>
+          <Title size={19}>See how it is done</Title>
+          {guides.map((g) => (
+            <Action
+              key={g.id}
+              label={g.title}
+              variant="secondary"
+              onPress={() => router.push(`/practice/${g.slug}`)}
+            />
+          ))}
         </View>
       ) : null}
       {first ? (
@@ -375,6 +392,7 @@ const styles = StyleSheet.create({
   },
   toggleText: { color: colors.forestDark, fontSize: 15, fontWeight: '700' },
   cheer: { alignItems: 'center' },
+  guides: { alignSelf: 'stretch', gap: 10 },
   mastery: { borderRadius: 22, padding: 16, gap: 4 },
   questRow: { flexDirection: 'row', justifyContent: 'space-between', gap: 12 },
   questText: { color: colors.ink, fontSize: 16, fontWeight: '600' },
