@@ -108,17 +108,15 @@ export default function JourneyScreen() {
       ) : null}
 
       {sandboxEnabled ? (
-        <SandboxBanner
-          onExit={() => void updatePreferences({ reviewSandboxEnabled: false })}
-        />
+        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
       ) : null}
 
       <View style={styles.intro}>
         <Eyebrow>Sabilo · Your Journey</Eyebrow>
         <Heading>Learn Islam, one step at a time.</Heading>
         <Body muted>
-          Calm, structured lessons for anyone exploring, starting fresh, or returning. No account
-          or declaration of religion is needed.
+          Calm, structured lessons for anyone exploring, starting fresh, or returning. No account or
+          declaration of religion is needed.
         </Body>
       </View>
 
@@ -147,10 +145,7 @@ export default function JourneyScreen() {
           <Card tone="parchment">
             <View style={styles.rowBetween}>
               <Eyebrow>Your next step</Eyebrow>
-              <StatusBadge
-                label={STARTING_LABELS[state.startingPoint]}
-                tone="in_progress"
-              />
+              <StatusBadge label={STARTING_LABELS[state.startingPoint]} tone="in_progress" />
             </View>
 
             {featuredLesson ? (
@@ -215,11 +210,7 @@ export default function JourneyScreen() {
             <ProgressBar
               current={completedCount}
               total={Math.max(1, catalog.lessons.length)}
-              label={
-                sandboxEnabled
-                  ? 'Sandbox lessons completed'
-                  : 'Published lessons completed'
-              }
+              label={sandboxEnabled ? 'Sandbox lessons completed' : 'Published lessons completed'}
             />
             <Body muted>
               Progress tracks learning only—never devotion, streaks, or rankings. Everything stays
@@ -264,10 +255,7 @@ export default function JourneyScreen() {
                           accessibilityRole="button"
                           accessibilityLabel={`Open ${lesson.title}`}
                           onPress={() => router.push(`/lesson/${lesson.slug}`)}
-                          style={({ pressed }) => [
-                            styles.lessonRow,
-                            pressed && styles.pressed,
-                          ]}
+                          style={({ pressed }) => [styles.lessonRow, pressed && styles.pressed]}
                         >
                           <View style={styles.lessonRowText}>
                             <Text style={styles.lessonRowTitle}>{lesson.title}</Text>

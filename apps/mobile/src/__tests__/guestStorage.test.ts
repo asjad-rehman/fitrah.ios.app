@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
+import { validateGuestPreferences, validateGuestProgressStore } from '../content/contracts.ts';
 import {
   LEGACY_GUEST_KEY,
   PROGRESS_CORRUPT_BACKUP_KEY,
@@ -56,9 +57,7 @@ describe('mobile versioned guest progress storage', () => {
     assert.equal(reloaded.store.startingPoint, 'exploring');
     const rec = getLessonRecord(reloaded.store, 'lesson-believe-who-is-allah', 1);
     assert.equal(rec?.currentStepIndex, 2);
-    assert.deepEqual(reloaded.store.rehearsedGuideSteps['guide-wudu-basics'], [
-      'wudu-1-intention',
-    ]);
+    assert.deepEqual(reloaded.store.rehearsedGuideSteps['guide-wudu-basics'], ['wudu-1-intention']);
   });
 
   it('migrates legacy starting point "practice" to canonical "direct_practice" without data loss', async () => {
@@ -118,6 +117,7 @@ describe('mobile versioned guest progress storage', () => {
     });
 
     const sharedProgress = toSharedGuestProgressStore(store);
+    assert.equal(validateGuestProgressStore(sharedProgress).ok, true);
     assert.deepEqual(Object.keys(sharedProgress).sort(), [
       'anonymousId',
       'records',
@@ -127,6 +127,7 @@ describe('mobile versioned guest progress storage', () => {
     assert.equal(sharedProgress.records.length, 1);
 
     const sharedPrefs = toSharedGuestPreferences(store);
+    assert.equal(validateGuestPreferences(sharedPrefs).ok, true);
     assert.deepEqual(Object.keys(sharedPrefs).sort(), [
       'draftSandboxEnabled',
       'onboardingCompleted',

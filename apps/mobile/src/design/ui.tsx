@@ -31,10 +31,7 @@ export function Screen({
   const insets = useSafeAreaInsets();
   const content = (
     <ScrollView
-      contentContainerStyle={[
-        styles.screen,
-        { paddingBottom: Math.max(40, insets.bottom + 24) },
-      ]}
+      contentContainerStyle={[styles.screen, { paddingBottom: Math.max(40, insets.bottom + 24) }]}
       keyboardShouldPersistTaps="handled"
       style={styles.canvas}
     >
@@ -56,9 +53,7 @@ export function Screen({
 
 export function Eyebrow({ children }: PropsWithChildren) {
   const scale = useScale();
-  return (
-    <Text style={[styles.eyebrow, { fontSize: Math.round(12 * scale) }]}>{children}</Text>
-  );
+  return <Text style={[styles.eyebrow, { fontSize: Math.round(12 * scale) }]}>{children}</Text>;
 }
 
 export function Heading({ children }: PropsWithChildren) {
@@ -262,7 +257,12 @@ export function Notice({
         {tagText}
       </Text>
       <Text style={[styles.noticeTitle, { fontSize: Math.round(16 * scale) }]}>{title}</Text>
-      <Text style={[styles.noticeBody, { fontSize: Math.round(15 * scale), lineHeight: Math.round(22 * scale) }]}>
+      <Text
+        style={[
+          styles.noticeBody,
+          { fontSize: Math.round(15 * scale), lineHeight: Math.round(22 * scale) },
+        ]}
+      >
         {children}
       </Text>
       {action ? <View style={styles.noticeAction}>{action}</View> : null}
@@ -398,10 +398,7 @@ export function FeedbackBanner({
     <View
       accessibilityLiveRegion="polite"
       accessibilityRole="alert"
-      style={[
-        styles.feedback,
-        isCorrect ? styles.feedbackCorrect : styles.feedbackIncorrect,
-      ]}
+      style={[styles.feedback, isCorrect ? styles.feedbackCorrect : styles.feedbackIncorrect]}
     >
       <Text
         style={[
@@ -509,7 +506,12 @@ export function TabGlyph({
   return (
     <View style={[styles.glyphFrame, focused && styles.glyphFrameFocused]}>
       {kind === 'journey' && (
-        <View style={[styles.glyphDiamond, { borderColor: color, backgroundColor: focused ? color : 'transparent' }]} />
+        <View
+          style={[
+            styles.glyphDiamond,
+            { borderColor: color, backgroundColor: focused ? color : 'transparent' },
+          ]}
+        />
       )}
       {kind === 'practice' && (
         <View style={[styles.glyphSquare, { borderColor: color }]}>

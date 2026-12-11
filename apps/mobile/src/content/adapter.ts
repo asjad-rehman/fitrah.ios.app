@@ -1,105 +1,83 @@
+import {
+  CONTRACT_VERSION,
+  indexCatalogResponse,
+  validateApiErrorResponse,
+  validatePublishedCatalogResponse as sharedValidatePublishedCatalogResponse,
+  type ApiErrorResponse,
+  type Exercise,
+  type Guide,
+  type Lesson,
+  type PublishedCatalogResponse,
+  type SourceRecord,
+} from './contracts';
 import { draftCatalog } from './fixtures/draftCurriculum';
 import {
   getDraftSandboxCatalog,
   getPublishedCatalog,
-  parseAndValidateCatalog,
   type PublishedCatalogView,
 } from './publicationGate';
-import type { Exercise, Guide, Lesson, SourceRecord, Stage } from './schema';
-import { validateApiErrorResponse, type ApiErrorResponse } from '../features/assistant/contract';
 
-export const CONTRACT_VERSION = '1.0.0' as const;
+export { CONTRACT_VERSION, type PublishedCatalogResponse };
 
-/** Shared contract shape from packages/contracts (PublishedCatalogResponse). */
-export interface PublishedCatalogResponse {
-  contractVersion: typeof CONTRACT_VERSION;
-  generatedAt: string;
-  publicationGateStatus: 'active_empty' | 'published_available';
-  stages: Stage[];
-  lessons: Lesson[];
-  guides: Guide[];
-  exercises: Exercise[];
-  sources: SourceRecord[];
+/**
+ * Validates an incoming PublishedCatalogResponse at the mobile adapter boundary
+ * using the shared @sabilo/contracts runtime validator.
+ */
+export function validatePublishedCatalogResponse(raw: unknown):
+  | {
+      ok: true;
+      data: PublishedCatalogView;
+      response: PublishedCatalogResponse;
+      meta: Pick<
+        PublishedCatalogResponse,
+        'contractVersion' | 'generatedAt' | 'publicationGateStatus'
+      >;
+    }
+  | { ok: false; message: string } {
+  const result = sharedValidatePublishedCatalogResponse(raw);
+  if (!result.ok) {
+    return {
+      ok: false,
+      message: result.issues.map((i) => `${i.path}: ${i.message}`).join(' | '),
+    };
+  }
+  return {
+    ok: true,
+    data: indexCatalogResponse(result.data),
+    response: result.data,
+    meta: {
+      contractVersion: result.data.contractVersion,
+      generatedAt: result.data.generatedAt,
+      publicationGateStatus: result.data.publicationGateStatus,
+    },
+  };
 }
 
 /**
- * Validates an incoming PublishedCatalogResponse at the mobile adapter boundary,
- * rejecting malformed shapes, wrong contract versions, or unreviewed items claiming
- * to be published.
+ * Validates an API error payload at the mobile adapter boundary using the shared
+ * @sabilo/contracts runtime validator.
  */
-export function validatePublishedCatalogResponse(
-  raw: unknown,
-): { ok: true; data: PublishedCatalogView; meta: Pick<PublishedCatalogResponse, 'contractVersion' | 'generatedAt' | 'publicationGateStatus'> } | { ok: false; message: string } {
-  if (typeof raw !== 'object' || raw === null || Array.isArray(raw)) {
-    return { ok: false, message: 'Catalog response must be an object.' };
-  }
-  const obj = raw as Record<string, unknown>;
-  if (obj.contractVersion !== CONTRACT_VERSION) {
-    return {
-      ok: false,
-      message: `Unsupported contractVersion "${String(obj.contractVersion)}"; expected "${CONTRACT_VERSION}".`,
-    };
-  }
-  if (typeof obj.generatedAt !== 'string' || Number.isNaN(Date.parse(obj.generatedAt))) {
-    return { ok: false, message: 'Catalog response generatedAt must be an ISO timestamp.' };
-  }
-  if (
-    obj.publicationGateStatus !== 'active_empty' &&
-    obj.publicationGateStatus !== 'published_available'
-  ) {
-    return { ok: false, message: 'Catalog response publicationGateStatus is invalid.' };
-  }
-
-  try {
-    const validated = parseAndValidateCatalog({
-      stages: obj.stages,
-      lessons: obj.lessons,
-      guides: obj.guides,
-      exercises: obj.exercises,
-      sources: obj.sources,
-    });
-    const published = getPublishedCatalog(validated);
-    if (
-      published.lessons.length !== validated.lessons.length ||
-      published.guides.length !== validated.guides.length
-    ) {
-      return {
-        ok: false,
-        message: 'Catalog response contained unreviewed or non-published items.',
-      };
-    }
-    return {
-      ok: true,
-      data: published,
-      meta: {
-        contractVersion: CONTRACT_VERSION,
-        generatedAt: obj.generatedAt,
-        publicationGateStatus: obj.publicationGateStatus,
-      },
-    };
-  } catch (err) {
-    return {
-      ok: false,
-      message: err instanceof Error ? err.message : 'Invalid catalog response payload.',
-    };
-  }
-}
-
 export function validateAdapterErrorPayload(
   raw: unknown,
 ): { ok: true; data: ApiErrorResponse } | { ok: false; message: string } {
-  return validateApiErrorResponse(raw);
+  const result = validateApiErrorResponse(raw);
+  if (!result.ok) {
+    return {
+      ok: false,
+      message: result.issues.map((i) => `${i.path}: ${i.message}`).join(' | '),
+    };
+  }
+  return { ok: true, data: result.data };
 }
 
 /**
- * Isolated mobile content adapter boundary.
- *
- * Today this serves contract-shaped local fixtures offline without any network dependency.
- * Once Antigravity's audited shared-contract package (PR #13) merges to main, only this
- * adapter swaps its backing import while all screens remain unchanged.
+ * Mobile content adapter backed by @sabilo/contracts.
+ * Serves offline guest experience using the shared draft fixtures behind the strict
+ * publication gate, while validating any future remote catalog/error payloads with
+ * the shared runtime validators.
  */
 export interface ContentAdapter {
-  readonly mode: 'local_fixture_adapter';
+  readonly mode: 'shared_contracts_offline_adapter';
   readonly contractVersion: typeof CONTRACT_VERSION;
   getCatalog(options: { includeDraftSandbox: boolean }): PublishedCatalogView;
   getLessonBySlug(slug: string, options: { includeDraftSandbox: boolean }): Lesson | undefined;
@@ -113,7 +91,7 @@ const publishedProjection = getPublishedCatalog(draftCatalog);
 const sandboxProjection = getDraftSandboxCatalog(draftCatalog);
 
 export const mobileContentAdapter: ContentAdapter = {
-  mode: 'local_fixture_adapter',
+  mode: 'shared_contracts_offline_adapter',
   contractVersion: CONTRACT_VERSION,
 
   getCatalog({ includeDraftSandbox }) {

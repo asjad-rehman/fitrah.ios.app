@@ -23,9 +23,7 @@ export default function PracticeScreen() {
   return (
     <Screen>
       {sandboxEnabled ? (
-        <SandboxBanner
-          onExit={() => void updatePreferences({ reviewSandboxEnabled: false })}
-        />
+        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
       ) : null}
 
       <View style={styles.intro}>

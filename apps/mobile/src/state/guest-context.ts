@@ -6,12 +6,7 @@ import type {
   StartingPoint,
 } from './storage';
 
-export type {
-  GuestPreferences,
-  GuestProgressStore,
-  LessonProgressRecord,
-  StartingPoint,
-};
+export type { GuestPreferences, GuestProgressStore, LessonProgressRecord, StartingPoint };
 
 export interface GuestContextValue {
   state: GuestProgressStore;

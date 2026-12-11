@@ -143,8 +143,7 @@ export function GuestProvider({ children }: PropsWithChildren) {
   );
 
   const getLessonProgress = useCallback(
-    (lessonId: string, lessonVersion: number) =>
-      getLessonRecord(state, lessonId, lessonVersion),
+    (lessonId: string, lessonVersion: number) => getLessonRecord(state, lessonId, lessonVersion),
     [state],
   );
 

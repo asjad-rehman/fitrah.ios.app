@@ -4,7 +4,10 @@ import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from 'react-nati
 import { mobileContentAdapter } from '../../content/adapter';
 import { colors, radii, spacing } from '../../design/tokens';
 import { Action, Body, Card, Eyebrow, Heading, Notice, Screen } from '../../design/ui';
-import { submitAskOfflineUnavailable, type AskErrorResponse } from '../../features/assistant/contract';
+import {
+  submitAskOfflineUnavailable,
+  type AskErrorResponse,
+} from '../../features/assistant/contract';
 
 export default function AskScreen() {
   const [question, setQuestion] = useState('');
@@ -55,11 +58,7 @@ export default function AskScreen() {
           value={question}
         />
         <Text style={styles.charCount}>{question.trim().length} / 1000 characters</Text>
-        <Action
-          label="Check assistant availability"
-          variant="secondary"
-          onPress={handleCheckAsk}
-        />
+        <Action label="Check assistant availability" variant="secondary" onPress={handleCheckAsk} />
         {lastError ? (
           <Notice
             tone={lastError.error.code === 'invalid_request' ? 'review' : 'error'}

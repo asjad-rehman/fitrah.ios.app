@@ -1,15 +1,6 @@
 import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
 import { colors, spacing } from '../../design/tokens';
-import {
-  Action,
-  Body,
-  Card,
-  Eyebrow,
-  Heading,
-  Notice,
-  Screen,
-  Subheading,
-} from '../../design/ui';
+import { Action, Body, Card, Eyebrow, Heading, Notice, Screen, Subheading } from '../../design/ui';
 import { useGuest, type StartingPoint } from '../../state/guest-context';
 
 const FOCUS_LABELS: Record<StartingPoint, string> = {
@@ -73,9 +64,7 @@ export default function ProfileScreen() {
           <Switch
             accessibilityLabel="Larger reading text"
             value={state.preferences.textScale === 'large'}
-            onValueChange={(v) =>
-              void updatePreferences({ textScale: v ? 'large' : 'default' })
-            }
+            onValueChange={(v) => void updatePreferences({ textScale: v ? 'large' : 'default' })}
             trackColor={{ false: colors.border, true: colors.forest }}
             thumbColor={colors.surface}
           />
@@ -150,11 +139,7 @@ export default function ProfileScreen() {
         <Body muted>
           Lessons completed: {completedLessons} · Practice steps rehearsed: {rehearsedSteps}
         </Body>
-        <Action
-          label="Reset local progress"
-          variant="danger"
-          onPress={confirmReset}
-        />
+        <Action label="Reset local progress" variant="danger" onPress={confirmReset} />
       </Card>
     </Screen>
   );

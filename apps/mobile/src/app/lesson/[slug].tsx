@@ -24,13 +24,8 @@ import { useGuest } from '../../state/guest-context';
 
 export default function LessonScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const {
-    state,
-    updatePreferences,
-    getLessonProgress,
-    recordLessonStep,
-    completeLesson,
-  } = useGuest();
+  const { state, updatePreferences, getLessonProgress, recordLessonStep, completeLesson } =
+    useGuest();
 
   const sandboxEnabled = state.preferences.reviewSandboxEnabled;
   const lesson = slug
@@ -66,8 +61,8 @@ export default function LessonScreen() {
       <Screen>
         <Heading>Lesson awaiting scholarly review</Heading>
         <Notice tone="review" title="Not published for public guidance">
-          This lesson is not yet published. Sabilo excludes unreviewed drafts from public views.
-          You can opt into the Draft Review Sandbox to inspect non-authoritative fixtures, or open
+          This lesson is not yet published. Sabilo excludes unreviewed drafts from public views. You
+          can opt into the Draft Review Sandbox to inspect non-authoritative fixtures, or open
           Practice directly.
         </Notice>
         <View style={styles.actions}>
@@ -221,9 +216,7 @@ export default function LessonScreen() {
             </View>
             <View style={styles.navHalf}>
               <Action
-                label={
-                  position === lesson.steps.length - 1 ? 'Check understanding' : 'Continue'
-                }
+                label={position === lesson.steps.length - 1 ? 'Check understanding' : 'Continue'}
                 onPress={() => setPosition(position + 1)}
               />
             </View>
@@ -234,7 +227,9 @@ export default function LessonScreen() {
           <View style={styles.headerBlock}>
             <Eyebrow>Check your understanding</Eyebrow>
             <Subheading>{exercise.prompt}</Subheading>
-            <Body muted>This checks the lesson, not your devotion. Try as many times as you like.</Body>
+            <Body muted>
+              This checks the lesson, not your devotion. Try as many times as you like.
+            </Body>
           </View>
 
           <View style={styles.choiceList} accessibilityRole="radiogroup">

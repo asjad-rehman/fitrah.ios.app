@@ -86,9 +86,7 @@ export default function PracticeGuideScreen() {
   return (
     <Screen>
       {guide.status !== 'published' ? (
-        <SandboxBanner
-          onExit={() => void updatePreferences({ reviewSandboxEnabled: false })}
-        />
+        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
       ) : null}
 
       <View style={styles.header}>

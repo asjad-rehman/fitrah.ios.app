@@ -27,17 +27,17 @@ describe('mobile content schema and publication gate', () => {
     const sandbox = getDraftSandboxCatalog(draftCatalog);
     assert.equal(sandbox.lessons.length, 1);
     assert.equal(sandbox.guides.length, 3);
-    assert.equal(sandbox.guides.every((g) => g.directAccess === true), true);
+    assert.equal(
+      sandbox.guides.every((g) => g.directAccess === true),
+      true,
+    );
   });
 
   it('rejects published items that lack qualified human approval or verified sources', () => {
     const unreviewedPublished = structuredClone(rawDraftCatalog);
     (unreviewedPublished.lessons[0] as { status: string }).status = 'published';
 
-    assert.throws(
-      () => parseAndValidateCatalog(unreviewedPublished),
-      /failed publication gate/,
-    );
+    assert.throws(() => parseAndValidateCatalog(unreviewedPublished), /failed publication gate/);
   });
 
   it('allows a properly human-reviewed lesson with verified sources into the public catalog', () => {

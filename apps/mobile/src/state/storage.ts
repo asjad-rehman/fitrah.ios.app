@@ -1,56 +1,39 @@
 /**
  * Versioned on-device guest progress & preference persistence for iOS and Android.
  *
+ * - Consumes shared @sabilo/contracts types, validators, and idempotent progress merge.
  * - Never stores religious identity or chat history.
- * - Uses canonical StartingPoint 'direct_practice' matching packages/contracts v1.0.0
- *   and migrates any legacy stored 'practice' value cleanly on load.
- * - Exposes explicit conversion to shared contract shapes (SharedGuestProgressStore &
- *   SharedGuestPreferences) at the persistence boundary.
+ * - Migrates legacy stored startingPoint 'practice' -> canonical 'direct_practice' cleanly.
  * - Serializes AsyncStorage writes via a latest-state coalescing queue so rapid lesson
  *   navigation or preference toggles cannot leave a stale snapshot on disk.
  */
+import {
+  STARTING_POINTS,
+  deduplicateProgressRecords,
+  mergeProgressRecords,
+  validateGuestPreferences,
+  validateGuestProgressStore,
+  validateLessonProgressRecord,
+  type GuestPreferences as SharedGuestPreferences,
+  type GuestProgressStore as SharedGuestProgressStore,
+  type LessonProgressRecord,
+  type StartingPoint,
+} from '../content/contracts';
+
+export {
+  STARTING_POINTS,
+  deduplicateProgressRecords as deduplicateRecords,
+  mergeProgressRecords,
+  type LessonProgressRecord,
+  type SharedGuestPreferences,
+  type SharedGuestProgressStore,
+  type StartingPoint,
+};
 
 export const LEGACY_GUEST_KEY = 'sabilo.mobile.guest.v1';
 export const PROGRESS_STORAGE_KEY = 'sabilo.mobile.guest_progress.v1';
 export const PROGRESS_CORRUPT_BACKUP_KEY = 'sabilo.mobile.guest_progress.corrupt_backup';
 export const SCHEMA_VERSION = 1 as const;
-
-export const STARTING_POINTS = [
-  'exploring',
-  'new_muslim',
-  'returning',
-  'ramadan',
-  'direct_practice',
-] as const;
-export type StartingPoint = (typeof STARTING_POINTS)[number];
-
-export interface LessonProgressRecord {
-  lessonId: string;
-  lessonVersion: number;
-  status: 'in_progress' | 'completed';
-  currentStepIndex: number;
-  selectedOptionId?: string;
-  updatedAt: string;
-  completedAt?: string;
-  reviewDueAt?: string;
-}
-
-/** Shared contract shape from packages/contracts (GuestProgressStore). */
-export interface SharedGuestProgressStore {
-  schemaVersion: 1;
-  anonymousId: string;
-  records: LessonProgressRecord[];
-  rehearsedGuideSteps: Record<string, string[]>;
-}
-
-/** Shared contract shape from packages/contracts (GuestPreferences). */
-export interface SharedGuestPreferences {
-  schemaVersion: 1;
-  startingPoint: StartingPoint | null;
-  onboardingCompleted: boolean;
-  draftSandboxEnabled: boolean;
-  updatedAt: string;
-}
 
 /** Device-local mobile accessibility & reading preferences. */
 export interface GuestPreferences {
@@ -137,33 +120,7 @@ function isValidIso(v: unknown): v is string {
 }
 
 export function isValidLessonProgressRecord(v: unknown): v is LessonProgressRecord {
-  if (!isObject(v)) return false;
-  if (typeof v.lessonId !== 'string' || !v.lessonId.trim()) return false;
-  if (
-    typeof v.lessonVersion !== 'number' ||
-    !Number.isInteger(v.lessonVersion) ||
-    v.lessonVersion < 1
-  ) {
-    return false;
-  }
-  if (v.status !== 'in_progress' && v.status !== 'completed') return false;
-  if (
-    typeof v.currentStepIndex !== 'number' ||
-    !Number.isInteger(v.currentStepIndex) ||
-    v.currentStepIndex < 0
-  ) {
-    return false;
-  }
-  if (
-    v.selectedOptionId !== undefined &&
-    (typeof v.selectedOptionId !== 'string' || !v.selectedOptionId)
-  ) {
-    return false;
-  }
-  if (!isValidIso(v.updatedAt)) return false;
-  if (v.completedAt !== undefined && !isValidIso(v.completedAt)) return false;
-  if (v.reviewDueAt !== undefined && !isValidIso(v.reviewDueAt)) return false;
-  return true;
+  return validateLessonProgressRecord(v).ok;
 }
 
 function parsePreferences(v: unknown): { prefs: GuestPreferences; valid: boolean } {
@@ -211,69 +168,31 @@ function parseGuideSteps(v: unknown): { map: Record<string, string[]>; valid: bo
   return { map: out, valid };
 }
 
-function recordKey(lessonId: string, lessonVersion: number): string {
-  return `${lessonId}::v${lessonVersion}`;
-}
-
-function pickPreferredRecord(
-  a: LessonProgressRecord,
-  b: LessonProgressRecord,
-): LessonProgressRecord {
-  if (a.status === 'completed' && b.status !== 'completed') return a;
-  if (b.status === 'completed' && a.status !== 'completed') return b;
-  if (a.status === 'completed' && b.status === 'completed') {
-    const aTime = Date.parse(a.completedAt ?? a.updatedAt);
-    const bTime = Date.parse(b.completedAt ?? b.updatedAt);
-    return bTime > aTime ? b : a;
-  }
-  return Date.parse(b.updatedAt) > Date.parse(a.updatedAt) ? b : a;
-}
-
-export function deduplicateRecords(records: LessonProgressRecord[]): LessonProgressRecord[] {
-  const map = new Map<string, LessonProgressRecord>();
-  for (const rec of records) {
-    const key = recordKey(rec.lessonId, rec.lessonVersion);
-    const existing = map.get(key);
-    map.set(key, existing ? pickPreferredRecord(existing, rec) : rec);
-  }
-  return Array.from(map.values());
-}
-
 /**
- * Idempotent merge for future P1 account sync:
- * merge(merge(a, b), b) === merge(a, b) with no duplicate (lessonId, lessonVersion) rows.
+ * Explicit boundary converters matching @sabilo/contracts
+ * (GuestProgressStore & GuestPreferences), validated by the shared runtime validators.
  */
-export function mergeProgressRecords(
-  localRecords: LessonProgressRecord[],
-  remoteRecords: LessonProgressRecord[],
-): LessonProgressRecord[] {
-  return deduplicateRecords([...localRecords, ...remoteRecords]);
-}
-
-/**
- * Explicit boundary converters matching packages/contracts (GuestProgressStore & GuestPreferences).
- */
-export function toSharedGuestProgressStore(
-  store: GuestProgressStore,
-): SharedGuestProgressStore {
-  return {
+export function toSharedGuestProgressStore(store: GuestProgressStore): SharedGuestProgressStore {
+  const candidate: SharedGuestProgressStore = {
     schemaVersion: SCHEMA_VERSION,
     anonymousId: store.anonymousId,
-    records: deduplicateRecords(store.records),
+    records: deduplicateProgressRecords(store.records),
     rehearsedGuideSteps: { ...store.rehearsedGuideSteps },
   };
+  const checked = validateGuestProgressStore(candidate);
+  return checked.ok ? checked.data : candidate;
 }
 
-export function toSharedGuestPreferences(
-  store: GuestProgressStore,
-): SharedGuestPreferences {
-  return {
+export function toSharedGuestPreferences(store: GuestProgressStore): SharedGuestPreferences {
+  const candidate: SharedGuestPreferences = {
     schemaVersion: SCHEMA_VERSION,
     startingPoint: store.startingPoint,
     onboardingCompleted: store.startingPoint !== null,
     draftSandboxEnabled: store.preferences.reviewSandboxEnabled,
     updatedAt: store.updatedAt ?? new Date().toISOString(),
   };
+  const checked = validateGuestPreferences(candidate);
+  return checked.ok ? checked.data : candidate;
 }
 
 export async function loadGuestProgress(
@@ -329,8 +248,9 @@ export async function loadGuestProgress(
 
       if (recordsIsArray) {
         for (const item of parsed.records as unknown[]) {
-          if (isValidLessonProgressRecord(item)) {
-            validRecords.push(item);
+          const checked = validateLessonProgressRecord(item);
+          if (checked.ok) {
+            validRecords.push(checked.data);
           } else {
             droppedCount += 1;
           }
@@ -347,7 +267,7 @@ export async function loadGuestProgress(
         schemaVersion: SCHEMA_VERSION,
         anonymousId: hasValidId ? (parsed.anonymousId as string) : generateAnonymousId(),
         startingPoint: sp.value,
-        records: deduplicateRecords(validRecords),
+        records: deduplicateProgressRecords(validRecords),
         rehearsedGuideSteps: guidesMap,
         preferences: prefs,
         updatedAt: isValidIso(parsed.updatedAt) ? parsed.updatedAt : new Date().toISOString(),
@@ -536,7 +456,5 @@ export function getLessonRecord(
   lessonId: string,
   lessonVersion: number,
 ): LessonProgressRecord | undefined {
-  return store.records.find(
-    (r) => r.lessonId === lessonId && r.lessonVersion === lessonVersion,
-  );
+  return store.records.find((r) => r.lessonId === lessonId && r.lessonVersion === lessonVersion);
 }
