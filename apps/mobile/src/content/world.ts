@@ -130,7 +130,7 @@ export const CHAPTERS: Chapter[] = [
     order: 2,
     title: 'Obligations',
     place: 'The caravan road',
-    intro: 'What worship asks of you, one stop at a time.',
+    intro: 'What each pillar means, one stop at a time.',
     host: 'jamal',
     colors: {
       sky: '#FF8A5C',
@@ -142,19 +142,31 @@ export const CHAPTERS: Chapter[] = [
       soft: '#FFE6E0',
       onSky: '#3D1408',
     },
-    units: ['Purification', 'Prayer', 'Zakah', 'Fasting', 'Hajj'].map((title, i) => ({
-      id: `obligations-${i + 1}`,
-      title,
-      mastery: '',
-      lessonIds: [],
-      planned: [
-        ['Why clean matters', 'What breaks wudu', 'Washing well'],
-        ['The five times', 'What a prayer contains', 'Praying with others'],
-        ['Who gives', 'Who receives', 'Giving well'],
-        ['Who fasts', 'A fasting day', 'When you cannot fast'],
-        ['What Hajj is', 'The days of Hajj', 'Coming home'],
-      ][i]!,
-    })),
+    units: [
+      {
+        id: 'obligations-1',
+        title: 'What it is built on',
+        mastery: 'You can name the five pillars and explain why prayer is like a river.',
+        lessonIds: ['duty-pillars', 'duty-purity', 'duty-prayer'],
+        planned: [],
+        chest: { sparks: 40, outfitId: 'jamal-dawn' },
+      },
+      {
+        id: 'obligations-2',
+        title: 'Giving, fasting, travelling',
+        mastery: 'You can explain what zakah, fasting and Hajj ask of someone.',
+        lessonIds: ['duty-zakah', 'duty-fasting', 'duty-hajj'],
+        planned: [],
+        chest: { sparks: 40, outfitId: 'fanoos-sea' },
+      },
+      {
+        id: 'obligations-3',
+        title: 'How to do them',
+        mastery: '',
+        lessonIds: [],
+        planned: ['Wudu in detail', 'Prayer in detail', 'When you are ill or travelling'],
+      },
+    ],
   },
   {
     id: 'morals',

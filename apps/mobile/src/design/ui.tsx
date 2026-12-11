@@ -404,7 +404,7 @@ export function ArabicPassage({
         ]}
         maxFontSizeMultiplier={1.5}
       >
-        “{translation}”
+        {translation}
       </Text>
     </View>
   );
@@ -598,7 +598,8 @@ const styles = StyleSheet.create({
   },
   buttonText: { backgroundColor: 'transparent', minHeight: 48 },
   buttonPressed: { borderBottomWidth: 2, marginTop: 2 },
-  buttonDisabled: { opacity: 0.45 },
+  // Solid and legible: a switched-off button often explains why it is off.
+  buttonDisabled: { backgroundColor: colors.border, borderBottomColor: colors.borderStrong },
   buttonLabel: { fontFamily: fonts.display, textAlign: 'center' },
   buttonLabelLight: { color: colors.surface },
   buttonLabelOnDark: { color: colors.goldInk },

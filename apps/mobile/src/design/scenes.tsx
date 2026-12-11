@@ -5,16 +5,13 @@ import type { Chapter, ChapterId } from '../content/world';
 
 type Colors = Chapter['colors'];
 const STARS = [
-  [28, 34, 2.2],
-  [66, 58, 1.5],
-  [104, 24, 1.8],
+  // Kept clear of the chapter title.
   [148, 48, 1.4],
   [196, 20, 2.3],
   [238, 52, 1.5],
   [292, 30, 2],
   [332, 62, 1.6],
   [318, 96, 1.3],
-  [44, 92, 1.4],
 ] as const;
 
 const palm = (x: number, y: number, k: number, trunk: string, leaf: string) => (

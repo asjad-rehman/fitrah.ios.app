@@ -51,10 +51,10 @@ function RootNavigator() {
         contentStyle: { backgroundColor: colors.canvas },
       }}
     >
-      <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
-      <Stack.Screen name="lesson/[slug]" options={{ headerShown: false }} />
-      <Stack.Screen name="review" options={{ headerShown: false }} />
-      <Stack.Screen name="map" options={{ headerShown: false }} />
+      <Stack.Screen name="(tabs)" options={{ title: 'Sabilo', headerShown: false }} />
+      <Stack.Screen name="lesson/[slug]" options={{ title: 'Lesson', headerShown: false }} />
+      <Stack.Screen name="review" options={{ title: 'Review', headerShown: false }} />
+      <Stack.Screen name="map" options={{ title: 'Map', headerShown: false }} />
       <Stack.Screen name="support" options={{ title: 'Support Sabilo' }} />
       <Stack.Screen name="dev-cast" options={{ title: 'Cast (development)' }} />
       <Stack.Screen

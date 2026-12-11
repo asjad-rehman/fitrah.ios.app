@@ -2,15 +2,16 @@ import type { SourceRecord } from '../contracts';
 import { buildChapter, choose, type Draft } from './build';
 import { RIYAD } from './riyadText';
 
-const BOOK = 'src-nawawi-riyad';
+export const BOOK = 'src-nawawi-riyad';
 
-export const moralsSources: SourceRecord[] = [
+/** Shared by Morals and Obligations. */
+export const riyadSources: SourceRecord[] = [
   {
     id: BOOK,
     type: 'hadith',
     work: 'Riyad al-Salihin, by Yahya ibn Sharaf al-Nawawi (d. 676 AH)',
     locator:
-      'Hadith number shown on each quote, marked there as agreed upon by al-Bukhari and Muslim; Arabic Wikisource text, opened 11 December 2026. Not yet compared with a printed edition.',
+      'Hadith number shown on each quote, marked there as agreed upon by al-Bukhari and Muslim unless it says otherwise; Arabic Wikisource text, opened 11 December 2026. Not yet compared with a printed edition.',
     translationAttribution: 'Sabilo draft English. Not reviewed.',
     license: 'Classical text, public domain',
     url: 'https://ar.wikisource.org/wiki/رياض_الصالحين',
@@ -261,7 +262,7 @@ const DRAFTS: Draft[] = [
     play: [
       {
         title: 'Again and again',
-        body: ['The Prophet ﷺ describes advice he was given about neighbours.'],
+        body: ['The Prophet (peace be upon him) describes advice he was given about neighbours.'],
         passage: RIYAD.neighbour,
       },
       {
@@ -325,9 +326,9 @@ const DRAFTS: Draft[] = [
         id: 'mercy-order',
         prompt: 'Put the story in order.',
         items: [
-          'The Prophet ﷺ kisses al-Hasan',
+          'The Prophet (peace be upon him) kisses al-Hasan',
           'Al-Aqra says he never kissed his ten children',
-          'The Prophet ﷺ speaks about showing mercy',
+          'The Prophet (peace be upon him) speaks about showing mercy',
         ],
         takeaway: 'The answer turns a family moment into a rule.',
       },

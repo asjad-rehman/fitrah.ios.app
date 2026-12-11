@@ -448,11 +448,11 @@ const DRAFTS: Draft[] = [
   {
     id: 'tahawi-prophet',
     title: 'The last of the prophets',
-    objective: 'Explain the titles the creed gives the Prophet Muhammad ﷺ.',
+    objective: 'Explain the titles the creed gives the Prophet Muhammad (peace be upon him).',
     play: [
       {
         title: 'Seven titles',
-        body: ['The creed turns to the Prophet Muhammad ﷺ.'],
+        body: ['The creed turns to the Prophet Muhammad (peace be upon him).'],
         passage: quote('prophet'),
       },
       {
@@ -784,7 +784,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'Speaking up for others',
         body: [
-          'Intercession means asking on behalf of someone else. Al-Maydani says the Prophet ﷺ will intercede for all creation, to relieve them from the long standing.',
+          'Intercession means asking on behalf of someone else. Al-Maydani says the Prophet (peace be upon him) will intercede for all creation, to relieve them from the long standing.',
         ],
         passage: quote('intercession'),
       },
@@ -1043,7 +1043,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'Who is a Companion?',
         body: [
-          "Al-Maydani gives Ibn Hajar's definition: someone who met the Prophet ﷺ, believing in him, and died as a Muslim.",
+          "Al-Maydani gives Ibn Hajar's definition: someone who met the Prophet (peace be upon him), believing in him, and died as a Muslim.",
           'Others said "saw" in place of "met". He prefers "met", because some Companions were blind, such as Ibn Umm Maktum.',
         ],
       },
@@ -1052,7 +1052,7 @@ const DRAFTS: Draft[] = [
         id: 'companions-gap',
         prompt: 'Which word does he prefer?',
         before: 'Someone who',
-        after: 'the Prophet ﷺ, believing in him.',
+        after: 'the Prophet (peace be upon him), believing in him.',
         options: ['met', 'saw', 'heard of'],
         answer: 'met',
         takeaway: 'One careful word keeps a blind Companion in the definition.',

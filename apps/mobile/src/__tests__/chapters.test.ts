@@ -4,6 +4,7 @@ import { activityProblems, shuffled } from '../content/activities.ts';
 import { mobileContentAdapter } from '../content/adapter.ts';
 import { beliefBeats, beliefLessons } from '../content/chapters/belief.ts';
 import { moralsBeats, moralsLessons } from '../content/chapters/morals.ts';
+import { obligationsBeats, obligationsLessons } from '../content/chapters/obligations.ts';
 import { RIYAD } from '../content/chapters/riyadText.ts';
 import { TAHAWI } from '../content/chapters/tahawiText.ts';
 import { CHAPTERS } from '../content/world.ts';
@@ -39,6 +40,13 @@ const WRITTEN = [
     name: 'Morals',
     lessons: moralsLessons,
     beats: moralsBeats,
+    quotes: RIYAD,
+    sources: ['src-nawawi-riyad'],
+  },
+  {
+    name: 'Obligations',
+    lessons: obligationsLessons,
+    beats: obligationsBeats,
     quotes: RIYAD,
     sources: ['src-nawawi-riyad'],
   },

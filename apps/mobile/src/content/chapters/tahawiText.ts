@@ -66,9 +66,9 @@ export const TAHAWI = {
   },
   ascent: {
     arabic:
-      'والمعراج حق، وقد أسرى بالنبي ﷺ، وعرج بشخصه في اليقظة إلى السماء، ثم إلى حيث شاء الله من العلا',
+      'والمعراج حق، وقد أسرى بالنبي صلى الله عليه وسلم، وعرج بشخصه في اليقظة إلى السماء، ثم إلى حيث شاء الله من العلا',
     english:
-      'The ascent is true. The Prophet ﷺ was taken by night and raised in person, while awake, to the heavens, then to wherever God willed of the heights.',
+      'The ascent is true. The Prophet (peace be upon him) was taken by night and raised in person, while awake, to the heavens, then to wherever God willed of the heights.',
   },
   basin: {
     arabic: 'والحوض الذي أكرمه الله تعالى به غياثا لأمته حق.',
@@ -103,9 +103,10 @@ export const TAHAWI = {
       'Feeling safe and giving up hope both carry a person away from the religion of Islam. For the people of the qibla, the way of truth lies between them.',
   },
   companions: {
-    arabic: 'ونحب أصحاب رسول الله ﷺ، ولا نفرط في حب أحد منهم، ولا نتبرأ من أحد منهم',
+    arabic:
+      'ونحب أصحاب رسول الله صلى الله عليه وسلم، ولا نفرط في حب أحد منهم، ولا نتبرأ من أحد منهم',
     english:
-      'We love the Companions of the Messenger of God ﷺ. We do not go too far in loving any one of them, and we do not disown any one of them.',
+      'We love the Companions of the Messenger of God (peace be upon him). We do not go too far in loving any one of them, and we do not disown any one of them.',
   },
   balance: {
     arabic: 'وهو بين الغلو والتقصير، وبين التشبيه والتعطيل، وبين الجبر والقدر، وبين الأمن والإياس.',

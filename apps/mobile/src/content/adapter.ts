@@ -1,6 +1,8 @@
 import { activityFromExercise, type Beat } from './activities';
 import { beliefBeats } from './chapters/belief';
 import { moralsBeats } from './chapters/morals';
+import { obligationsBeats } from './chapters/obligations';
+
 import {
   CONTRACT_VERSION,
   indexCatalogResponse,
@@ -92,6 +94,13 @@ export interface ContentAdapter {
   getPublishedCount(): { lessons: number; guides: number };
 }
 
+/** Playing order for every lesson written for the app, by lesson id. */
+export const WRITTEN_BEATS: Record<string, Beat[]> = {
+  ...beliefBeats,
+  ...moralsBeats,
+  ...obligationsBeats,
+};
+
 const publishedProjection = getPublishedCatalog(draftCatalog);
 const sandboxProjection = getDraftSandboxCatalog(draftCatalog);
 
@@ -127,7 +136,7 @@ export const mobileContentAdapter: ContentAdapter = {
 
   getBeats(lesson, options) {
     if (!this.getLessonBySlug(lesson.slug, options)) return [];
-    const written = beliefBeats[lesson.id] ?? moralsBeats[lesson.id];
+    const written = WRITTEN_BEATS[lesson.id];
     if (written) return written;
     return [
       ...lesson.steps.map((_, step): Beat => ({ type: 'read', step })),

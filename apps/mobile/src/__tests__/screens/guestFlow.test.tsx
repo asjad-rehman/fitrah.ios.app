@@ -9,13 +9,15 @@ import {
 } from 'expo-router/testing-library';
 import { AccessibilityInfo, Animated } from 'react-native';
 import type { Activity } from '../../content/activities';
-import { beliefBeats, beliefLessons } from '../../content/chapters/belief';
-import { moralsBeats, moralsLessons } from '../../content/chapters/morals';
+import { WRITTEN_BEATS, mobileContentAdapter } from '../../content/adapter';
 import { GAME_STORAGE_KEY, type GameState } from '../../state/game';
 import { PROGRESS_STORAGE_KEY, createEmptyGuestStore } from '../../state/storage';
 import type { GuestProgressStore } from '../../state/storage';
 
 const LESSON = 'lesson-believe-who-is-allah';
+const WRITTEN = mobileContentAdapter
+  .getCatalog({ includeDraftSandbox: true })
+  .lessons.filter((l) => WRITTEN_BEATS[l.id]);
 
 async function saveGuest(patch: Partial<GuestProgressStore> = {}) {
   const empty = createEmptyGuestStore();
@@ -119,12 +121,12 @@ describe('lesson', () => {
     expect((await savedGuest()).records[0]?.status).toBe('completed');
   });
 
-  it.each([...beliefLessons, ...moralsLessons].map((l) => [l.title, l] as const))(
+  it.each(WRITTEN.map((l) => [l.title, l] as const))(
     'can be played to the end: %s',
     async (_, lesson) => {
       await saveGuest();
       await open(`/lesson/${lesson.slug}`);
-      const beats = (beliefBeats[lesson.id] ?? moralsBeats[lesson.id])!;
+      const beats = WRITTEN_BEATS[lesson.id]!;
       for (const [i, beat] of beats.entries()) {
         const next = i === beats.length - 1 ? 'Complete lesson' : 'Continue';
         if (beat.type === 'read') await screen.findByText(lesson.steps[beat.step]!.title);
