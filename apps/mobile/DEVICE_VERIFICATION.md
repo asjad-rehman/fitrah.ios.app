@@ -1,9 +1,14 @@
 # Sabilo Mobile — Reproducible iOS & Android Device Verification Checklist
 
-> **Current status:** Both native bundles export, and all 19 mobile tests pass against the merged shared contracts. iOS simulator evidence is recorded below. Mobile P0 still requires the remaining device and accessibility checks.
+> **Current status (`1b2de68`):** The guest flow has been run on an iOS simulator and an Android emulator. Screen readers, reduced motion, and physical devices have not been tested, so mobile P0 is not complete.
 >
-> - **Baseline iOS Simulator pass (commit `f8aaa90`):** Independently observed on macOS, Node 22, iPhone 17 Pro simulator (iOS 26.5) — core guest onboarding, 0 published lessons, opt-in Draft Review Sandbox, Arabic RTL, Step 2 relaunch/resume, comprehension feedback/completion, direct Practice cards, and Ask unavailable worked; one UI defect was noted (advancing Step 1 → Step 2 retained scroll offset above the new heading).
-> - **Redesigned UI & scroll-to-top fix:** Implemented in `feat/mobile-guest-experience` and verified via TypeScript, 19/19 unit tests, Expo Doctor (20/20), and iOS/Android Hermes bundle exports. **Live simulator/device verification of the redesigned UI, the scroll-to-top fix, iOS VoiceOver/Dynamic Type/reset/guide persistence, and all Android flows remains pending** because this Linux environment cannot run Xcode Simulator or Android Emulator.
+> **Not yet verified:**
+>
+> - VoiceOver and TalkBack spoken output and focus order on either platform. Labels were only read from Android's accessibility tree.
+> - Reduced motion, offline launch, and any physical device.
+> - iOS lesson completion and Practice step persistence on the redesigned UI (last seen on iOS at `f8aaa90`; passed on Android at `1b2de68`).
+> - Two-Rakah and First Ramadan guides on Android, and guides with the Sandbox off. Only Guided Wudu was opened.
+> - Automated tests for the screen-level fixes in `1b2de68`. They were checked on device only; the unit tests cover storage and contracts.
 
 ## Prerequisites & Launch
 
@@ -48,8 +53,9 @@ npm run doctor
 
 ## Evidence Log
 
-| Platform             | Device / OS                        | Build / Commit                        | Result                                            | Notes / Screenshots                                                                                                                              |
-| -------------------- | ---------------------------------- | ------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
-| iOS (Baseline)       | iPhone 17 Pro Simulator / iOS 26.5 | `f8aaa90`                             | Core flows observed; 1 scroll-offset defect found | Step 1 → Step 2 retained scroll offset; VoiceOver, Dynamic Type, reset, guide persistence not yet run                                            |
-| iOS (Redesigned)     | iPhone 17 Pro Simulator / iOS 26.5 | `ea70ed3`                             | Native build and launch passed                    | Journey, sandbox notice, learning badges and navigation rendered. Step 1 → Step 2 returned to the top with the heading and progress bar visible. |
-| Android (Redesigned) | _Pending emulator/device run_      | Latest `feat/mobile-guest-experience` | Bundle export passed; live UI pending             | Full walkthrough pending on Android Emulator or USB device                                                                                       |
+| Platform               | Device / OS                        | Build / Commit | Result                                            | Notes / Screenshots                                                                                                                                                                                                                                    |
+| ---------------------- | ---------------------------------- | -------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| iOS (Baseline)         | iPhone 17 Pro Simulator / iOS 26.5 | `f8aaa90`      | Core flows observed; 1 scroll-offset defect found | Step 1 → Step 2 retained scroll offset; VoiceOver, Dynamic Type, reset, guide persistence not yet run                                                                                                                                                  |
+| iOS (Redesigned)       | iPhone 17 Pro Simulator / iOS 26.5 | `ea70ed3`      | Native build and launch passed                    | Journey, sandbox notice, learning badges and navigation rendered. Step 1 → Step 2 returned to the top with the heading and progress bar visible.                                                                                                       |
+| iOS (Device audit)     | iPhone 17 Pro Simulator / iOS 26.5 | `1b2de68`      | Passed for the flows listed                       | Reset, onboarding to Journey, Step 2 resume from a cold link, back navigation, Arabic rendering, Ask keyboard and 503 reply, `accessibility-large` text.                                                                                               |
+| Android (Device audit) | Pixel 7 AVD / Android 15 (arm64)   | `1b2de68`      | Passed for the flows listed                       | Onboarding, 0 published lessons, Sandbox banner, Step 2 resume after force-stop and cold link, system back, wrong and right answers, completion, Guided Wudu steps after restart, Ask keyboard and replies, reset, 1.5x font. No crashes or JS errors. |
