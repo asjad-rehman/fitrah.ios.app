@@ -42,7 +42,14 @@ const house = (x: number, w: number, h: number, fill: string, dark: string, dome
 const LAND: Record<ChapterId, (c: Colors) => ReactNode> = {
   camp: (c) => (
     <G>
+      <Circle cx={282} cy={78} r={44} fill="#FFF1BB" opacity={0.22} />
+      <Circle cx={282} cy={78} r={36} fill="#FFF1BB" opacity={0.4} />
       <Circle cx={282} cy={78} r={30} fill="#FFF3C9" />
+      <Path
+        d="M0 134 Q46 108 87 129 T167 125 Q210 103 244 120 T360 111 V172 H0Z"
+        fill="#E6B98A"
+        opacity={0.65}
+      />
       <Path d="M0 150 Q80 112 176 146 T360 128 V220 H0 Z" fill={c.land} />
       <G transform="translate(22 46) scale(0.74)">
         <Path d="M62 176 L112 96 L166 176 Z" fill="#F4EBDC" />
@@ -50,8 +57,22 @@ const LAND: Record<ChapterId, (c: Colors) => ReactNode> = {
         <Path d="M112 112 L97 176 H124 Z" fill="#8A4B22" />
         <Path d="M112 96 V84 L128 90 L112 94" fill="#C8442E" stroke="#8A4B22" strokeWidth={2.5} />
       </G>
+      <Path d="M53 172L75 133m12 0 36 40" fill="none" stroke="#9B754B" strokeWidth={1.3} />
       {palm(318, 168, 1, c.landDark, '#2C7F4D')}
       <Path d="M0 178 Q120 150 230 176 T360 166 V220 H0 Z" fill={c.landDark} opacity={0.55} />
+      <Path
+        d="M153 167 Q123 177 162 186 T169 220 H224 Q244 197 188 184 T159 168Z"
+        fill="#F3D59D"
+        opacity={0.8}
+      />
+      <Path
+        d="M9 194q21-7 36-4m222-2q19-5 36-2m-264 16q11-4 19-3"
+        fill="none"
+        stroke="#FFE7AF"
+        strokeWidth={2}
+        strokeLinecap="round"
+        opacity={0.65}
+      />
     </G>
   ),
   belief: (c) => (
