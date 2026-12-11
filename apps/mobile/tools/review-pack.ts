@@ -1,0 +1,130 @@
+/**
+ * Writes every draft lesson into one printable page for a scholar to review:
+ *   npm run review-pack            -> dist/review-pack.html
+ * It reads the same content the app plays, so it cannot drift from it. Nothing here
+ * changes a lesson's status; approval is recorded in the content itself.
+ */
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import type { Activity } from '../src/content/activities';
+import { mobileContentAdapter } from '../src/content/adapter';
+import type { Lesson } from '../src/content/contracts';
+import { CHAPTERS } from '../src/content/world';
+
+const DRAFTS = { includeDraftSandbox: true };
+const { lessons } = mobileContentAdapter.getCatalog(DRAFTS);
+const lessonById = new Map(lessons.map((l) => [l.id, l]));
+
+const esc = (s: string) =>
+  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const list = (items: string[], tag = 'ul') =>
+  `<${tag}>${items.map((i) => `<li>${i}</li>`).join('')}</${tag}>`;
+const right = (s: string) => `<b class="right">${esc(s)}</b>`;
+
+function exercise(a: Activity): string {
+  const body = {
+    choose: () =>
+      a.kind === 'choose' &&
+      list(
+        a.options.map(
+          (o) =>
+            `${o.id === a.answer ? right(o.label) : esc(o.label)}<br><i>${esc(o.feedback)}</i>`,
+        ),
+      ),
+    match: () =>
+      a.kind === 'match' && list(a.pairs.map((p) => `${esc(p.left)} = ${right(p.right)}`)),
+    order: () => a.kind === 'order' && list(a.items.map(esc), 'ol'),
+    gap: () =>
+      a.kind === 'gap' &&
+      `<p>${esc(a.before)} ${right(a.answer)} ${esc(a.after)}</p><p><i>Other choices: ${esc(
+        a.options.filter((o) => o !== a.answer).join(', '),
+      )}</i></p>`,
+    sort: () =>
+      a.kind === 'sort' &&
+      list(a.items.map((i) => `${esc(i.label)} = ${right(a.bins[i.bin])}<br><i>${esc(i.why)}</i>`)),
+    spot: () =>
+      a.kind === 'spot' &&
+      list(
+        a.statements.map((s) => `${s.right ? right(s.text) : esc(s.text)}<br><i>${esc(s.why)}</i>`),
+      ),
+  }[a.kind]();
+  return `<div class="exercise"><h4>Question: ${esc(a.prompt)}</h4>${body}<p>Shown afterwards: ${esc(a.takeaway)}</p></div>`;
+}
+
+function card(step: Lesson['steps'][number]): string {
+  const x = step.excerpt;
+  return `<div class="card"><h4>${esc(step.title)}</h4>${step.body.map((p) => `<p>${esc(p)}</p>`).join('')}${
+    x
+      ? `<figure><figcaption>${esc(x.label ?? '')}</figcaption><p class="ar" lang="ar" dir="rtl">${esc(x.arabic)}</p><p>${esc(x.translation)}</p></figure>`
+      : ''
+  }${step.schoolNote ? `<p class="note">Note shown to the learner: ${esc(step.schoolNote)}</p>` : ''}</div>`;
+}
+
+function lessonPage(lesson: Lesson): string {
+  const beats = mobileContentAdapter.getBeats(lesson, DRAFTS);
+  const cited = mobileContentAdapter.getSourcesByIds(lesson.sourceIds, DRAFTS).map((s) => {
+    const name = s.url ? `<a href="${esc(s.url)}">${esc(s.work)}</a>` : esc(s.work);
+    return `${name}. ${esc(s.locator)}`;
+  });
+  return `<article id="${esc(lesson.id)}"><h3>${esc(lesson.title)}</h3>
+<p class="meta">${esc(lesson.id)}, version ${lesson.version}, ${esc(lesson.status)}. ${esc(lesson.schoolScope ?? '')}</p>
+<p><b>Aim:</b> ${esc(lesson.objective)}</p>
+${lesson.review.notes ? `<p class="ask"><b>Please check:</b> ${esc(lesson.review.notes)}</p>` : ''}
+${beats.map((b) => (b.type === 'read' ? card(lesson.steps[b.step]!) : exercise(b.activity))).join('\n')}
+<details open><summary>Sources</summary>${list(cited)}</details>
+<div class="verdict"><p><span class="box"></span> Approve <span class="box"></span> Approve with the changes written here <span class="box"></span> Do not publish</p><p class="line">Corrections</p><p class="line"></p><p class="line"></p><p class="line">Name, role and date</p></div></article>`;
+}
+
+const chapters = CHAPTERS.map((c) => ({
+  ...c,
+  units: c.units
+    .map((u) => ({
+      ...u,
+      lessons: u.lessonIds.flatMap((id) => lessonById.get(id) ?? []),
+    }))
+    .filter((u) => u.lessons.length),
+})).filter((c) => c.units.length);
+const count = chapters.flatMap((c) => c.units.flatMap((u) => u.lessons)).length;
+if (count !== lessons.length) throw new Error(`${lessons.length - count} lessons are in no unit`);
+
+const font = readFileSync(
+  new URL(
+    '../node_modules/@expo-google-fonts/amiri/400Regular/Amiri_400Regular.ttf',
+    import.meta.url,
+  ),
+).toString('base64');
+const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sabilo lessons for review</title><style>
+@font-face{font-family:Amiri;src:url(data:font/ttf;base64,${font})}
+body{font:16px/1.55 system-ui,sans-serif;color:#17342e;max-width:46rem;margin:0 auto;padding:2rem 1.25rem}
+h1{font-size:2rem;line-height:1.2}h2{font-size:1.6rem;margin-top:3.5rem;border-bottom:3px solid #0b7a63;padding-bottom:.4rem}
+h3{font-size:1.3rem;margin:0}h4{font-size:1rem;margin:0 0 .35rem}p{margin:.4rem 0}a{color:#075445}
+article{margin:2rem 0;padding-top:1.25rem;border-top:1px solid #a9c4bc}.meta{color:#4b635c;font-size:.875rem}
+.card,.exercise{margin:1.1rem 0;break-inside:avoid}.exercise{padding-left:1rem;border-left:3px solid #ffc233}
+figure{margin:.75rem 0;padding:.75rem 1rem;background:#f0f8f6}figcaption{font-size:.875rem;color:#4b635c}
+.ar{font:1.75rem/2.1 Amiri,serif;text-align:right}.right{color:#075445}.ask{background:#fff3d1;padding:.6rem .8rem}.note{font-size:.94rem}
+.verdict{break-inside:avoid;margin-top:1.25rem}.line{border-bottom:1px solid #7d948d;min-height:1.9rem;color:#4b635c;font-size:.875rem}
+.box{display:inline-block;width:.9rem;height:.9rem;border:1.5px solid #17342e;margin:0 .3rem 0 1rem;vertical-align:-.1rem}.box:first-child{margin-left:0}
+ul,ol{margin:.3rem 0;padding-left:1.3rem}li{margin:.3rem 0}summary{font-weight:600}
+@media print{body{padding:0;font-size:11pt}h2{break-before:page}a{color:inherit}}
+</style></head><body>
+<h1>Sabilo lessons for review</h1>
+<p>${count} lessons, all drafts. None of them can appear as guidance in the app until a qualified reviewer approves it.</p>
+<p>The wording was drafted with AI help from the sources listed under each lesson. The Arabic was copied by script from online texts and has not been compared with printed editions. The English translations are our own drafts. Please correct anything: the Arabic, the translation, the explanation, the answers marked right, and anything missing that a learner needs to know.</p>
+<p>The right answers are shown in <b class="right">bold green</b>.</p>
+${chapters
+  .map(
+    (c) =>
+      `<h4>${esc(c.title)}</h4>${list(c.units.flatMap((u) => u.lessons.map((l) => `<a href="#${esc(l.id)}">${esc(l.title)}</a>, in ${esc(u.title)}`)))}`,
+  )
+  .join('')}
+${chapters
+  .map(
+    (c) =>
+      `<h2>${esc(c.title)}</h2>${c.units.map((u) => u.lessons.map(lessonPage).join('')).join('')}`,
+  )
+  .join('')}
+</body></html>`;
+
+const out = process.argv[2] ?? 'dist/review-pack.html';
+mkdirSync(out.includes('/') ? out.slice(0, out.lastIndexOf('/')) : '.', { recursive: true });
+writeFileSync(out, html);
+console.log(`${count} lessons written to ${out}`);

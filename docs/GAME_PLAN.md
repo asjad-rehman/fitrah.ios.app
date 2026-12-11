@@ -27,7 +27,7 @@ Not built yet:
 
 Before any lesson can be published:
 
-- A qualified scholar reviews it. Each lesson carries review notes in its `review.notes`.
+- A qualified scholar reviews it. Each lesson carries review notes in its `review.notes`. `npm run review-pack` in `apps/mobile` writes every lesson, quote, answer and source into one printable page with room for the reviewer's decision.
 - The Arabic is compared with a printed edition. The creed was compared with a scan of a second edition, where the scan garbled some words. The Quran text agrees letter for letter between two online services. The hadith, al-Qurtubi and al-Ghazali have each been read in one digital text only.
 
 ## Characters
