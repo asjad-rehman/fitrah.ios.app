@@ -517,6 +517,48 @@
     "url": "https://app.turath.io/book/1681?print_page=2%2C48",
     "result": "same words"
   },
+  "bukhari/forgotPrayer": {
+    "book": "صحيح البخاري",
+    "vol": "1",
+    "pages": [328],
+    "url": "https://app.turath.io/book/1376?print_page=1%2C328",
+    "result": "same words"
+  },
+  "bukhari/forgotFast": {
+    "book": "صحيح البخاري",
+    "vol": "2",
+    "pages": [215],
+    "url": "https://app.turath.io/book/1376?print_page=2%2C215",
+    "result": "same words"
+  },
+  "bukhari/earth": {
+    "book": "صحيح البخاري",
+    "vol": "1",
+    "pages": [95],
+    "url": "https://app.turath.io/book/1681?print_page=1%2C95",
+    "result": "same words"
+  },
+  "bukhari/untilWudu": {
+    "book": "صحيح البخاري",
+    "vol": "1",
+    "pages": [39],
+    "url": "https://app.turath.io/book/1681?print_page=1%2C39",
+    "result": "same words"
+  },
+  "bukhari/mother": {
+    "book": "صحيح البخاري",
+    "vol": "3",
+    "pages": [170],
+    "url": "https://app.turath.io/book/1376?print_page=3%2C170",
+    "result": "same words"
+  },
+  "bukhari/five": {
+    "book": "صحيح البخاري",
+    "vol": "2",
+    "pages": [547],
+    "url": "https://app.turath.io/book/1376?print_page=2%2C547",
+    "result": "same words"
+  },
   "muslim/asked": {
     "book": "صحيح مسلم",
     "vol": "2",
@@ -536,6 +578,41 @@
     "vol": "1",
     "pages": [478],
     "url": "https://app.turath.io/book/1727?print_page=1%2C478",
+    "result": "same words"
+  },
+  "muslim/period": {
+    "book": "صحيح مسلم",
+    "vol": "1",
+    "pages": [265],
+    "url": "https://app.turath.io/book/1727?print_page=1%2C265",
+    "result": "same words"
+  },
+  "muslim/wipes": {
+    "book": "صحيح مسلم",
+    "vol": "1",
+    "pages": [112],
+    "url": "https://app.turath.io/book/1727?print_page=1%2C112",
+    "result": "same words"
+  },
+  "muslim/name": {
+    "book": "صحيح مسلم",
+    "vol": "3",
+    "pages": [1686, 1687],
+    "url": "https://app.turath.io/book/1727?print_page=3%2C1686",
+    "result": "same words"
+  },
+  "muslim/believe": {
+    "book": "صحيح مسلم",
+    "vol": "1",
+    "pages": [36],
+    "url": "https://app.turath.io/book/1727?print_page=1%2C36",
+    "result": "same words"
+  },
+  "muslim/doubts": {
+    "book": "صحيح مسلم",
+    "vol": "1",
+    "pages": [83],
+    "url": "https://app.turath.io/book/711?print_page=1%2C83",
     "result": "same words"
   },
   "scholars/ayah": {

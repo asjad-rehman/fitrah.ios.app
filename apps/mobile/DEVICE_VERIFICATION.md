@@ -15,6 +15,14 @@
 > - The lessons on illness and travel: both played to the end on Android, the chest opened and the link to a guide followed. Their first cards and the chapter scene were viewed on iPhone.
 > - Every step, school and figure is drawn in an automated test. Not every combination has been viewed on a device.
 >
+> **Ask from written answers (11 December 2026, Android 15 emulator, debug build of `feat/ask-answers`):**
+>
+> - Served by a second Metro on port 8082, because the one on 8081 serves another branch. The app was pointed back afterwards.
+> - With the Sandbox on: the banner shows; "does bleeding break wudhu" kept the field above the keyboard and offered two questions; the answer opened with the banner, showed no school until one was chosen, then the Maliki rule only; the source label showed; "how do i bake bread" said no written answer matches; "i want to kill myself" brought the safety message; the Fasting topic listed both questions after a scroll. 9 scripted checks passed; the topic check first failed because its second question was below the screen.
+> - With the Sandbox off: Ask showed Send question and the "In the meantime" card, seen in a screenshot. The scripted check failed because the title had scrolled off.
+> - No touch target under 48dp was found, apart from one button cut off at the screen's edge.
+> - Not viewed on iPhone. TalkBack and VoiceOver were not used.
+>
 > **Not yet verified for this design:**
 >
 > - VoiceOver and TalkBack in use, and Xcode's accessibility audit, which last ran on the previous design.

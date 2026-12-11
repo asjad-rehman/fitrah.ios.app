@@ -59,6 +59,10 @@ function RootNavigator() {
       <Stack.Screen name="support" options={{ title: 'Support Sabilo' }} />
       <Stack.Screen name="dev-cast" options={{ title: 'Cast (development)' }} />
       <Stack.Screen
+        name="answer/[id]"
+        options={{ title: 'Written answer', headerBackTitle: 'Back' }}
+      />
+      <Stack.Screen
         name="practice/[slug]"
         options={{ title: 'Practice Guide', headerBackTitle: 'Back' }}
       />

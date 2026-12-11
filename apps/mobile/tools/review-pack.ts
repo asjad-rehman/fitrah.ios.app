@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { passages } from './passages';
 import type { Activity } from '../src/content/activities';
 import { mobileContentAdapter } from '../src/content/adapter';
+import { ASK_TOPICS, DRAFT_ANSWERS, type DraftAnswer } from '../src/content/ask/answers';
 import type { Lesson } from '../src/content/contracts';
 import { hardshipGuides } from '../src/content/guides/hardship';
 import { PRACTICE_STEPS, practiceGuides, type School } from '../src/content/guides/practice';
@@ -160,6 +161,31 @@ ${beats.map((b) => (b.type === 'read' ? card(lesson.steps[b.step]!) : exercise(b
 ${verdict}</article>`;
 }
 
+function answerPage(answer: DraftAnswer): string {
+  const quoted = answer.passages
+    .map(
+      (p) =>
+        `<figure><figcaption>${esc(p.label)}</figcaption><p class="ar" lang="ar" dir="rtl">${esc(p.arabic)}</p><p>${esc(p.english)}</p>${inPrint(p.arabic) || (p.label.startsWith('Quran') ? '<p class="note">The Quran text agrees letter for letter between Tanzil and Quran.com.</p>' : '')}</figure>`,
+    )
+    .join('');
+  const rules = Object.entries(answer.schools ?? {}).map(
+    ([k, v]) => `<b>${NAMES[k as School]}:</b> ${esc(v)}`,
+  );
+  const links = [
+    ...(answer.lessonIds ?? []).map((id) => `lesson ${esc(lessonById.get(id)?.title ?? id)}`),
+    ...(answer.guideSlugs ?? []).map((slug) => `Practice guide ${esc(slug)}`),
+  ];
+  return `<article id="${esc(answer.id)}"><h3>${esc(answer.question)}</h3>
+<p class="meta">${esc(answer.id)}, version ${answer.version}, ${esc(answer.status)}. Also found by: ${esc(answer.phrasings.join(' / '))}</p>
+${answer.review.notes ? `<p class="ask"><b>Please check:</b> ${esc(answer.review.notes)}</p>` : ''}
+<p><b>${esc(answer.short)}</b></p>${answer.more.map((m) => `<p>${esc(m)}</p>`).join('')}
+${rules.length ? list(rules) : ''}${answer.caution ? `<p><i>Caution shown:</i> ${esc(answer.caution)}</p>` : ''}
+${quoted}${behind(answer.id)}
+${links.length ? `<p class="note">Links to: ${links.join(', ')}.</p>` : ''}
+<details open><summary>Sources</summary>${citations(answer.sourceIds)}</details>
+${verdict}</article>`;
+}
+
 const chapters = CHAPTERS.map((c) => ({
   ...c,
   units: c.units
@@ -193,7 +219,7 @@ ul,ol{margin:.3rem 0;padding-left:1.3rem}li{margin:.3rem 0}summary{font-weight:6
 @media print{body{padding:0;font-size:11pt}h2{break-before:page}a{color:inherit}}
 </style></head><body>
 <h1>Sabilo lessons for review</h1>
-<p>${count} lessons and ${guides.length} practice guides, all drafts. None of them can appear as guidance in the app until a qualified reviewer approves it.</p>
+<p>${count} lessons, ${guides.length} practice guides and ${DRAFT_ANSWERS.length} written answers for Ask, all drafts. None of them can appear as guidance in the app until a qualified reviewer approves it.</p>
 <p>The wording was drafted with AI help from the sources listed under each lesson. The Arabic was copied by script from online texts. Apart from the Quran and three everyday phrases (Bismillah, Allahu Akbar and the closing greeting), each passage was then compared word for word with a printed edition through Qaf (qaf.ai). Page numbers belong to the edition at the link, and where the exact page was not marked the range is given. That comparison is evidence for you, not a review. The English translations are our own drafts. Please correct anything: the Arabic, the translation, the explanation, the answers marked right, and anything missing that a learner needs to know.</p>
 <p>The right answers are shown in <b class="right">bold green</b>.</p>
 ${chapters
@@ -209,9 +235,19 @@ ${chapters
   )
   .join('')}
 <h2>Practice guides</h2>${guides.map(guidePage).join('')}
+<h2>Ask: answers written in advance</h2>
+<p>When someone types a question in Ask, the phone finds which of these questions fit and lets them choose one. Nothing is written at the time of asking. Where the schools differ, the person chooses a school and sees only its rule.</p>
+${ASK_TOPICS.map(
+  (t) =>
+    `<h4>${esc(t.title)}</h4>${DRAFT_ANSWERS.filter((a) => a.topic === t.id)
+      .map(answerPage)
+      .join('')}`,
+).join('')}
 </body></html>`;
 
 const out = process.argv[2] ?? 'dist/review-pack.html';
 mkdirSync(out.includes('/') ? out.slice(0, out.lastIndexOf('/')) : '.', { recursive: true });
 writeFileSync(out, html);
-console.log(`${count} lessons and ${guides.length} guides written to ${out}`);
+console.log(
+  `${count} lessons, ${guides.length} guides and ${DRAFT_ANSWERS.length} answers written to ${out}`,
+);

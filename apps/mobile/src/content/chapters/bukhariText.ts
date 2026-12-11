@@ -100,4 +100,41 @@ export const BUKHARI = {
     english:
       'I had haemorrhoids, so I asked the Prophet (peace be upon him) about prayer. He said, "Pray standing. If you cannot, then sitting. If you cannot, then on your side."',
   },
+  forgotPrayer: {
+    label: 'Sahih al-Bukhari, Times of prayer, 597',
+    arabic: 'مَنْ نَسِيَ صَلاةً فَلْيُصَلِّ إذا ذَكَرَها، لا كَفَّارَةَ لَها إِلَّا ذَلِكَ',
+    english:
+      'Whoever forgets a prayer should pray it when they remember it. There is no other way to make up for it.',
+  },
+  forgotFast: {
+    label: 'Sahih al-Bukhari, Fasting, 1933',
+    arabic: 'إِذا نَسِيَ فَأَكَلَ وَشَرِبَ فَلْيُتِمَّ صَوْمَهُ؛ فَإِنَّما أَطْعَمَهُ اللَّهُ وَسَقاهُ',
+    english:
+      'If someone forgets and eats or drinks, let them complete their fast, for it was God who fed them and gave them drink.',
+  },
+  earth: {
+    label: 'Sahih al-Bukhari, Prayer, 438',
+    arabic: 'وَجُعِلَتْ لِيَ الْأَرْضُ مَسْجِدًا وَطَهُورًا، وَأَيُّمَا رَجُلٍ مِنْ أُمَّتِي أَدْرَكَتْهُ الصَّلَاةُ فَلْيُصَلِّ',
+    english:
+      'The earth has been made a place of prayer and a means of purity for me. So whoever of my community is reached by the time of prayer, let him pray.',
+  },
+  untilWudu: {
+    label: 'Sahih al-Bukhari, Wudu, 135',
+    arabic: 'لَا تُقْبَلُ صَلَاةُ مَنْ أَحْدَثَ حَتَّى يتَوَضَّأَ',
+    english: 'The prayer of someone whose wudu has been broken is not accepted until they do wudu.',
+  },
+  mother: {
+    label: 'Sahih al-Bukhari, Jizyah, 3183',
+    arabic:
+      'قَدِمَتْ عَلَيَّ أُمِّي وَهْيَ مُشْرِكَةٌ -فِي عَهْدِ قُرَيْشٍ إِذْ عَاهَدُوا رَسُولَ اللَّهِ ﷺ وَمُدَّتِهِمْ- مَعَ أَبِيهَا، فَاسْتَفْتَتْ رَسُولَ اللَّهِ ﷺ فقالتْ: يَا رَسُولَ اللَّهِ، إِنَّ أُمِّي قَدِمَتْ عَلَيَّ وَهْيَ رَاغِبَةٌ، أَفَأَصِلُهَا؟ قالَ: نَعَمْ، صِلِيهَا',
+    english:
+      'My mother came to me while she was still an idolater, in the time of the treaty the Quraysh had made with the Messenger of God (peace be upon him), together with her father. She asked the Messenger of God (peace be upon him): "Messenger of God, my mother has come to me hoping for my kindness. Shall I keep ties with her?" He said, "Yes, keep ties with her."',
+  },
+  five: {
+    label: 'Sahih al-Bukhari, Witnesses, 2678',
+    arabic:
+      'جَاءَ رَجُلٌ إلى رَسُولِ اللَّهِ ﷺ، فَإِذا هو يَسْأَلُهُ عن الإِسْلَامِ، فَقالَ رَسُولُ اللَّهِ ﷺ: خَمْسُ صَلَوَاتٍ فِي الْيَوْمِ وَاللَّيْلَةِ. فَقالَ: هَلْ عَلَيَّ غَيْرُهَا؟ قالَ: لا، إِلَّا أَنْ تَطَّوَّعَ',
+    english:
+      'A man came to the Messenger of God (peace be upon him), asking about Islam. The Messenger of God (peace be upon him) said, "Five prayers in the day and the night." He asked, "Must I do any others?" He said, "No, unless you choose to."',
+  },
 } as const;

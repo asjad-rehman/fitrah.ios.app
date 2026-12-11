@@ -51,6 +51,45 @@ NUR_TRIP = "باب صلاة المسافر أقل سفر تتغير به الأ�
 NUR_STAY = "يقصر حتى يدخل مصره أو ينوي إقامة نصف شهر ببلد أو قرية اقتداء المسافر بالمقيم"
 STATUS = "اختلفوا في حكم القصر للمسافر فرض أو سنة أو رخصة"
 
+# Ask: answers written in advance. Each step is the answer's id.
+NUR_BREAK = "نواقض الوضوء ينقض الوضوء اثنا عشر شيئا خروج نجس منه ودم سال"
+NUR_KEEP = "فصل فيما لا ينقض الوضوء عشرة أشياء لا تنقض الوضوء ظهور دم لم يسل عن محله"
+HID_BREAK = "المعاني الناقضة للوضوء كل ما يخرج من السبيلين والدم والقيح إذا خرجا من البدن فتجاوزا"
+RIS_BREAK = "باب ما يجب منه الوضوء والغسل الوضوء يجب لما يخرج من أحد المخرجين من بول أو غائط أو ريح"
+RUSHD_BREAK = "لا ينقض الوضوء خروج الدم من غير المخرجين الحجامة والفصد والقيء مالك"
+WASIT_FIRST = "السبب الأول خروج الخارج من السبيلين معتادا كان أو نادرا"
+WASIT_SLEEP = "الأحداث أربعة خروج الخارج من السبيلين زوال العقل لمس المرأة مس الفرج ببطن الكف"
+WASIT_TOUCH = "السبب الثالث اللمس التقاء بشرتي الرجل والمرأة ينقض الطهر"
+WASIT_KIN = "ولو مس محرما له بنسب أو رضاع أو مصاهرة لم ينتقض في الأظهر"
+MAJMU_BLOOD = "مذهبنا أنه لا ينتقض الوضوء بخروج شيء من غير السبيلين كدم الفصد والحجامة والقيء والرعاف قل ذلك أو كثر"
+MAJMU_TOUCH = "ينتقض الوضوء بلمس الرجل المرأة الأجنبية بلا حائل بشهوة أو غيرها"
+ZAD_BREAK = "نواقض الوضوء ثمانية الخارج من السبيلين وخارج من بقية البدن إن كان بولا أو غائطا أو كثيرا نجسا غيرهما"
+KHIRAQI_BREAK = "ونقض الطهارة ما خرج من قبل أو دبر وخروج البول والغائط من غير مخرجهما والدم الفاحش والدود الفاحش يخرج من الجروح"
+HID_PERIOD = "الحيض يسقط عن الحائض الصلاة ويحرم عليها الصوم وتقضي الصوم ولا تقضي الصلاة"
+NUR_PERIOD = "يحرم بالحيض والنفاس ثمانية أشياء الصلاة والصوم وقراءة آية من القرآن"
+FAW_PERIOD = "الحائض لا تصلي ولا تصوم فإذا طهرت قضت الصوم دون الصلاة"
+THAMAR_PERIOD = "الحائض تقضي الصوم ولا تقضي الصلاة"
+MAJMU_PERIOD = "يحرم بالحيض الصلاة والصوم ويجب قضاء الصوم دون الصلاة"
+MUGHNI_PERIOD = "الحائض تقضي الصوم ولا تقضي الصلاة"
+RAWD_PERIOD = "لا حيض قبل تسع سنين ولا بعد خمسين ويمنع الغسل له والوضوء ووجوب الصلاة وفعلها وفعل الصوم"
+NUR_MISSED = "باب قضاء الفوائت الترتيب بين الفائتة والوقتية وبين الفوائت مستحق"
+RIS_MISSED = "ومن ذكر صلاة صلاها متى ما ذكرها على نحو ما فاتته ثم أعاد ما كان في وقته مما صلى بعدها"
+WASIT_MISSED = "من فاتته صلاة لزمه قضاؤها ويستحب أن يقضيها على الترتيب"
+ZAD_MISSED = "ويجب فورا قضاء الفوائت مرتبا ويسقط الترتيب بنسيانه"
+MUGHNI_MISSED = "الترتيب واجب في قضاء الفوائت نص عليه أحمد في مواضع"
+CONVERT = "الكافر الأصلي إذا أسلم لا قضاء عليه للصلوات الفائتة في حال كفره"
+KASANI_CONVERT = "الكافر إذا أسلم لا يلزمه قضاء الصلوات الفائتة في حال الكفر"
+MUDAWWANAH_CONVERT = "وكل ما كان لله مما تركته قبل ارتدادها من صلاة تركتها أو صيام أفطرته"
+RAWD_CONVERT = "كتاب الصلاة تجب الصلوات الخمس على كل مسلم مكلف فلا تجب على كافر ولا يقضيها إذا أسلم"
+NUR_FAST_ILL = "فصل فيما يجوز فيه الفطر لمن خاف زيادة المرض أو بطء البرء وللمسافر"
+RIS_FAST = "ومن أكل في رمضان ناسيا فلا شيء عليه غير القضاء"
+FAW_FAST_ILL = "وللمريض إذا خاف زيادة المرض أن يفطر"
+MAJMU_FAST_ILL = "المريض إذا لحقه بالصوم مشقة ظاهرة جاز له الفطر ولا يشترط أن ينتهي إلى حالة لا يمكنه فيها الصوم"
+ZAD_FAST_ILL = "ويسن الفطر لمريض يضره ولمسافر يقصر وإن نوى حاضر صوم يوم ثم سافر في أثنائه"
+HID_FORGOT = "ومن أكل أو شرب أو جامع ناسيا لم يفطر"
+MAJMU_FORGOT = "مذهبنا أن الناسي للصوم إذا أكل أو شرب أو جامع لا يفطر"
+MUGHNI_FORGOT = "ومن فعل شيئا من المفطرات ناسيا أو مكرها لم يفسد صومه"
+
 # step, school, who, book, search, first words, last words
 RULES = [
     ("wudu-1-intention", "hanafi", "", "ibn-rushd", INTENT, "أنها ليست بشرط", "أبي حنيفة"),
@@ -189,6 +228,77 @@ RULES = [
     ("trip-combine", "maliki", "", "risalah", "وإذا جد السير بالمسافر فله أن يجمع بين الصلاتين", "وإذا جد السير بالمسافر", "المغرب والعشاء"),
     ("trip-combine", "shafii", "", "wasit", "الجمع بين الظهر والعصر والمغرب والعشاء في السفر جائز في وقتيهما", "والجمع بين الظهر والعصر", "السفر والمطر"),
     ("trip-combine", "hanbali", "", "zad", "فصل يباح الجمع بين الظهرين وبين العشاءين في وقت إحداهما في سفر قصر ولمريض", "الجمع بين الظهرين", "بتركه مشقة"),
+    ("ask-breaks-wudu", "hanafi", "", "nur-al-idah", NUR_BREAK, "ما خرج من السبيلين", "المقعدة من الأرض"),
+    ("ask-breaks-wudu", "hanafi", "second", "hidayah", HID_BREAK, "كل ما يخرج من السبيلين", "ملء الفم"),
+    ("ask-breaks-wudu", "hanafi", "touch", "majmu", MAJMU_TOUCH, "المذهب الثاني لا ينتقض الوضوء باللمس", "وبه قال أبو حنيفة"),
+    ("ask-breaks-wudu", "maliki", "", "risalah", RIS_BREAK, "الوضوء يجب لما يخرج", "أو ريح"),
+    ("ask-breaks-wudu", "maliki", "sleep and touch", "risalah", RIS_BREAK, "ويجب الوضوء من زوال العقل", "ومن مس الذكر"),
+    ("ask-breaks-wudu", "maliki", "second", "ibn-rushd", RUSHD_BREAK, "كل ما خرج من السبيلين مما هو معتاد", "مالك وجل أصحابه"),
+    ("ask-breaks-wudu", "shafii", "", "wasit", WASIT_FIRST, "خروج الخارج من أحد السبيلين", "لا ينقض الوضوء"),
+    ("ask-breaks-wudu", "shafii", "sleep", "wasit", WASIT_SLEEP, "وإن حصل بالنوم انتقض", "مقعدته من الأرض"),
+    ("ask-breaks-wudu", "shafii", "touch", "wasit", WASIT_TOUCH, "وحمله الشافعي", "باليد"),
+    ("ask-breaks-wudu", "shafii", "close family", "wasit", WASIT_KIN, "الثالث في المحرم", "أنه لا ينتقض"),
+    ("ask-breaks-wudu", "shafii", "private part", "wasit", "السبب الرابع مس فرج الآدمي ببطن الكف", "السبب الرابع مس الذكر", "فليتوضأ"),
+    ("ask-breaks-wudu", "shafii", "second", "majmu", MAJMU_BLOOD, "ومذهبنا أنه لا ينتقض الوضوء", "أو كثر"),
+    ("ask-breaks-wudu", "hanbali", "", "zad", ZAD_BREAK, "ينقض ما خرج من سبيل", "من قاعد وقائم"),
+    ("ask-breaks-wudu", "hanbali", "touch", "zad", ZAD_BREAK, "ومسه امرأة بشهوة", "من الجزور"),
+    ("ask-breaks-wudu", "hanbali", "second", "khiraqi", KHIRAQI_BREAK, "والذي ينقض الطهارة", "للمرأة لشهوة"),
+    ("ask-bleeding", "hanafi", "", "nur-al-idah", NUR_BREAK, "ونجاسة سائلة من غيرهما", "كدم وقيح"),
+    ("ask-bleeding", "hanafi", "a spot", "nur-al-idah", NUR_KEEP, "ظهور دم لم يسل", "عن محله"),
+    ("ask-bleeding", "hanafi", "second", "hidayah", HID_BREAK, "والدم والقيح إذا خرجا", "حكم التطهير"),
+    ("ask-bleeding", "maliki", "", "ibn-rushd", RUSHD_BREAK, "كل ما خرج من السبيلين مما هو معتاد", "مالك وجل أصحابه"),
+    ("ask-bleeding", "maliki", "second", "majmu", MAJMU_BLOOD, "ومذهبنا أنه لا ينتقض الوضوء", "وربيعة ومالك"),
+    ("ask-bleeding", "shafii", "", "majmu", MAJMU_BLOOD, "ومذهبنا أنه لا ينتقض الوضوء", "أو كثر"),
+    ("ask-bleeding", "shafii", "second", "wasit", WASIT_FIRST, "والخارج من غير السبيلين", "لا ينقض الوضوء"),
+    ("ask-bleeding", "hanbali", "", "zad", ZAD_BREAK, "وخارج من بقية البدن", "نجسا غيرهما"),
+    ("ask-bleeding", "hanbali", "second", "khiraqi", KHIRAQI_BREAK, "والقيء الفاحش", "من الجروح"),
+    ("ask-period", "hanafi", "", "hidayah", HID_PERIOD, "والحيض يسقط عن الحائض الصلاة", "ولا تقضي الصلاة"),
+    ("ask-period", "hanafi", "second", "nur-al-idah", NUR_PERIOD, "بالحيض والنفاس ثمانية أشياء", "والصوم"),
+    ("ask-period", "maliki", "", "fawakih", FAW_PERIOD, "أن الحيض يمنع الصلاة أداء وقضاء", "أداء لا قضاء"),
+    ("ask-period", "maliki", "second", "thamar", THAMAR_PERIOD, "ألا ترى أن الحائض تقضي الصوم", "ولا تقضي الصلاة"),
+    ("ask-period", "shafii", "", "majmu", MAJMU_PERIOD, "الاجماع انها لا تقتضي الصلاة", "وتقضي الصوم"),
+    ("ask-period", "shafii", "second", "wasit", MAJMU_PERIOD, "إذ الشافعي", "بقضاء الصوم"),
+    ("ask-period", "hanbali", "", "mughni", MUGHNI_PERIOD, "أنه يسقط وجوب الصلاة", "دون الصيام"),
+    ("ask-period", "hanbali", "second", "rawd", RAWD_PERIOD, "كوجوب الصلاة", "فلا تقضيها"),
+    ("ask-missed-prayer", "hanafi", "", "nur-al-idah", NUR_MISSED, "الترتيب بين الفائتة والوقتية", "مستحق"),
+    ("ask-missed-prayer", "hanafi", "second", "hidayah", NUR_MISSED, "الترتيب بين الفوائت وفرض الوقت", "مستحب"),
+    ("ask-missed-prayer", "maliki", "", "risalah", RIS_MISSED, "ومن ذكر صلاة صلاها", "مما صلى بعدها"),
+    ("ask-missed-prayer", "maliki", "second", "thamar", RIS_MISSED, "أي يجب عليه قضاؤها", "في المتروكة عمدا"),
+    ("ask-missed-prayer", "shafii", "", "majmu", WASIT_MISSED, "ومن وجب عليه الصلاة", "لزمه قضاؤها"),
+    ("ask-missed-prayer", "shafii", "soon", "majmu", WASIT_MISSED, "والمستحب أن يقضيها", "على الفور"),
+    ("ask-missed-prayer", "shafii", "order", "wasit", WASIT_MISSED, "من فاته صلوات فلا ترتيب", "في قضائها"),
+    ("ask-missed-prayer", "hanbali", "", "zad", ZAD_MISSED, "ويجب فورا قضاء الفوائت", "بنسيانه"),
+    ("ask-missed-prayer", "hanbali", "second", "mughni", MUGHNI_MISSED, "أن الترتيب واجب في قضاء الفوائت", "في مواضع"),
+    ("ask-before-islam", "hanafi", "", "kasani", KASANI_CONVERT, "أن الكفار غير مخاطبين", "عبادات عندنا"),
+    ("ask-before-islam", "hanafi", "second", "majmu", CONVERT, "وقال مالك وأبو حنيفة", "ما قد سلف"),
+    ("ask-before-islam", "maliki", "", "mudawwanah", MUDAWWANAH_CONVERT, "فذلك كله عنها موضوع", "الكافر إذا أسلم"),
+    ("ask-before-islam", "maliki", "second", "majmu", CONVERT, "وقال مالك وأبو حنيفة", "ما قد سلف"),
+    ("ask-before-islam", "shafii", "", "majmu", CONVERT, "وأما الكافر الأصلي فاتفق أصحابنا", "من فروع الاسلام"),
+    ("ask-before-islam", "hanbali", "", "rawd", RAWD_CONVERT, "ولا تجب عليه بمعنى", "إذا أسلم"),
+    ("ask-before-islam", "hanbali", "second", "mughni", RAWD_CONVERT, "أن الصلاة لا تجب على صبي", "ولا حائض"),
+    ("ask-fast-ill", "hanafi", "", "hidayah", "ومن كان مريضا في رمضان فخاف إن صام ازداد مرضه أفطر وقضى", "ومن كان مريضا في رمضان", "أفطر وقضى"),
+    ("ask-fast-ill", "hanafi", "second", "nur-al-idah", NUR_FAST_ILL, "لمن خاف زيادة المرض", "أو بطء البرء"),
+    ("ask-fast-ill", "maliki", "", "risalah", RIS_FAST, "فعليه القضاء فقط وكذلك", "من مرض"),
+    ("ask-fast-ill", "maliki", "second", "fawakih", FAW_FAST_ILL, "يخشى بالصوم زيادته", "شديد أذى"),
+    ("ask-fast-ill", "shafii", "", "majmu", MAJMU_FAST_ILL, "المريض العاجز عن الصوم لمرض يرجى زواله", "مشقة يشق احتمالها"),
+    ("ask-fast-ill", "hanbali", "", "zad", ZAD_FAST_ILL, "وسن لمريض", "يضره"),
+    ("ask-fast-ill", "hanbali", "second", "khiraqi", ZAD_FAST_ILL, "وللمريض أن يفطر", "في مرضه"),
+    ("ask-fast-forgot", "hanafi", "", "hidayah", HID_FORGOT, "وإذا أكل الصائم", "ناسيا لم يفطر"),
+    ("ask-fast-forgot", "hanafi", "second", "nur-al-idah", "ومن أكل أو شرب أو جامع ناسيا لم يفطر", "باب مالا يفسد الصوم", "أو جامع ناسيا"),
+    ("ask-fast-forgot", "maliki", "", "risalah", RIS_FAST, "ومن أفطر في نهار رمضان ناسيا", "فعليه القضاء فقط"),
+    ("ask-fast-forgot", "maliki", "second", "fawakih", RIS_FAST, "فعليه القضاء فقط", "كالشافعي"),
+    ("ask-fast-forgot", "shafii", "", "majmu", MAJMU_FORGOT, "والمذهب أنه لا يفطر هنا", "وجها واحدا"),
+    ("ask-fast-forgot", "shafii", "second", "fawakih", RIS_FAST, "خلافا لمن قال بعدم لزوم القضاء", "كالشافعي"),
+    ("ask-fast-forgot", "hanbali", "", "khiraqi", MUGHNI_FORGOT, "وإن فعل ذلك ناسيا", "ولا قضاء عليه"),
+    ("ask-fast-forgot", "hanbali", "second", "mughni", MUGHNI_FORGOT, "جميع ما ذكره الخرقي", "بفعله ناسيا"),
+    ("ask-pray-ill", "hanafi", "", "nur-al-idah", NUR_ILL, "إذا تعذر على المريض كل القيام", "ويقعد كيف شاء في الأصح"),
+    ("ask-pray-ill", "hanafi", "second", "hidayah", "إذا عجز المريض عن القيام صلى قاعدا يركع ويسجد فإن لم يستطع القعود استلقى على ظهره", "فإن لم يستطع الإيماء برأسه", "ولا بحاجبيه"),
+    ("ask-pray-ill", "maliki", "", "risalah", RIS_ILL, "وصلاة المريض إن لم يقدر على القيام", "فبقدر طاقته"),
+    ("ask-pray-ill", "maliki", "second", "thamar", "من لا يقدر على القيام أو يخاف به مرضا أو زيادته يصلي جالسا", "من لا يقدر على القيام جملة", "كونه مريضا"),
+    ("ask-pray-ill", "shafii", "", "wasit", WASIT_ILL, "ولو عجز عن القيام قعد", "هيئة للصحة"),
+    ("ask-pray-ill", "shafii", "second", "majmu", "العجز عن القيام لا يشترط أن لا يتأتى القيام بل خوف زيادة المرض أو المشقة الشديدة", "فإذا خاف مشقة شديدة", "صلى قاعدا"),
+    ("ask-pray-ill", "hanbali", "", "zad", ZAD_ILL, "تلزم المريض الصلاة قائما", "فعلى جنبه"),
+    ("ask-pray-ill", "hanbali", "second", "khiraqi", "والمريض إذا كان القيام يزيد في مرضه صلى قاعدا", "والمريض إذا كان القيام", "صلى جالسا"),
 ]
 
 

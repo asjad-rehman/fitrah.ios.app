@@ -2,6 +2,7 @@
   "name": "sabilo-ask-beta",
   "main": "worker/src/beta.ts",
   "compatibility_date": "2026-12-01",
+  "compatibility_flags": ["fetch_redirect_error"],
   "workers_dev": true,
   "preview_urls": false,
   "observability": { "enabled": false },
