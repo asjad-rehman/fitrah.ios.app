@@ -12,6 +12,8 @@ export interface LearningBadge {
 }
 
 export interface LearningSummary {
+  /** Learning points from finished lessons. Practice never adds any. */
+  sparks: number;
   completedLessons: number;
   inProgressLessons: number;
   rehearsedGuides: number;
@@ -19,6 +21,28 @@ export interface LearningSummary {
   refreshersCount: number;
   badges: LearningBadge[];
   earnedBadgesCount: number;
+}
+
+const SPARKS_PER_STEP = 5;
+const SPARKS_FOR_FINISHING = 15;
+
+/**
+ * Sparks are derived from finished lessons and never stored, so they cannot drift.
+ * They arrive only on completion, because a saved position also moves backwards and
+ * nothing a learner earns may be taken away. A lesson finished in two versions
+ * counts once.
+ */
+export function sparksFor(record: { currentStepIndex: number }): number {
+  return Math.max(0, record.currentStepIndex) * SPARKS_PER_STEP + SPARKS_FOR_FINISHING;
+}
+
+function totalSparks(store: GuestProgressStore): number {
+  const best = new Map<string, number>();
+  for (const record of store.records) {
+    if (record.status !== 'completed') continue;
+    best.set(record.lessonId, Math.max(best.get(record.lessonId) ?? 0, sparksFor(record)));
+  }
+  return [...best.values()].reduce((sum, sparks) => sum + sparks, 0);
 }
 
 /**
@@ -89,6 +113,7 @@ export function computeLearningSummary(store: GuestProgressStore): LearningSumma
   ];
 
   return {
+    sparks: totalSparks(store),
     completedLessons,
     inProgressLessons,
     rehearsedGuides,

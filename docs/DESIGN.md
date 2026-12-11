@@ -4,21 +4,21 @@ Brand: warm, welcoming, calm, clear. “Learn Islam, one step at a time” is th
 
 Implement named CSS custom properties and semantic component aliases. These values are starting points; verify rendered contrast before release.
 
-| Token | Value | Use |
-|---|---|---|
-| --color-canvas | #F8F5ED | Page |
-| --color-surface | #FFFFFF | Cards |
-| --color-forest | #173D32 | Primary text and actions |
-| --color-forest-hover | #245345 | Action hover |
-| --color-gold | #B17B32 | Accent, not small text on ivory |
-| --color-ink | #1D2925 | Body text |
-| --color-muted | #52615B | Secondary text |
-| --color-border | #D8E0D9 | Dividers |
-| --color-error | #A4342A | Error text |
-| --color-focus | #226BBD | Focus ring |
-| --radius-card | 20px | Cards |
-| --radius-control | 12px | Controls |
-| --space-unit | 4px | Spacing base |
+| Token                | Value   | Use                             |
+| -------------------- | ------- | ------------------------------- |
+| --color-canvas       | #F8F5ED | Page                            |
+| --color-surface      | #FFFFFF | Cards                           |
+| --color-forest       | #173D32 | Primary text and actions        |
+| --color-forest-hover | #245345 | Action hover                    |
+| --color-gold         | #B17B32 | Accent, not small text on ivory |
+| --color-ink          | #1D2925 | Body text                       |
+| --color-muted        | #52615B | Secondary text                  |
+| --color-border       | #D8E0D9 | Dividers                        |
+| --color-error        | #A4342A | Error text                      |
+| --color-focus        | #226BBD | Focus ring                      |
+| --radius-card        | 20px    | Cards                           |
+| --radius-control     | 12px    | Controls                        |
+| --space-unit         | 4px     | Spacing base                    |
 
 Use spacing multiples of 4px, 16px mobile gutters, and 24–32px wider gutters. Body text is at least 16px with 1.5 line height. Use a readable system sans stack and verified Arabic glyphs; avoid fonts that block core content. Aim for 65–75 characters per lesson line.
 
@@ -45,12 +45,12 @@ The look and feel for `apps/mobile`. It replaces the earlier ivory, serif and go
 
 The guide character is a lantern. It has no face, eyes or limbs, and it never speaks religious content. It shows mood through its flame and its swing:
 
-| State | Where | Motion | Still version |
-|---|---|---|---|
-| Idle | Journey, onboarding | Flame breathes slowly | Steady flame |
-| Cheer | Right answer, lesson complete | One hop, flame grows | Larger flame |
-| Think | Wrong answer | One gentle swing, flame stays lit | Tilted 6 degrees |
-| Rest | Ask while offline | None, flame low | Same |
+| State | Where                         | Motion                            | Still version    |
+| ----- | ----------------------------- | --------------------------------- | ---------------- |
+| Idle  | Journey, onboarding           | Flame breathes slowly             | Steady flame     |
+| Cheer | Right answer, lesson complete | One hop, flame grows              | Larger flame     |
+| Think | Wrong answer                  | One gentle swing, flame stays lit | Tilted 6 degrees |
+| Rest  | Ask while offline             | None, flame low                   | Same             |
 
 Draw it with `react-native-svg` from simple shapes. The flame never goes out, including after mistakes.
 
@@ -58,13 +58,13 @@ Draw it with `react-native-svg` from simple shapes. The flame never goes out, in
 
 Each colour means something. Use the darker edge as the bottom lip of raised controls.
 
-| Name | Fill | Edge | Soft | Use |
-|---|---|---|---|---|
-| Path | #0B7A63 | #075445 | #D9F2EB | Main actions, Journey, right answers |
+| Name    | Fill    | Edge    | Soft    | Use                                                 |
+| ------- | ------- | ------- | ------- | --------------------------------------------------- |
+| Path    | #0B7A63 | #075445 | #D9F2EB | Main actions, Journey, right answers                |
 | Lantern | #FFC233 | #C98A00 | #FFF3D1 | Rewards, sparks, lit lessons. Text on it is #3D2A00 |
-| Water | #1670B0 | #0E4F7E | #DDF0FC | Wudu |
-| Night | #6544C4 | #472D92 | #EBE5FC | Ramadan |
-| Coral | #C8442E | #932E1E | #FFE6E0 | Try again, reset |
+| Water   | #1670B0 | #0E4F7E | #DDF0FC | Wudu                                                |
+| Night   | #6544C4 | #472D92 | #EBE5FC | Ramadan                                             |
+| Coral   | #C8442E | #932E1E | #FFE6E0 | Try again, reset                                    |
 
 Canvas #F1F9F8, surface #FFFFFF, line #CFE3DF, ink #12332D, muted #4C6761. White on each fill, edge text on each soft tint, and ink and muted on canvas all measure at least 4.5:1.
 
@@ -111,7 +111,7 @@ Journey                     Lesson                     Right answer
 
 ### Sparks
 
-Derived from saved lesson records, never stored separately, so they cannot drift or be double counted: 5 for each reading step reached and 15 for finishing a lesson. Re-reading never lowers them.
+Derived from saved lesson records, never stored separately, so they cannot drift or be double counted: 5 for each reading step and 15 for finishing, added when the lesson is finished. Nothing is added part-way, because going back a step would then take sparks away.
 
 ### Build order
 
