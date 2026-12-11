@@ -13,6 +13,8 @@ describe('Content schema & publication gate', () => {
     expect(published.stages).toHaveLength(6);
     expect(published.lessons).toHaveLength(0);
     expect(published.guides).toHaveLength(0);
+    expect(published.exercisesById.size).toBe(0);
+    expect(published.sourcesById.size).toBe(0);
   });
 
   it('exposes draft fixtures only through the explicit sandbox query', () => {
@@ -104,6 +106,9 @@ describe('Content schema & publication gate', () => {
     expect(published.lessons).toHaveLength(1);
     expect(published.lessons[0]?.id).toBe('lesson-believe-who-is-allah');
     expect(published.guides).toHaveLength(0);
+    expect(published.exercisesById.has('ex-believe-who-is-allah-1')).toBe(true);
+    expect(published.sourcesById.has('src-draft-believe-01')).toBe(true);
+    expect(published.sourcesById.has('src-draft-practice-wudu')).toBe(false);
 
     const sandbox = getDraftSandboxCatalog(validated);
     expect(sandbox.guides.some((g) => g.status === 'withdrawn')).toBe(false);
@@ -118,5 +123,37 @@ describe('Content schema & publication gate', () => {
     };
 
     expect(() => parseAndValidateCatalog(invalid)).toThrow(/unknown stage/i);
+  });
+
+  it('rejects an exercise with a missing source record', () => {
+    const invalid = structuredClone(rawDraftCatalog) as unknown as Record<string, unknown>;
+    const exercises = invalid.exercises as Array<Record<string, unknown>>;
+    exercises[0] = { ...exercises[0], sourceIds: ['missing-source'] };
+
+    expect(() => parseAndValidateCatalog(invalid)).toThrow(/Exercise.*missing source/i);
+  });
+
+  it('requires verification identity and date for published source records', () => {
+    const invalid = structuredClone(rawDraftCatalog) as unknown as Record<string, unknown>;
+    const sources = invalid.sources as Array<Record<string, unknown>>;
+    sources[0] = {
+      ...sources[0],
+      type: 'scholarly',
+      verificationStatus: 'verified',
+    };
+    const lessons = invalid.lessons as Array<Record<string, unknown>>;
+    lessons[0] = {
+      ...lessons[0],
+      status: 'published',
+      review: {
+        decision: 'approved',
+        reviewerName: 'Test Reviewer',
+        reviewerRole: 'Islamic Studies Reviewer',
+        reviewedAt: '2026-12-10T00:00:00Z',
+        approvedVersion: 1,
+      },
+    };
+
+    expect(() => parseAndValidateCatalog(invalid)).toThrow(/not human-verified/i);
   });
 });
