@@ -1608,6 +1608,17 @@
   {
     "step": "ask-breaks-wudu",
     "school": "shafii",
+    "who": "private part",
+    "book": "الوسيط في المذهب",
+    "author": "أبو حامد الغزالي",
+    "vol": "1",
+    "pages": [318, 319, 320, 321],
+    "url": "https://app.turath.io/book/6128?print_page=1%2C318",
+    "arabic": "السَّبَب الرَّابِع مس الذّكر قَالَ (عليه الصلاة والسلام) من مس ذكره فَليَتَوَضَّأ"
+  },
+  {
+    "step": "ask-breaks-wudu",
+    "school": "shafii",
     "who": "second",
     "book": "المجموع شرح المهذب",
     "author": "النووي",
@@ -2099,6 +2110,17 @@
     "pages": [120],
     "url": "https://app.turath.io/book/11820?print_page=1%2C120",
     "arabic": "وإذا أكل الصائم أو شرب أو جامع نهارا ناسيا لم يفطر"
+  },
+  {
+    "step": "ask-fast-forgot",
+    "school": "hanafi",
+    "who": "second",
+    "book": "نور الإيضاح ونجاة الأرواح في الفقه الحنفي",
+    "author": "الشرنبلالي",
+    "vol": "1",
+    "pages": [130, 131, 132],
+    "url": "https://app.turath.io/book/12117?print_page=1%2C130",
+    "arabic": "باب مالا يفسد الصوم وهو أربعة وعشرون شيئا: ١ - ما لو أكل. ٢ - أو شرب. ٣ - أو جامع ناسيا"
   },
   {
     "step": "ask-fast-forgot",
