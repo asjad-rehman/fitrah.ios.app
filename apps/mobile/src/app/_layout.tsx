@@ -60,7 +60,7 @@ function RootNavigator() {
       <Stack.Screen name="dev-cast" options={{ title: 'Cast (development)' }} />
       <Stack.Screen
         name="practice/[slug]"
-        options={{ title: 'Practice Guide', headerBackTitle: 'Practice' }}
+        options={{ title: 'Practice Guide', headerBackTitle: 'Back' }}
       />
     </Stack>
   );

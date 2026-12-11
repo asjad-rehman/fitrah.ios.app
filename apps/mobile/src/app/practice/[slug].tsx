@@ -60,7 +60,11 @@ export default function PracticeGuideScreen() {
             label="Preview in Draft Review Sandbox"
             onPress={() => void updatePreferences({ reviewSandboxEnabled: true })}
           />
-          <Action label="Back to Practice" variant="secondary" onPress={() => router.back()} />
+          <Action
+            label="Back to Practice"
+            variant="secondary"
+            onPress={() => router.navigate('/practice')}
+          />
         </View>
       </Screen>
     );
@@ -163,7 +167,11 @@ export default function PracticeGuideScreen() {
           </CollapsibleSection>
         ) : null}
 
-        <Action label="Back to Practice" variant="secondary" onPress={() => router.back()} />
+        <Action
+          label="Back to Practice"
+          variant="secondary"
+          onPress={() => router.navigate('/practice')}
+        />
       </Screen>
     </View>
   );
