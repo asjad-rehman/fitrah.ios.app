@@ -623,12 +623,5 @@
     "pages": [44],
     "url": "https://app.turath.io/book/11230?print_page=1%2C44",
     "result": "same words"
-  },
-  "said/salamMaliki": {
-    "book": "الرسالة لابن أبي زيد القيرواني",
-    "vol": "1",
-    "pages": [160],
-    "url": "https://app.turath.io/book/11373?print_page=1%2C160",
-    "result": "same words"
   }
 }
