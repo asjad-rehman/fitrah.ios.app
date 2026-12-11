@@ -14,6 +14,11 @@ test.describe('Sabilo guest learning, Practice & accessibility smoke', () => {
     );
     expect(overflow).toBe(false);
 
+    const firstStage = page.locator('details').first();
+    await firstStage.locator('summary').click();
+    await expect(firstStage).toHaveAttribute('open', '');
+    await expect(firstStage.getByText(/Planned modules:/i)).toBeVisible();
+
     const practiceButton = page.getByRole('button', { name: 'Practice', exact: true });
     await practiceButton.focus();
     await page.keyboard.press('Enter');

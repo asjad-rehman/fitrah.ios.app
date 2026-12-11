@@ -44,6 +44,7 @@
   --font-arabic:
     'Geeza Pro', 'Noto Naskh Arabic', 'Noto Sans Arabic', 'Traditional Arabic', 'Times New Roman',
     serif;
+  --font-display: Georgia, 'Times New Roman', serif;
   --measure-lesson: 68ch;
 
   /* Interaction & Motion */
