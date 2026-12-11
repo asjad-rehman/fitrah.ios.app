@@ -6,6 +6,24 @@ on:
 permissions:
   contents: read
 jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+      - name: Ensure PostgreSQL client and server binaries
+        run: |
+          if ! ls /usr/lib/postgresql/*/bin/pg_ctl >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql
+          fi
+      - run: npm ci
+      - run: npm run typecheck:backend
+      - run: npm run test:backend
+      - run: npm run backend:catalog-check
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
@@ -18,6 +36,11 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+      - name: Ensure PostgreSQL client and server binaries
+        run: |
+          if ! ls /usr/lib/postgresql/*/bin/pg_ctl >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql
+          fi
       - run: python3 tools/check-rails.py
       - run: npm ci
       - run: npm run lint

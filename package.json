@@ -2,7 +2,7 @@
   "name": "sabilo",
   "private": true,
   "version": "0.1.0",
-  "description": "Sabilo — mobile-first Islamic learning PWA (Learn Islam, one step at a time)",
+  "description": "Sabilo — Islamic learning app contracts, backend worker, and prototype PWA",
   "type": "module",
   "engines": {
     "node": ">=22 <23"
@@ -11,15 +11,19 @@
     "dev": "vite",
     "build": "tsc -b && vite build",
     "preview": "vite preview --host 127.0.0.1 --port 4173",
-    "typecheck": "tsc -b --noEmit",
+    "typecheck": "tsc -b --noEmit && npm run typecheck:backend",
+    "typecheck:backend": "tsc -p packages/contracts/tsconfig.json --noEmit && tsc -p worker/tsconfig.json --noEmit",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test": "vitest run",
+    "test:backend": "vitest run tests/backend",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "backend:catalog-check": "vite-node worker/src/verifyCatalog.ts",
+    "backend:dev": "vite-node worker/src/localServer.ts",
     "check:rails": "python3 tools/check-rails.py",
-    "check": "npm run check:rails && npm run lint && npm run format:check && npm run typecheck && npm run test && npm run build"
+    "check": "npm run check:rails && npm run lint && npm run format:check && npm run typecheck && npm run test && npm run backend:catalog-check && npm run build"
   },
   "dependencies": {
     "lucide-react": "^0.475.0",
