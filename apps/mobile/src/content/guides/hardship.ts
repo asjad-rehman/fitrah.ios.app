@@ -223,6 +223,14 @@ export const CAUTIONS: Record<string, string> = {
     'These are general rules. Ask a scholar or your local mosque about your own journey.',
 };
 
+/** Where to go from a lesson on what something means to the guide on how it is done. */
+export const GUIDES_FOR_LESSON: Record<string, string[]> = {
+  'duty-purity': ['guided-wudu'],
+  'duty-prayer': ['two-rakah-rehearsal'],
+  'duty-ill': ['praying-when-ill', 'when-you-cannot-use-water'],
+  'duty-travel': ['praying-when-travelling'],
+};
+
 const draft = (
   id: string,
   slug: string,

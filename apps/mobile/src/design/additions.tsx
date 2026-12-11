@@ -187,6 +187,17 @@ export const ADDITIONS: Record<string, () => ReactNode> = {
     </G>
   ),
   'obligations-1': () => well(128, 184, '#C8442E'),
+  // Between the road and where the camel stands, so it is never hidden.
+  'obligations-3': () => (
+    <G>
+      <Circle cx={234} cy={154} r={27} fill={GLOW} opacity={0.28} />
+      <Path d="M210 172 L234 134 L258 172 Z" fill="#F4EBDC" />
+      <Path d="M219 158 L234 134 L249 158 L243 172 H225 Z" fill="#0B7A63" />
+      <Path d="M226 172 L234 149 L242 172 Z" fill="#FFE08A" />
+      <Path d="M234 134 V127 M210 172 L204 176 M258 172 L264 176" stroke={WOOD} strokeWidth={2.2} />
+      <Circle cx={234} cy={163} r={3} fill="#FF9A1F" />
+    </G>
+  ),
 
   'morals-3': () => (
     <G>

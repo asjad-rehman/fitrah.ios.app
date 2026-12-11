@@ -127,6 +127,26 @@ describe('lesson', () => {
     expect((await savedGuest()).records[0]?.status).toBe('completed');
   });
 
+  it('leads from what something means to the guide on how it is done', async () => {
+    const lesson = WRITTEN.find((l) => l.id === 'duty-travel')!;
+    const last = WRITTEN_BEATS[lesson.id]!.length - 1;
+    await saveGuest({
+      records: [
+        {
+          lessonId: lesson.id,
+          lessonVersion: lesson.version,
+          status: 'completed',
+          currentStepIndex: last,
+          updatedAt: '2026-12-11T12:00:00.000Z',
+        },
+      ],
+    });
+    await open(`/lesson/${lesson.slug}`);
+    await fireEvent.press(await screen.findByText('Praying When You Travel'));
+    expect(screen).toHavePathname('/practice/praying-when-travelling');
+    expect(await screen.findByText('Once you have left town')).toBeTruthy();
+  });
+
   it.each(WRITTEN.map((l) => [l.title, l] as const))(
     'can be played to the end: %s',
     async (_, lesson) => {

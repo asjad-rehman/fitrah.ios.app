@@ -51,6 +51,11 @@ export const QURAN = {
     english:
       'Did He not find you an orphan, and give you shelter? He found you unaware, and guided you. He found you in need, and gave you enough. So do not crush the orphan. Do not push away the one who asks. And speak about the blessing of your Lord.',
   },
+  capacity: {
+    label: 'Quran 2:286, its first words',
+    arabic: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا',
+    english: 'God does not ask of any soul more than it is able to do.',
+  },
 } as const;
 
 /** Short quotes from al-Qurtubi's commentary and al-Ghazali's Ihya, copied by script. */

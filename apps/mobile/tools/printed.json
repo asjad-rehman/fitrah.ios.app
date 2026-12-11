@@ -412,6 +412,13 @@
     "url": "https://app.turath.io/book/2348?print_page=1%2C297",
     "result": "same words"
   },
+  "riyad/excused": {
+    "book": "رياض الصالحين",
+    "vol": "1",
+    "pages": [63],
+    "url": "https://app.turath.io/book/2348?print_page=1%2C63",
+    "result": "same words"
+  },
   "bukhari/cave": {
     "book": "صحيح البخاري",
     "vol": "3",
@@ -501,6 +508,34 @@
     "vol": "4",
     "pages": [1907],
     "url": "https://app.turath.io/book/735?print_page=4%2C1907",
+    "result": "same words"
+  },
+  "bukhari/sitting": {
+    "book": "صحيح البخاري",
+    "vol": "2",
+    "pages": [48],
+    "url": "https://app.turath.io/book/1681?print_page=2%2C48",
+    "result": "same words"
+  },
+  "muslim/asked": {
+    "book": "صحيح مسلم",
+    "vol": "2",
+    "pages": [143],
+    "url": "https://app.turath.io/book/711?print_page=2%2C143",
+    "result": "same words"
+  },
+  "muslim/gift": {
+    "book": "صحيح مسلم",
+    "vol": "1",
+    "pages": [478, 479],
+    "url": "https://app.turath.io/book/1727?print_page=1%2C478",
+    "result": "same words"
+  },
+  "muslim/began": {
+    "book": "صحيح مسلم",
+    "vol": "1",
+    "pages": [478],
+    "url": "https://app.turath.io/book/1727?print_page=1%2C478",
     "result": "same words"
   },
   "scholars/ayah": {
