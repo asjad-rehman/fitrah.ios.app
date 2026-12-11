@@ -22,14 +22,27 @@ import {
   Card,
   Notice,
   Screen,
+  SandboxBanner,
   type ScreenScrollRef,
   Subheading,
 } from '../../design/ui';
+import {
+  AnswerBrowser,
+  AnswerSuggestions,
+  ElsewhereCard,
+} from '../../features/assistant/answer-finder';
 import {
   submitAskOfflineUnavailable,
   type AskErrorResponse,
 } from '../../features/assistant/contract';
 import { useGuest } from '../../state/guest-context';
+
+/** Written answers, shown only in the Draft Review Sandbox until a scholar approves them. */
+const WRITTEN_EXAMPLES = [
+  'Does bleeding break wudu?',
+  'Can I pray anywhere?',
+  'What do Muslims believe?',
+] as const;
 
 const EXAMPLE_QUESTIONS = [
   'What is the difference between wudu and ghusl?',
@@ -38,7 +51,8 @@ const EXAMPLE_QUESTIONS = [
 ] as const;
 
 export default function AskScreen() {
-  const { effectiveReduceMotion, textMultiplier } = useGuest();
+  const { effectiveReduceMotion, textMultiplier, state, updatePreferences } = useGuest();
+  const sandbox = state.preferences.reviewSandboxEnabled;
   const [question, setQuestion] = useState('');
   const [lastError, setLastError] = useState<AskErrorResponse | null>(null);
 
@@ -83,14 +97,19 @@ export default function AskScreen() {
 
   return (
     <Screen scrollRef={scrollRef}>
+      {sandbox ? (
+        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
+      ) : null}
       <View style={styles.host}>
         <Character name="fanoos" mood="resting" size={112} />
         <Bubble>
           <Title size={20} header>
-            Retrieval is not connected yet
+            {sandbox ? 'Answers written in advance' : 'Retrieval is not connected yet'}
           </Title>
           <Text style={styles.hostText} maxFontSizeMultiplier={1.5}>
-            When it is, I will answer only from reviewed sources, and say so when I do not know.
+            {sandbox
+              ? 'Type a question and I will find the written ones that fit. You choose; I never guess.'
+              : 'When it is, I will answer only from reviewed sources, and say so when I do not know.'}
           </Text>
         </Bubble>
       </View>
@@ -99,7 +118,7 @@ export default function AskScreen() {
         <Subheading>Try a question</Subheading>
 
         <View style={styles.chipWrap}>
-          {EXAMPLE_QUESTIONS.map((sample) => (
+          {(sandbox ? WRITTEN_EXAMPLES : EXAMPLE_QUESTIONS).map((sample) => (
             <Pressable
               key={sample}
               accessibilityRole="button"
@@ -142,9 +161,11 @@ export default function AskScreen() {
           <Text style={styles.charCount}>Not saved on device</Text>
         </View>
 
-        <Action label="Send question" onPress={handleSubmit} />
+        {sandbox ? <AnswerSuggestions typed={question} /> : null}
 
-        {lastError ? (
+        {sandbox ? null : <Action label="Send question" onPress={handleSubmit} />}
+
+        {lastError && !sandbox ? (
           <Notice
             tone={lastError.error.code === 'invalid_request' ? 'error' : 'review'}
             title={
@@ -158,22 +179,27 @@ export default function AskScreen() {
         ) : null}
       </Card>
 
-      <Card tone="parchment">
-        <Subheading>In the meantime</Subheading>
-        <Body>Walk a chapter on Journey, or rehearse wudu, prayer and Ramadan in Practice.</Body>
-        <View style={styles.quickRow}>
-          <View style={{ flex: 1 }}>
-            <Action label="Journey" variant="secondary" onPress={() => router.navigate('/')} />
+      {sandbox ? <AnswerBrowser /> : null}
+      {sandbox ? <ElsewhereCard /> : null}
+
+      {sandbox ? null : (
+        <Card tone="parchment">
+          <Subheading>In the meantime</Subheading>
+          <Body>Walk a chapter on Journey, or rehearse wudu, prayer and Ramadan in Practice.</Body>
+          <View style={styles.quickRow}>
+            <View style={{ flex: 1 }}>
+              <Action label="Journey" variant="secondary" onPress={() => router.navigate('/')} />
+            </View>
+            <View style={{ flex: 1 }}>
+              <Action
+                label="Practice"
+                variant="secondary"
+                onPress={() => router.navigate('/practice')}
+              />
+            </View>
           </View>
-          <View style={{ flex: 1 }}>
-            <Action
-              label="Practice"
-              variant="secondary"
-              onPress={() => router.navigate('/practice')}
-            />
-          </View>
-        </View>
-      </Card>
+        </Card>
+      )}
     </Screen>
   );
 }

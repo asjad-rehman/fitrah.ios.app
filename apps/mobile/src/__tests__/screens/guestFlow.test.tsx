@@ -502,7 +502,7 @@ describe('Support Sabilo', () => {
 
 describe('Ask', () => {
   it('rejects an empty question and never invents an answer', async () => {
-    await saveGuest();
+    await saveGuest({ preferences: { reviewSandboxEnabled: false } as never });
     await open('/ask');
 
     await fireEvent.press(await screen.findByText(/^Send question/));
@@ -511,6 +511,43 @@ describe('Ask', () => {
     await fireEvent.press(screen.getByText('What does Bismillah mean?'));
     await fireEvent.press(screen.getByText(/^Send question/));
     expect(await screen.findByText('Ask is currently unavailable (503)')).toBeTruthy();
+  });
+
+  it('offers written questions to choose from, and opens one school at a time', async () => {
+    await saveGuest();
+    await open('/ask');
+    const field = await screen.findByLabelText('Question for Ask');
+
+    await fireEvent.changeText(field, 'how do i bake bread');
+    expect(await screen.findByText('No written answer matches this yet')).toBeTruthy();
+
+    await fireEvent.changeText(field, 'I want to kill myself');
+    expect(await screen.findByText('Are you safe right now?')).toBeTruthy();
+
+    await fireEvent.changeText(field, 'does bleeding break wudu');
+    expect(await screen.findByText('Did you mean one of these?')).toBeTruthy();
+    expect(screen.queryByText('Are you safe right now?')).toBeNull();
+    await fireEvent.press(
+      screen.getByRole('button', { name: 'Open the written answer to: Does bleeding break wudu?' }),
+    );
+
+    expect(await screen.findByText(/^The schools differ\./)).toBeTruthy();
+    expect(screen.getByText('Draft review sandbox')).toBeTruthy();
+    expect(
+      screen.queryByText('No. Only what leaves the body by the usual way breaks wudu.'),
+    ).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Maliki' }));
+    expect(
+      await screen.findByText('No. Only what leaves the body by the usual way breaks wudu.'),
+    ).toBeTruthy();
+    expect(screen.queryByText('A large amount does. A small amount does not.')).toBeNull();
+  });
+
+  it('keeps written answers hidden while the Sandbox is off', async () => {
+    await saveGuest({ preferences: { reviewSandboxEnabled: false } as never });
+    await open('/answer/ask-bleeding');
+    expect(await screen.findByText('This answer is not available yet')).toBeTruthy();
+    expect(screen.queryByText(/^The schools differ/)).toBeNull();
   });
 });
 
