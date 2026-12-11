@@ -163,7 +163,7 @@ export const CHAPTERS: Chapter[] = [
     order: 3,
     title: 'Morals',
     place: 'The walled garden',
-    intro: 'Character, practised in small moments.',
+    intro: "Character in small moments, from al-Nawawi's Riyad al-Salihin.",
     host: 'mishmish',
     colors: {
       sky: '#8FDCC2',
@@ -175,13 +175,31 @@ export const CHAPTERS: Chapter[] = [
       soft: '#D9F2EB',
       onSky: '#0C3B30',
     },
-    units: ['Truthfulness', 'Parents', 'Neighbours', 'Anger', 'Mercy', 'Trust'].map((title, i) => ({
-      id: `morals-${i + 1}`,
-      title,
-      mastery: '',
-      lessonIds: [],
-      planned: [title],
-    })),
+    units: [
+      {
+        id: 'morals-1',
+        title: 'Your word and yourself',
+        mastery: 'You can explain what truth, trust and strength ask of you.',
+        lessonIds: ['morals-truth', 'morals-trust', 'morals-anger'],
+        planned: [],
+        chest: { sparks: 40, outfitId: 'mishmish-rose' },
+      },
+      {
+        id: 'morals-2',
+        title: 'The people around you',
+        mastery: 'You can explain what parents, neighbours and children are owed.',
+        lessonIds: ['morals-parents', 'morals-neighbour', 'morals-mercy', 'morals-brother'],
+        planned: [],
+        chest: { sparks: 40, outfitId: 'fanoos-night' },
+      },
+      {
+        id: 'morals-3',
+        title: 'Harder moments',
+        mastery: '',
+        lessonIds: [],
+        planned: ['Forgiving', 'Patience', 'Envy', 'Speaking about others'],
+      },
+    ],
   },
   {
     id: 'prophet',

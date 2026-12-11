@@ -123,6 +123,20 @@ export const OUTFITS: Outfit[] = [
     fill: '#1670B0',
     edge: '#0E4F7E',
   },
+  {
+    id: 'mishmish-rose',
+    character: 'mishmish',
+    name: 'Rose scarf',
+    fill: '#D6456B',
+    edge: '#9A2445',
+  },
+  {
+    id: 'fanoos-night',
+    character: 'fanoos',
+    name: 'Midnight cap',
+    fill: '#4B35A8',
+    edge: '#2E1F73',
+  },
 ];
 
 const pad = (n: number) => String(n).padStart(2, '0');

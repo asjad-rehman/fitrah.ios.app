@@ -1,5 +1,5 @@
-import type { Activity, Beat } from '../activities';
-import type { Exercise, Lesson, LessonStepItem, SourceRecord } from '../contracts';
+import type { SourceRecord } from '../contracts';
+import { buildChapter, choose, type Draft, type Passage } from './build';
 import { TAHAWI } from './tahawiText';
 
 const TEXT = 'src-tahawi-text';
@@ -30,33 +30,9 @@ export const beliefSources: SourceRecord[] = [
   },
 ];
 
-type Passage = keyof typeof TAHAWI;
-type Read = { title: string; body: string[]; passage?: Passage; note?: string };
-type Choose = Extract<Activity, { kind: 'choose' }>;
-interface Draft {
-  id: string;
-  title: string;
-  objective: string;
-  /** Cards and exercises in the order they are played. */
-  play: (Read | Activity)[];
-  reviewerNote?: string;
-}
-
-const isRead = (item: Read | Activity): item is Read => !('kind' in item);
-
-const choose = (
-  id: string,
-  prompt: string,
-  takeaway: string,
-  options: [label: string, feedback: string][],
-): Choose => ({
-  kind: 'choose',
-  id,
-  prompt,
-  takeaway,
-  // The first option written is the right one; the player shuffles them.
-  answer: `${id}-0`,
-  options: options.map(([label, feedback], i) => ({ id: `${id}-${i}`, label, feedback })),
+const quote = (key: keyof typeof TAHAWI): Passage => ({
+  label: "From al-Tahawi's creed",
+  ...TAHAWI[key],
 });
 
 const DRAFTS: Draft[] = [
@@ -68,7 +44,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'Where the creed begins',
         body: ['Imam al-Tahawi opens with four short statements.'],
-        passage: 'one',
+        passage: quote('one'),
       },
       {
         kind: 'gap',
@@ -132,7 +108,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'Past and future',
         body: ['The next line looks in both directions.'],
-        passage: 'eternal',
+        passage: quote('eternal'),
       },
       {
         kind: 'order',
@@ -199,7 +175,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'Four actions',
         body: ['Each action comes with something it does not involve.'],
-        passage: 'creator',
+        passage: quote('creator'),
       },
       {
         kind: 'match',
@@ -268,7 +244,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'Knowledge first',
         body: ['This line is about what God knew before anyone existed.'],
-        passage: 'knows',
+        passage: quote('knows'),
       },
       {
         kind: 'gap',
@@ -329,7 +305,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'Two wills',
         body: ["The creed now speaks about God's will and ours."],
-        passage: 'will',
+        passage: quote('will'),
         note: 'Copies differ by one word. The text above says "by His decree and His will". The copy al-Maydani explains says "by His power and His will".',
       },
       {
@@ -409,7 +385,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'Two words to hold on to',
         body: ['Look for "generosity" and "justice" in this passage.'],
-        passage: 'guides',
+        passage: quote('guides'),
       },
       {
         kind: 'sort',
@@ -477,7 +453,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'Seven titles',
         body: ['The creed turns to the Prophet Muhammad ﷺ.'],
-        passage: 'prophet',
+        passage: quote('prophet'),
       },
       {
         kind: 'match',
@@ -548,7 +524,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'What the Quran is',
         body: ['The creed starts with what it is, before how we use it.'],
-        passage: 'quran',
+        passage: quote('quran'),
       },
       {
         kind: 'order',
@@ -620,7 +596,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'A firm line',
         body: ['This is one of the strongest sentences in the creed.'],
-        passage: 'unlike',
+        passage: quote('unlike'),
         note: 'This sentence is about an idea. Judging a real person is for qualified scholars, never for a lesson or an app.',
       },
       {
@@ -638,7 +614,7 @@ const DRAFTS: Draft[] = [
         body: [
           'An earlier line says the same from the other side. Al-Maydani adds: whatever forms in the imagination or the mind, God is other than that.',
         ],
-        passage: 'beyond',
+        passage: quote('beyond'),
       },
       {
         kind: 'spot',
@@ -676,69 +652,12 @@ const DRAFTS: Draft[] = [
   },
 ];
 
-const steps = (d: Draft): LessonStepItem[] =>
-  d.play.filter(isRead).map((card, i) => ({
-    id: `${d.id}-card-${i + 1}`,
-    title: card.title,
-    body: card.body,
-    ...(card.passage
-      ? {
-          excerpt: {
-            label: "From al-Tahawi's creed",
-            arabic: TAHAWI[card.passage].arabic,
-            translation: TAHAWI[card.passage].english,
-          },
-        }
-      : {}),
-    ...(card.note ? { schoolNote: card.note } : {}),
-  }));
-
-const isChoose = (item: Read | Activity): item is Choose =>
-  'kind' in item && item.kind === 'choose';
-
-export const beliefLessons: Lesson[] = DRAFTS.map((d) => ({
-  id: d.id,
+const built = buildChapter(DRAFTS, {
   stageId: 'stage-believe',
-  slug: d.id,
-  version: 1,
-  status: 'draft',
-  title: d.title,
-  objective: d.objective,
-  audience: ['explorer', 'new_muslim', 'returning'],
-  locale: 'en',
-  author: 'Sabilo draft, written with AI help',
-  durationMinutes: 4,
-  schoolScope: "Sunni creed, explained in the Maturidi and Ash'ari tradition",
-  steps: steps(d),
-  exerciseIds: d.play.filter(isChoose).map((a) => a.id),
   sourceIds: [TEXT, COMMENTARY],
-  review: {
-    decision: 'pending',
-    notes: `Needs a qualified scholar. Check the Arabic, the draft English and every point taken from the commentary.${d.reviewerNote ? ` ${d.reviewerNote}` : ''}`,
-  },
-}));
-
-export const beliefExercises: Exercise[] = DRAFTS.flatMap((d) =>
-  d.play.filter(isChoose).map((a) => ({
-    id: a.id,
-    lessonId: d.id,
-    type: 'single_choice' as const,
-    prompt: a.prompt,
-    options: a.options,
-    correctOptionId: a.answer,
-    takeaway: a.takeaway,
-    sourceIds: [TEXT, COMMENTARY],
-  })),
-);
-
-export const beliefBeats: Record<string, Beat[]> = Object.fromEntries(
-  DRAFTS.map((d) => {
-    let step = -1;
-    return [
-      d.id,
-      d.play.map((item): Beat =>
-        isRead(item) ? { type: 'read', step: (step += 1) } : { type: 'do', activity: item },
-      ),
-    ];
-  }),
-);
+  schoolScope: "Sunni creed, explained in the Maturidi and Ash'ari tradition",
+  check: 'Check the Arabic, the draft English and every point taken from the commentary.',
+});
+export const beliefLessons = built.lessons;
+export const beliefExercises = built.exercises;
+export const beliefBeats = built.beats;

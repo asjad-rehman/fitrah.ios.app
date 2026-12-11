@@ -395,7 +395,13 @@ export function ArabicPassage({
         </Text>
       ) : null}
       <Text
-        style={[styles.translation, { fontSize: Math.round(15 * textMultiplier) }]}
+        style={[
+          styles.translation,
+          {
+            fontSize: Math.round(16 * textMultiplier),
+            lineHeight: Math.round(24 * textMultiplier),
+          },
+        ]}
         maxFontSizeMultiplier={1.5}
       >
         “{translation}”

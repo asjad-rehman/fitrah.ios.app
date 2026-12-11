@@ -1,4 +1,5 @@
 import { beliefExercises, beliefLessons, beliefSources } from '../chapters/belief';
+import { moralsExercises, moralsLessons, moralsSources } from '../chapters/morals';
 import { SAMPLE_DRAFT_CATALOG, parseContentCatalog, type ContentCatalog } from '../contracts';
 
 /**
@@ -7,8 +8,8 @@ import { SAMPLE_DRAFT_CATALOG, parseContentCatalog, type ContentCatalog } from '
  */
 export const rawDraftCatalog: ContentCatalog = {
   ...SAMPLE_DRAFT_CATALOG,
-  lessons: [...SAMPLE_DRAFT_CATALOG.lessons, ...beliefLessons],
-  exercises: [...SAMPLE_DRAFT_CATALOG.exercises, ...beliefExercises],
-  sources: [...SAMPLE_DRAFT_CATALOG.sources, ...beliefSources],
+  lessons: [...SAMPLE_DRAFT_CATALOG.lessons, ...beliefLessons, ...moralsLessons],
+  exercises: [...SAMPLE_DRAFT_CATALOG.exercises, ...beliefExercises, ...moralsExercises],
+  sources: [...SAMPLE_DRAFT_CATALOG.sources, ...beliefSources, ...moralsSources],
 };
 export const draftCatalog: ContentCatalog = parseContentCatalog(rawDraftCatalog);

@@ -10,6 +10,7 @@ import {
 import { AccessibilityInfo, Animated } from 'react-native';
 import type { Activity } from '../../content/activities';
 import { beliefBeats, beliefLessons } from '../../content/chapters/belief';
+import { moralsBeats, moralsLessons } from '../../content/chapters/morals';
 import { GAME_STORAGE_KEY, type GameState } from '../../state/game';
 import { PROGRESS_STORAGE_KEY, createEmptyGuestStore } from '../../state/storage';
 import type { GuestProgressStore } from '../../state/storage';
@@ -118,12 +119,12 @@ describe('lesson', () => {
     expect((await savedGuest()).records[0]?.status).toBe('completed');
   });
 
-  it.each(beliefLessons.map((l) => [l.title, l] as const))(
+  it.each([...beliefLessons, ...moralsLessons].map((l) => [l.title, l] as const))(
     'can be played to the end: %s',
     async (_, lesson) => {
       await saveGuest();
       await open(`/lesson/${lesson.slug}`);
-      const beats = beliefBeats[lesson.id]!;
+      const beats = (beliefBeats[lesson.id] ?? moralsBeats[lesson.id])!;
       for (const [i, beat] of beats.entries()) {
         const next = i === beats.length - 1 ? 'Complete lesson' : 'Continue';
         if (beat.type === 'read') await screen.findByText(lesson.steps[beat.step]!.title);

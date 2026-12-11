@@ -1,5 +1,6 @@
 import { activityFromExercise, type Beat } from './activities';
 import { beliefBeats } from './chapters/belief';
+import { moralsBeats } from './chapters/morals';
 import {
   CONTRACT_VERSION,
   indexCatalogResponse,
@@ -126,7 +127,7 @@ export const mobileContentAdapter: ContentAdapter = {
 
   getBeats(lesson, options) {
     if (!this.getLessonBySlug(lesson.slug, options)) return [];
-    const written = beliefBeats[lesson.id];
+    const written = beliefBeats[lesson.id] ?? moralsBeats[lesson.id];
     if (written) return written;
     return [
       ...lesson.steps.map((_, step): Beat => ({ type: 'read', step })),

@@ -1,7 +1,7 @@
 import { router } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { CHAPTERS } from '../../content/world';
-import { CHARACTERS, Character } from '../../design/characters';
+import { CHARACTERS, Character, type CharacterName } from '../../design/characters';
 import { haptic } from '../../design/feedback';
 import { Meter } from '../../design/game-ui';
 import { Spark, Tick } from '../../design/icons';
@@ -65,56 +65,59 @@ export default function ProfileScreen() {
           <Title size={24} header>
             Your crew
           </Title>
-          {OUTFITS.map((outfit) => {
-            const has = owned.some((o) => o.id === outfit.id);
-            const on = game.outfits[outfit.character] === outfit.id;
-            const who = CHARACTERS[outfit.character];
+          {(Object.keys(CHARACTERS) as CharacterName[]).map((name) => {
+            const wearing = game.outfits[name];
             return (
-              <View key={outfit.id} style={styles.crew}>
-                <Character name={outfit.character} size={92} mood={on ? 'happy' : 'idle'} />
+              <View key={name} style={styles.crew}>
+                <Character name={name} size={92} mood={wearing ? 'happy' : 'idle'} />
                 <View style={{ flex: 1, gap: 6 }}>
-                  <Title size={20}>{who.name}</Title>
+                  <Title size={20}>{CHARACTERS[name].name}</Title>
                   <Text style={styles.small} maxFontSizeMultiplier={1.5}>
-                    {who.about}
+                    {CHARACTERS[name].about}
                   </Text>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel={
-                      has
-                        ? `${outfit.name}. ${on ? 'Take it off' : 'Wear it'}`
-                        : `${outfit.name}. In the chest after ${unitWith(outfit.id)}`
-                    }
-                    accessibilityState={{ disabled: !has, selected: on }}
-                    disabled={!has}
-                    onPress={() => {
-                      haptic.select();
-                      toggleOutfit(outfit.id);
-                    }}
-                    style={[
-                      styles.outfit,
-                      has
-                        ? {
+                  {OUTFITS.filter((o) => o.character === name).map((outfit) => {
+                    const has = owned.some((o) => o.id === outfit.id);
+                    const on = wearing === outfit.id;
+                    return (
+                      <Pressable
+                        key={outfit.id}
+                        accessibilityRole="button"
+                        accessibilityLabel={
+                          has
+                            ? `${outfit.name}. ${on ? 'Take it off' : 'Wear it'}`
+                            : `${outfit.name}. In the chest after ${unitWith(outfit.id)}`
+                        }
+                        accessibilityState={{ disabled: !has, selected: on }}
+                        disabled={!has}
+                        onPress={() => {
+                          haptic.select();
+                          toggleOutfit(outfit.id);
+                        }}
+                        style={[
+                          styles.outfit,
+                          has && {
                             borderStyle: 'solid',
                             backgroundColor: on ? colors.goldSoft : colors.surface,
                             borderColor: on ? colors.goldEdge : colors.borderStrong,
-                          }
-                        : null,
-                    ]}
-                  >
-                    <View
-                      style={[
-                        styles.swatch,
-                        {
-                          backgroundColor: has ? outfit.fill : 'transparent',
-                          borderColor: has ? outfit.edge : colors.borderStrong,
-                        },
-                      ]}
-                    />
-                    <Text style={styles.outfitText} maxFontSizeMultiplier={1.4}>
-                      {has ? outfit.name : `In the chest after "${unitWith(outfit.id)}"`}
-                    </Text>
-                    {on ? <Tick size={18} color={colors.goldInk} /> : null}
-                  </Pressable>
+                          },
+                        ]}
+                      >
+                        <View
+                          style={[
+                            styles.swatch,
+                            {
+                              backgroundColor: has ? outfit.fill : 'transparent',
+                              borderColor: has ? outfit.edge : colors.borderStrong,
+                            },
+                          ]}
+                        />
+                        <Text style={styles.outfitText} maxFontSizeMultiplier={1.4}>
+                          {has ? outfit.name : `In the chest after "${unitWith(outfit.id)}"`}
+                        </Text>
+                        {on ? <Tick size={18} color={colors.goldInk} /> : null}
+                      </Pressable>
+                    );
+                  })}
                 </View>
               </View>
             );
