@@ -1,6 +1,6 @@
 # Sabilo Mobile — Reproducible iOS & Android Device Verification Checklist
 
-> **Current status:**
+> **Current status:** Both native bundles export, and all 19 mobile tests pass against the merged shared contracts. iOS simulator evidence is recorded below. Mobile P0 still requires the remaining device and accessibility checks.
 >
 > - **Baseline iOS Simulator pass (commit `f8aaa90`):** Independently observed on macOS, Node 22, iPhone 17 Pro simulator (iOS 26.5) — core guest onboarding, 0 published lessons, opt-in Draft Review Sandbox, Arabic RTL, Step 2 relaunch/resume, comprehension feedback/completion, direct Practice cards, and Ask unavailable worked; one UI defect was noted (advancing Step 1 → Step 2 retained scroll offset above the new heading).
 > - **Redesigned UI & scroll-to-top fix:** Implemented in `feat/mobile-guest-experience` and verified via TypeScript, 19/19 unit tests, Expo Doctor (20/20), and iOS/Android Hermes bundle exports. **Live simulator/device verification of the redesigned UI, the scroll-to-top fix, iOS VoiceOver/Dynamic Type/reset/guide persistence, and all Android flows remains pending** because this Linux environment cannot run Xcode Simulator or Android Emulator.
@@ -48,8 +48,8 @@ npm run doctor
 
 ## Evidence Log
 
-| Platform             | Device / OS                        | Build / Commit                        | Result                                            | Notes / Screenshots                                                                                   |
-| -------------------- | ---------------------------------- | ------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
-| iOS (Baseline)       | iPhone 17 Pro Simulator / iOS 26.5 | `f8aaa90`                             | Core flows observed; 1 scroll-offset defect found | Step 1 → Step 2 retained scroll offset; VoiceOver, Dynamic Type, reset, guide persistence not yet run |
-| iOS (Redesigned)     | _Pending simulator/device run_     | Latest `feat/mobile-guest-experience` | Bundle export passed; live UI pending             | Re-verify redesigned UI, scroll-to-top fix, VoiceOver, Dynamic Type, reset, guide persistence         |
-| Android (Redesigned) | _Pending emulator/device run_      | Latest `feat/mobile-guest-experience` | Bundle export passed; live UI pending             | Full walkthrough pending on Android Emulator or USB device                                            |
+| Platform             | Device / OS                        | Build / Commit                        | Result                                            | Notes / Screenshots                                                                                                                              |
+| -------------------- | ---------------------------------- | ------------------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| iOS (Baseline)       | iPhone 17 Pro Simulator / iOS 26.5 | `f8aaa90`                             | Core flows observed; 1 scroll-offset defect found | Step 1 → Step 2 retained scroll offset; VoiceOver, Dynamic Type, reset, guide persistence not yet run                                            |
+| iOS (Redesigned)     | iPhone 17 Pro Simulator / iOS 26.5 | `ea70ed3`                             | Native build and launch passed                    | Journey, sandbox notice, learning badges and navigation rendered. Step 1 → Step 2 returned to the top with the heading and progress bar visible. |
+| Android (Redesigned) | _Pending emulator/device run_      | Latest `feat/mobile-guest-experience` | Bundle export passed; live UI pending             | Full walkthrough pending on Android Emulator or USB device                                                                                       |
