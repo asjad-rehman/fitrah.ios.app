@@ -1,7 +1,7 @@
 /**
  * Passages from Sahih al-Bukhari, copied by script from Arabic Wikisource (opened
  * 2026-12-11). Do not retype or edit them by hand. The numbers are the ones used there
- * and differ from some printed editions. Still to be compared with a printed edition.
+ * and differ from some printed editions. Every word was also found in a printed edition through Qaf.
  * The English is Sabilo's own draft and has not been reviewed.
  */
 export const BUKHARI = {

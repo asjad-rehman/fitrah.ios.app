@@ -5,6 +5,7 @@
  * changes a lesson's status; approval is recorded in the content itself.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { passages } from './passages';
 import type { Activity } from '../src/content/activities';
 import { mobileContentAdapter } from '../src/content/adapter';
 import type { Lesson } from '../src/content/contracts';
@@ -14,6 +15,26 @@ import { CHAPTERS } from '../src/content/world';
 const DRAFTS = { includeDraftSandbox: true };
 const { lessons } = mobileContentAdapter.getCatalog(DRAFTS);
 const lessonById = new Map(lessons.map((l) => [l.id, l]));
+
+/** Where each passage sits in a printed edition, recorded by tools/qaf.py. */
+const printed: Record<
+  string,
+  { vol: string; pages: number[]; url: string; oursOnly?: string[]; bookOnly?: string[] }
+> = JSON.parse(readFileSync(new URL('./printed.json', import.meta.url), 'utf8'));
+const idOf = new Map(passages.map((p) => [p.arabic, p.id]));
+const inPrint = (arabic: string): string => {
+  const found = printed[idOf.get(arabic) ?? ''];
+  if (!found) return '';
+  const page = `vol. ${esc(found.vol)}, p. ${found.pages.join('–')}`;
+  const ar = (words: string[]) => `<span lang="ar" dir="rtl">${esc(words.join(' '))}</span>`;
+  const differs = [
+    found.oursOnly ? `ours has ${ar(found.oursOnly)}` : '',
+    found.bookOnly ? `the edition has ${ar(found.bookOnly)}` : '',
+  ].filter(Boolean);
+  return `<p class="note">In print: <a href="${esc(found.url)}">${page}</a>. ${
+    differs.length ? `Please check: ${differs.join(', ')}.` : 'Same words.'
+  }</p>`;
+};
 
 const esc = (s: string) =>
   s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -55,7 +76,7 @@ function card(step: Lesson['steps'][number]): string {
   const x = step.excerpt;
   return `<div class="card"><h4>${esc(step.title)}</h4>${step.body.map((p) => `<p>${esc(p)}</p>`).join('')}${
     x
-      ? `<figure><figcaption>${esc(x.label ?? '')}</figcaption><p class="ar" lang="ar" dir="rtl">${esc(x.arabic)}</p><p>${esc(x.translation)}</p></figure>`
+      ? `<figure><figcaption>${esc(x.label ?? '')}</figcaption><p class="ar" lang="ar" dir="rtl">${esc(x.arabic)}</p><p>${esc(x.translation)}</p>${inPrint(x.arabic)}</figure>`
       : ''
   }${step.schoolNote ? `<p class="note">Note shown to the learner: ${esc(step.schoolNote)}</p>` : ''}</div>`;
 }
@@ -76,7 +97,7 @@ const NAMES: Record<School, string> = {
   hanbali: 'Hanbali',
 };
 const words = (w: { arabic: string; transliteration?: string; translation: string }, who = '') =>
-  `<figure><figcaption>Words to say${who}</figcaption><p class="ar" lang="ar" dir="rtl">${esc(w.arabic)}</p>${w.transliteration ? `<p><i>${esc(w.transliteration)}</i></p>` : ''}<p>${esc(w.translation)}</p></figure>`;
+  `<figure><figcaption>Words to say${who}</figcaption><p class="ar" lang="ar" dir="rtl">${esc(w.arabic)}</p>${w.transliteration ? `<p><i>${esc(w.transliteration)}</i></p>` : ''}<p>${esc(w.translation)}</p>${inPrint(w.arabic)}</figure>`;
 
 function guidePage(guide: (typeof practiceGuides)[number]): string {
   return `<article id="${esc(guide.id)}"><h3>${esc(guide.title)}</h3>
@@ -146,7 +167,7 @@ ul,ol{margin:.3rem 0;padding-left:1.3rem}li{margin:.3rem 0}summary{font-weight:6
 </style></head><body>
 <h1>Sabilo lessons for review</h1>
 <p>${count} lessons and ${practiceGuides.length} practice guides, all drafts. None of them can appear as guidance in the app until a qualified reviewer approves it.</p>
-<p>The wording was drafted with AI help from the sources listed under each lesson. The Arabic was copied by script from online texts and has not been compared with printed editions. The English translations are our own drafts. Please correct anything: the Arabic, the translation, the explanation, the answers marked right, and anything missing that a learner needs to know.</p>
+<p>The wording was drafted with AI help from the sources listed under each lesson. The Arabic was copied by script from online texts. Apart from the Quran and three everyday phrases (Bismillah, Allahu Akbar and the closing greeting), each passage was then compared word for word with a printed edition through Qaf (qaf.ai). Page numbers belong to the edition at the link. That comparison is evidence for you, not a review. The English translations are our own drafts. Please correct anything: the Arabic, the translation, the explanation, the answers marked right, and anything missing that a learner needs to know.</p>
 <p>The right answers are shown in <b class="right">bold green</b>.</p>
 ${chapters
   .map(

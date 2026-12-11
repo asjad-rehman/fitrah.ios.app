@@ -12,7 +12,7 @@ export const bukhariSources: SourceRecord[] = [
     type: 'hadith',
     work: "Sahih al-Bukhari, by Muhammad ibn Isma'il al-Bukhari (d. 256 AH)",
     locator:
-      'Book and number shown on each quote, as numbered on Arabic Wikisource, opened 11 December 2026. Other editions number the same hadith differently. Not yet compared with a printed edition.',
+      'Book and number shown on each quote, as numbered on Arabic Wikisource, opened 11 December 2026. Other editions number the same hadith differently. Compared word for word with a printed edition through Qaf the same day.',
     translationAttribution: 'Sabilo draft English. Not reviewed.',
     license: 'Classical text, public domain',
     url: 'https://ar.wikisource.org/wiki/صحيح_البخاري',
@@ -620,7 +620,7 @@ const DRAFTS: Draft[] = [
       {
         title: 'Someone asks Aisha',
         body: [
-          'What was he like where nobody was watching? Al-Aswad asked the person who would know.',
+          'What was he like where nobody was watching? Someone asked the person who would know.',
         ],
         passage: riyad.home,
       },

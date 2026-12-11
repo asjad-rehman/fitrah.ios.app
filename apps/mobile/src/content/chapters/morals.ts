@@ -11,7 +11,7 @@ export const riyadSources: SourceRecord[] = [
     type: 'hadith',
     work: 'Riyad al-Salihin, by Yahya ibn Sharaf al-Nawawi (d. 676 AH)',
     locator:
-      'Hadith number shown on each quote, marked there as agreed upon by al-Bukhari and Muslim unless it says otherwise; Arabic Wikisource text, opened 11 December 2026. Not yet compared with a printed edition.',
+      'Hadith number shown on each quote, marked there as agreed upon by al-Bukhari and Muslim unless it says otherwise; Arabic Wikisource text, opened 11 December 2026. Compared word for word with a printed edition through Qaf the same day.',
     translationAttribution: 'Sabilo draft English. Not reviewed.',
     license: 'Classical text, public domain',
     url: 'https://ar.wikisource.org/wiki/رياض_الصالحين',
