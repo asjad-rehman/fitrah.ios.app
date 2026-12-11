@@ -153,15 +153,86 @@ Success JSON (`200`, `Cache-Control: no-store`):
 
 ## Database access
 
-Migrations live in `supabase/migrations/0001_initial_schema.sql`, `0002_rls_and_progress_upsert.sql`, and `0003_revisions_and_withdrawals.sql` (with `rollback_all.sql`). Public reads expose human-approved `published` content (at most one published version per slug) and verified linked sources only; `get_content_withdrawal_notices()` exposes claim-free withdrawal/supersession notices. Personal `SELECT`/`INSERT`/`UPDATE`/`DELETE` policies compare `auth.uid()` with `user_id` and deny anonymous rows. `UNIQUE (user_id, lesson_id, lesson_version)` and `public.upsert_user_progress(...)` (restricted to `authenticated`) support idempotent upsert. Service-role credentials never reach mobile or browser bundles.
+Migrations live in `supabase/migrations/0001_initial_schema.sql` through `0004_integrity_seals_and_sync_indexes.sql` (with destructive disposable-DB reset `rollback_all.sql`). Public reads expose human-approved `published` content (at most one published version per slug) and verified linked sources only; `get_content_withdrawal_notices()` exposes claim-free withdrawal/supersession notices. Personal `SELECT`/`INSERT`/`UPDATE`/`DELETE` policies compare `auth.uid()` with `user_id` and deny anonymous rows. `UNIQUE (user_id, lesson_id, lesson_version)`, `public.upsert_user_progress(...)`, and `public.sync_user_progress_batch(jsonb)` (all restricted to `authenticated`) support atomic idempotent batch sync. Service-role credentials never reach mobile or browser bundles.
 
-## Expo / Replit integration note
+## Expo / Replit integration handoff kit
 
-- **Imports:** Import contracts and helpers from `packages/contracts/src` (zero DOM/Node dependencies). Contract `1.1.0` adds only optional fields (`withdrawnNotices`, `supersededByVersion`, `withdrawnAt`, `withdrawalReason`, `correctionNote`) and `reconcileProgressWithCatalog`, so existing `1.0.0` mobile models remain compatible with zero breaking changes.
-- **Local backend commands (from repo root, Node 22):**
-  - `npm run backend:catalog-check` (verifies empty authoritative catalog)
-  - `npm run backend:ingest` (validates editor catalog and isolates draft bundle)
-  - `npm run backend:dev` (serves `http://127.0.0.1:8787` with CORS and local `X-Sabilo-Test-Scenario` support)
-  - `npm run test:backend` (runs contract, ingestion, worker, and PostgreSQL 16 RLS tests)
-- **Guest & fixture handling:** Mobile P0 must work completely offline without hitting the Worker. Use `SAMPLE_EMPTY_PUBLISHED_CATALOG_RESPONSE` (or `GET /api/catalog`) for authoritative public views (`0` published items today). Use `projectDraftSandboxCatalog(SAMPLE_DRAFT_CATALOG)` only behind an explicit, non-authoritative Draft Review Sandbox banner. Use `salvageGuestProgressPayload`, `mergeProgressRecords`, and `reconcileProgressWithCatalog` with `AsyncStorage`.
-- **Error states:** Handle `400`, `429`, `502`, and `503` from `/api/ask` using `validateApiErrorResponse` (testable locally with `X-Sabilo-Test-Scenario: rate_limited | upstream_failure | abstain`) and always show an honest unavailable/retry state without blocking Journey or Practice.
+1. **Contract versions:** Current `CONTRACT_VERSION = "1.1.0"`, `SUPPORTED_CONTRACT_VERSIONS = ["1.0.0", "1.1.0"]`. Use `parseCompatibleCatalogResponse` / `checkContractCompatibility`: same-major `1.x.y` payloads pass ignoring additive optional fields; major `2.0.0+` payloads fail cleanly before rendering guidance.
+2. **Exact imports (`packages/contracts/src` — zero DOM/Node deps):**
+   `CONTRACT_VERSION`, `SUPPORTED_CONTRACT_VERSIONS`, `parseCompatibleCatalogResponse`, `checkContractCompatibility`, `projectPublishedCatalog`, `projectPublishedCatalogVerified`, `projectDraftSandboxCatalog`, `reconcileProgressWithCatalog`, `RECONCILED_PROGRESS_UI_GUIDANCE`, `validateGuestProgressStore`, `salvageGuestProgressPayload`, `mergeProgressRecords`, `validateProgressSyncRequest`, `validateProgressSyncResponse`, `validateAskRequest`, `validateAskSuccessResponse`, `validateApiErrorResponse`, `SAMPLE_DRAFT_CATALOG`, `SAMPLE_EMPTY_PUBLISHED_CATALOG_RESPONSE`, and test-only `createSealedSyntheticTestCatalog` / `createSealedSyntheticRevisionTestCatalog`.
+3. **Example empty published catalog (`active_empty`):** See `GET /api/catalog` above (0 lessons, 0 guides, 6 stages).
+4. **Example synthetic published catalog (TEST-ONLY, non-authoritative):**
+
+```json
+{
+  "contractVersion": "1.1.0",
+  "generatedAt": "2026-12-10T19:00:00Z",
+  "publicationGateStatus": "published_available",
+  "stages": [{ "id": "stage-believe", "slug": "believe", "order": 1, "title": "Believe", "summary": "...", "moduleTitles": ["..."] }],
+  "lessons": [
+    {
+      "id": "lesson-believe-who-is-allah",
+      "slug": "who-is-allah",
+      "version": 1,
+      "status": "published",
+      "title": "Who is Allah?",
+      "review": {
+        "decision": "approved",
+        "reviewerName": "Test Scholarly Reviewer",
+        "reviewerRole": "Contract Test Reviewer",
+        "reviewedAt": "2026-12-10T12:00:00Z",
+        "approvedVersion": 1,
+        "approvedContentHash": "<64-hex sha256>"
+      }
+    }
+  ],
+  "guides": [],
+  "exercises": ["..."],
+  "sources": ["..."],
+  "withdrawnNotices": []
+}
+```
+
+5. **Example draft sandbox bundle (NON-AUTHORITATIVE REVIEW ONLY):** Produced by `ingestCatalogBundle` (`draft-review-bundle.json`) with `isNonAuthoritativeDraftBundle: true` and `warning: "UNREVIEWED DRAFT FIXTURES — FOR EDITORIAL & SCHOLARLY REVIEW ONLY. DO NOT PUBLISH AS AUTHORITATIVE GUIDANCE."`.
+6. **Example editorial validation failure:**
+
+```json
+{
+  "ok": false,
+  "diagnostics": [
+    {
+      "itemId": "ex-01",
+      "fieldPath": "exercises[0].lessonId",
+      "reason": "Exercise \"ex-01\" references missing lesson \"other-missing-lesson\".",
+      "recommendedNextStep": "Repair referential link at \"exercises[0].lessonId\" so IDs resolve cleanly across catalog tables."
+    }
+  ]
+}
+```
+
+7. **HTTP error status codes & payloads:** Standard `ApiErrorResponse` `{ error: { code, message, requestId? } }`: `400 invalid_request`, `401 unauthorized` (`/api/progress/sync`), `405 method_not_allowed`, `413 payload_too_large` (8 KiB Ask / 32 KiB Progress Sync), `415 unsupported_media_type`, `429 rate_limited`, `502 upstream_failure`, `503 unavailable`.
+8. **Progress reconciliation states (`reconcileProgressWithCatalog`):** `active` (normal resume/completion), `superseded` (keep progress + link optional `latestLessonId`), `withdrawn` (keep record + show non-claim `correctionNote` without repeating old text), `draft_sandbox` (`countsTowardApprovedCompletion: false`), `unavailable` (keep intact offline).
+9. **Local backend startup commands (from repo root, Node 22):**
+   - `npm run backend:catalog-check` (asserts empty authoritative catalog)
+   - `npm run backend:ingest -- --dry-run` (runs strict ingestion + integrity check preview without writing files)
+   - `npm run backend:dev` (starts local server on `http://127.0.0.1:8787`, default `active_empty`)
+   - `npm run backend:dev -- --scenario=synthetic_published` (TEST-ONLY sealed fixture)
+   - `npm run backend:dev -- --scenario=withdrawn_revision` (TEST-ONLY revision v1->v2 & withdrawal notices)
+   - `npm run backend:dev -- --scenario=progress_sync_local` (TEST-ONLY `Bearer sabilo-dev-token` in-memory `/api/progress/sync`)
+   - `npm run test:backend` (contracts, lifecycle, ingestion, worker HTTP/TCP, progress sync, e2e integration, PostgreSQL 16 RLS)
+10. **Host networking for simulators/emulators (never commit private LAN IPs):**
+    - **iOS Simulator:** `http://127.0.0.1:8787`
+    - **Android Emulator:** `http://10.0.2.2:8787` (Android emulator host loopback alias)
+    - **Physical device on local network:** Start temporarily with `SABILO_LOCAL_HOST=0.0.0.0 npm run backend:dev` and pass an ignored local env variable to Expo Go; do not commit private IP addresses.
+11. **Offline guarantees:** Journey, Draft Review Sandbox, Practice guides, lesson exercises, `salvageGuestProgressPayload`, and `reconcileProgressWithCatalog` run 100% locally with zero network requests when the Worker is stopped or unreachable.
+12. **Mobile migration impact:** Strictly additive over `1.0.0`. Replit's `1.0.0` adapters require zero breaking changes; adopt `parseCompatibleCatalogResponse`, `withdrawnNotices`, and `reconcileProgressWithCatalog` incrementally when adding revision banners or future account sync.
+13. **Capability Readiness vs Founder Approval Gates:**
+
+| Capability | Status | Gate |
+| --- | --- | --- |
+| `@sabilo/contracts` `1.1.0`, SHA-256 `approvedContentHash`, lifecycle state machine | Implemented & verified locally | Codex audit on open stacked PRs |
+| Editorial ingestion (`--dry-run`, checksums, strict schema & seal exclusion) | Implemented & verified locally | Codex audit |
+| Worker HTTP API (`/api/health`, `/api/catalog` ETag, `/api/ask`, `/api/progress/sync` boundary) | Implemented & verified locally (TCP + Worker tests) | Codex audit |
+| PostgreSQL migrations `0001`–`0004` + RLS + batch sync RPC | Implemented & verified on disposable Postgres 16 | Live Supabase credentials & founder P1 approval |
+| Real lesson / Wudu / Salah / Ramadan publication | `active_empty` (`0` published) | Qualified human scholarly review & founder publication approval |
+| Live Qaf-grounded Ask retrieval / production Cloudflare Worker deploy | Stubbed `503 unavailable` | Provider credentials & founder release decision |

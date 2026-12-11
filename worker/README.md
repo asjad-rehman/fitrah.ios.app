@@ -11,8 +11,12 @@ Credential-free backend service, editor ingestion pipeline, and local HTTP harne
   - Preview authoritative output without writing files (`--dry-run`): `npm run backend:ingest -- --input path/to/bundle.json --dry-run`
   - Write outputs (`published-catalog.json`, `draft-review-bundle.json`, `ingestion-report.json`, `ingestion-summary.md`, `release-checksums.json`):
     `npm run backend:ingest -- --input path/to/bundle.json --out-dir ./tmp-out`
-- Start local HTTP API server on `http://127.0.0.1:8787` (with CORS and local Ask test scenarios):
-  `npm run backend:dev`
+- Start local HTTP API server on `http://127.0.0.1:8787` (with CORS, local Ask test scenarios, and reproducible fixture `--scenario` modes):
+  - Default empty catalog (`active_empty`): `npm run backend:dev`
+  - Sealed synthetic test lesson (`synthetic_published`, TEST-ONLY): `npm run backend:dev -- --scenario=synthetic_published`
+  - Superseded + withdrawn notice test fixture (`withdrawn_revision`, TEST-ONLY): `npm run backend:dev -- --scenario=withdrawn_revision`
+  - Local authenticated sync test harness (`progress_sync_local`, `Authorization: Bearer sabilo-dev-token`): `npm run backend:dev -- --scenario=progress_sync_local`
+  - Simulator networking: iOS Simulator uses `http://127.0.0.1:8787`; Android Emulator uses `http://10.0.2.2:8787`. Override host/port via `SABILO_LOCAL_HOST` / `SABILO_LOCAL_PORT` (never commit private LAN IPs).
 - Run backend contract, worker, ingestion, revision, and PostgreSQL 16 RLS tests:
   `npm run test:backend`
 
