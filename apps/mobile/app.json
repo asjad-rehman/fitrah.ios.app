@@ -1,0 +1,23 @@
+{
+  "expo": {
+    "name": "Sabilo",
+    "slug": "sabilo",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.asjadrehman.sabilo"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#F8F5ED",
+        "foregroundImage": "./assets/icon.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "plugins": ["expo-router", "expo-status-bar"],
+    "scheme": "sabilo"
+  }
+}
