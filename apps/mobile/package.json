@@ -16,8 +16,13 @@
     "react-native-screens": "~4.31.0"
   },
   "devDependencies": {
+    "@react-native/jest-preset": "^0.88.2",
+    "@testing-library/react-native": "~14.1.1",
     "@types/react": "~19.3.0",
     "expo-doctor": "^1.21.9",
+    "jest": "~30.5.2",
+    "jest-expo": "~58.0.16",
+    "test-renderer": "^1.3.0",
     "typescript": "~6.0.3"
   },
   "scripts": {
@@ -25,7 +30,9 @@
     "ios": "expo run:ios",
     "android": "expo run:android",
     "typecheck": "tsc --noEmit",
-    "test": "node --import ./src/__tests__/ts-resolver.mjs --test src/__tests__/*.test.ts",
+    "test": "npm run test:unit && npm run test:screens",
+    "test:unit": "node --import ./src/__tests__/ts-resolver.mjs --test src/__tests__/*.test.ts",
+    "test:screens": "jest",
     "export:ios": "expo export --platform ios",
     "export:android": "expo export --platform android",
     "doctor": "expo-doctor"

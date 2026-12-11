@@ -75,12 +75,29 @@ export default function PracticeScreen() {
           });
           const rehearsedCount = guide ? (state.rehearsedGuideSteps[guide.id]?.length ?? 0) : 0;
           const totalSteps = guide ? guide.steps.length : pathway.sectionCount;
+          const reviewStatus = !guide
+            ? 'Pending scholarly review'
+            : guide.status !== 'published'
+              ? 'Draft sandbox fixture'
+              : null;
+          // This label replaces everything inside the card for screen readers, so it
+          // has to carry the review status and progress as well as the title.
+          const cardLabel = [
+            `Open ${pathway.title}`,
+            reviewStatus,
+            guide
+              ? `${rehearsedCount} of ${totalSteps} steps rehearsed`
+              : `${totalSteps} planned steps`,
+            pathway.summary,
+          ]
+            .filter(Boolean)
+            .join('. ');
 
           return (
             <Pressable
               key={pathway.slug}
               accessibilityRole="button"
-              accessibilityLabel={`Open ${pathway.title}`}
+              accessibilityLabel={cardLabel}
               onPress={() => router.push(`/practice/${pathway.slug}`)}
               style={({ pressed }) => [
                 styles.pathwayCard,
@@ -118,13 +135,11 @@ export default function PracticeScreen() {
                         : 'Sandbox rehearsal progress'
                     }
                   />
-                  {guide.status !== 'published' ? (
-                    <StatusBadge label="Draft sandbox fixture" tone="review" />
-                  ) : null}
+                  {reviewStatus ? <StatusBadge label={reviewStatus} tone="review" /> : null}
                 </View>
               ) : (
                 <View style={styles.pendingRow}>
-                  <StatusBadge label="Pending scholarly review" tone="review" />
+                  {reviewStatus ? <StatusBadge label={reviewStatus} tone="review" /> : null}
                   <Text style={styles.stepHint}>{pathway.sectionCount} planned steps</Text>
                 </View>
               )}

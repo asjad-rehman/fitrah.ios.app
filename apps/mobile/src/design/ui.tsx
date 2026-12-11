@@ -590,7 +590,7 @@ export function SegmentedProgressBar({
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: total, now: clamped }}
+      accessibilityValue={{ min: 0, max: total, now: clamped, text: `${clamped} of ${total}` }}
     >
       <View style={styles.progressHeader}>
         <Text style={styles.progressLabel} maxFontSizeMultiplier={1.3}>
@@ -636,7 +636,7 @@ export function ProgressBar({
       accessible
       accessibilityRole="progressbar"
       accessibilityLabel={label}
-      accessibilityValue={{ min: 0, max: total, now: current }}
+      accessibilityValue={{ min: 0, max: total, now: current, text: `${current} of ${total}` }}
     >
       <View style={styles.progressHeader}>
         <Text style={styles.progressLabel} maxFontSizeMultiplier={1.3}>

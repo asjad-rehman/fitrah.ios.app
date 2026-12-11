@@ -410,24 +410,26 @@ export default function JourneyScreen() {
                   <View style={styles.stageExpandedBody}>
                     {stageLessons.map((lesson) => {
                       const rec = getLessonProgress(lesson.id, lesson.version);
+                      const progressLabel =
+                        rec?.status === 'completed'
+                          ? 'Completed'
+                          : rec?.status === 'in_progress'
+                            ? `Resume · Step ${rec.currentStepIndex + 1}`
+                            : 'Start';
+                      const isDraft = lesson.status !== 'published';
                       return (
                         <Pressable
                           key={lesson.id}
                           accessibilityRole="button"
-                          accessibilityLabel={`Open lesson ${lesson.title}`}
+                          // Replaces the row's contents for screen readers, so it names the status too.
+                          accessibilityLabel={`Open lesson ${lesson.title}. ${isDraft ? 'Draft. ' : ''}${progressLabel}`}
                           onPress={() => router.push(`/lesson/${lesson.slug}`)}
                           style={({ pressed }) => [styles.lessonNode, pressed && styles.pressed]}
                         >
                           <View style={{ flex: 1, gap: 4 }}>
                             <View style={styles.lessonNodeBadges}>
                               <StatusBadge
-                                label={
-                                  rec?.status === 'completed'
-                                    ? 'Completed'
-                                    : rec?.status === 'in_progress'
-                                      ? `Resume · Step ${rec.currentStepIndex + 1}`
-                                      : 'Start'
-                                }
+                                label={progressLabel}
                                 tone={
                                   rec?.status === 'completed'
                                     ? 'completed'
@@ -436,9 +438,7 @@ export default function JourneyScreen() {
                                       : 'neutral'
                                 }
                               />
-                              {lesson.status !== 'published' ? (
-                                <StatusBadge label="Draft" tone="review" />
-                              ) : null}
+                              {isDraft ? <StatusBadge label="Draft" tone="review" /> : null}
                             </View>
                             <Text style={styles.lessonNodeTitle}>{lesson.title}</Text>
                             <Text style={styles.lessonNodeMeta}>
