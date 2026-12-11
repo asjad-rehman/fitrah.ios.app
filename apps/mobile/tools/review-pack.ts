@@ -8,6 +8,7 @@ import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import type { Activity } from '../src/content/activities';
 import { mobileContentAdapter } from '../src/content/adapter';
 import type { Lesson } from '../src/content/contracts';
+import { PRACTICE_STEPS, practiceGuides, type School } from '../src/content/guides/practice';
 import { CHAPTERS } from '../src/content/world';
 
 const DRAFTS = { includeDraftSandbox: true };
@@ -59,19 +60,56 @@ function card(step: Lesson['steps'][number]): string {
   }${step.schoolNote ? `<p class="note">Note shown to the learner: ${esc(step.schoolNote)}</p>` : ''}</div>`;
 }
 
+const verdict = `<div class="verdict"><p><span class="box"></span> Approve <span class="box"></span> Approve with the changes written here <span class="box"></span> Do not publish</p><p class="line">Corrections</p><p class="line"></p><p class="line"></p><p class="line">Name, role and date</p></div>`;
+const citations = (ids: string[]) =>
+  list(
+    mobileContentAdapter.getSourcesByIds(ids, DRAFTS).map((s) => {
+      const name = s.url ? `<a href="${esc(s.url)}">${esc(s.work)}</a>` : esc(s.work);
+      return `${name}. ${esc(s.locator)}`;
+    }),
+  );
+
+const NAMES: Record<School, string> = {
+  hanafi: 'Hanafi',
+  maliki: 'Maliki',
+  shafii: "Shafi'i",
+  hanbali: 'Hanbali',
+};
+const words = (w: { arabic: string; transliteration?: string; translation: string }, who = '') =>
+  `<figure><figcaption>Words to say${who}</figcaption><p class="ar" lang="ar" dir="rtl">${esc(w.arabic)}</p>${w.transliteration ? `<p><i>${esc(w.transliteration)}</i></p>` : ''}<p>${esc(w.translation)}</p></figure>`;
+
+function guidePage(guide: (typeof practiceGuides)[number]): string {
+  return `<article id="${esc(guide.id)}"><h3>${esc(guide.title)}</h3>
+<p class="meta">${esc(guide.id)}, version ${guide.version}, ${esc(guide.status)}. ${esc(guide.schoolScope)}</p>
+<p class="ask"><b>Please check:</b> ${esc(guide.review.notes ?? '')} Every step is also animated. Open Practice in the app to check the movements themselves, once for each school, as a man and as a woman.</p>
+${guide.steps
+  .map((g, i) => {
+    const step = PRACTICE_STEPS.get(g.id)!;
+    const rules = Object.entries(step.schools ?? {}).map(
+      ([k, v]) => `<b>${NAMES[k as School]}:</b> ${esc(v)}`,
+    );
+    const women = Object.entries(step.women ?? {}).map(
+      ([k, v]) => `<b>${NAMES[k as School]}, for women:</b> ${esc(v)}`,
+    );
+    const said = Object.entries(step.sayBySchool ?? {})
+      .map(([k, w]) => words(w, `, ${NAMES[k as School]}`))
+      .join('');
+    return `<div class="card"><h4>${i + 1}. ${esc(step.title)}</h4><p>${esc(step.instruction)}</p>${step.say ? words(step.say) : ''}${said}${rules.length + women.length ? list([...rules, ...women]) : ''}</div>`;
+  })
+  .join('')}
+<details open><summary>Sources</summary>${citations(guide.sourceIds)}</details>
+${verdict}</article>`;
+}
+
 function lessonPage(lesson: Lesson): string {
   const beats = mobileContentAdapter.getBeats(lesson, DRAFTS);
-  const cited = mobileContentAdapter.getSourcesByIds(lesson.sourceIds, DRAFTS).map((s) => {
-    const name = s.url ? `<a href="${esc(s.url)}">${esc(s.work)}</a>` : esc(s.work);
-    return `${name}. ${esc(s.locator)}`;
-  });
   return `<article id="${esc(lesson.id)}"><h3>${esc(lesson.title)}</h3>
 <p class="meta">${esc(lesson.id)}, version ${lesson.version}, ${esc(lesson.status)}. ${esc(lesson.schoolScope ?? '')}</p>
 <p><b>Aim:</b> ${esc(lesson.objective)}</p>
 ${lesson.review.notes ? `<p class="ask"><b>Please check:</b> ${esc(lesson.review.notes)}</p>` : ''}
 ${beats.map((b) => (b.type === 'read' ? card(lesson.steps[b.step]!) : exercise(b.activity))).join('\n')}
-<details open><summary>Sources</summary>${list(cited)}</details>
-<div class="verdict"><p><span class="box"></span> Approve <span class="box"></span> Approve with the changes written here <span class="box"></span> Do not publish</p><p class="line">Corrections</p><p class="line"></p><p class="line"></p><p class="line">Name, role and date</p></div></article>`;
+<details open><summary>Sources</summary>${citations(lesson.sourceIds)}</details>
+${verdict}</article>`;
 }
 
 const chapters = CHAPTERS.map((c) => ({
@@ -107,7 +145,7 @@ ul,ol{margin:.3rem 0;padding-left:1.3rem}li{margin:.3rem 0}summary{font-weight:6
 @media print{body{padding:0;font-size:11pt}h2{break-before:page}a{color:inherit}}
 </style></head><body>
 <h1>Sabilo lessons for review</h1>
-<p>${count} lessons, all drafts. None of them can appear as guidance in the app until a qualified reviewer approves it.</p>
+<p>${count} lessons and ${practiceGuides.length} practice guides, all drafts. None of them can appear as guidance in the app until a qualified reviewer approves it.</p>
 <p>The wording was drafted with AI help from the sources listed under each lesson. The Arabic was copied by script from online texts and has not been compared with printed editions. The English translations are our own drafts. Please correct anything: the Arabic, the translation, the explanation, the answers marked right, and anything missing that a learner needs to know.</p>
 <p>The right answers are shown in <b class="right">bold green</b>.</p>
 ${chapters
@@ -122,9 +160,10 @@ ${chapters
       `<h2>${esc(c.title)}</h2>${c.units.map((u) => u.lessons.map(lessonPage).join('')).join('')}`,
   )
   .join('')}
+<h2>Practice guides</h2>${practiceGuides.map(guidePage).join('')}
 </body></html>`;
 
 const out = process.argv[2] ?? 'dist/review-pack.html';
 mkdirSync(out.includes('/') ? out.slice(0, out.lastIndexOf('/')) : '.', { recursive: true });
 writeFileSync(out, html);
-console.log(`${count} lessons written to ${out}`);
+console.log(`${count} lessons and ${practiceGuides.length} guides written to ${out}`);

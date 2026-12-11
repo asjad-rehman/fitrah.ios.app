@@ -10,8 +10,10 @@ import {
 import { AccessibilityInfo, Animated } from 'react-native';
 import type { Activity } from '../../content/activities';
 import { WRITTEN_BEATS, mobileContentAdapter } from '../../content/adapter';
+import { PRAYER_STEPS, WUDU_STEPS } from '../../content/guides/practice';
 import { CHAPTERS } from '../../content/world';
 import { ADDITIONS } from '../../design/additions';
+import { SCENES } from '../../features/demo/demo';
 import { GAME_STORAGE_KEY, emptyGame, type GameState } from '../../state/game';
 import { PROGRESS_STORAGE_KEY, createEmptyGuestStore } from '../../state/storage';
 import type { GuestProgressStore } from '../../state/storage';
@@ -183,6 +185,61 @@ describe('practice guides', () => {
   });
 });
 
+describe('animated demonstrations', () => {
+  const schools = ['hanafi', 'maliki', 'shafii', 'hanbali'] as const;
+
+  it('draw every step, for every school and figure, from start to finish', () => {
+    const steps = [...WUDU_STEPS, ...PRAYER_STEPS];
+    expect(steps).toHaveLength(21);
+    for (const { scene } of steps)
+      for (const school of schools)
+        for (const wear of ['cap', 'scarf'] as const)
+          for (const t of [0, 0.25, 0.5, 0.75, 0.99]) {
+            const drawing = JSON.stringify(SCENES[scene]!.draw({ t, loop: 1, school, wear }));
+            expect(drawing).not.toMatch(/NaN|undefined|Infinity/);
+          }
+  });
+
+  it('move through the steps and show one school at a time', async () => {
+    await saveGuest();
+    await open('/practice/two-rakah-rehearsal?step=3');
+    expect(await screen.findByText('Stand and recite')).toBeTruthy();
+    expect(screen.getByText(/below the navel/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Maliki' }));
+    expect(await screen.findByText(/Arms at your sides/)).toBeTruthy();
+    expect(screen.queryByText(/below the navel/)).toBeNull();
+    // No Hanbali manual for prayer has been opened, so it is not offered.
+    expect(screen.queryByRole('radio', { name: 'Hanbali' })).toBeNull();
+
+    await fireEvent.press(screen.getByText('Next step'));
+    expect(await screen.findByText('Bow')).toBeTruthy();
+    expect(screen.getByText(/Malik set no fixed words for bowing/)).toBeTruthy();
+  });
+
+  it('never save which school was chosen', async () => {
+    await saveGuest();
+    await open('/practice/guided-wudu?step=7');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Hanbali' }));
+    await fireEvent.press((await screen.findAllByRole('checkbox'))[0]!);
+    await waitFor(() =>
+      expect(screen.getAllByRole('checkbox')[0]!.props.accessibilityState.checked).toBe(true),
+    );
+    expect(Object.values((await savedGuest()).rehearsedGuideSteps).flat()).toEqual(['wudu-head']);
+    const saved = await Promise.all(
+      (await AsyncStorage.getAllKeys()).map((key) => AsyncStorage.getItem(key)),
+    );
+    expect(saved.join()).not.toMatch(/hanbali/i);
+  });
+
+  it('wait to be played when motion is reduced', async () => {
+    await saveGuest({ preferences: { reduceMotion: true } as never });
+    await open('/practice/guided-wudu');
+    expect(await screen.findByRole('button', { name: 'Play' })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: 'Pause' })).toBeNull();
+  });
+});
+
 describe('onboarding', () => {
   it('opens Journey with its own scroll position', async () => {
     await saveGuest({ startingPoint: null });
@@ -210,7 +267,7 @@ describe('screen reader labels', () => {
     await open('/practice');
     expect(
       await screen.findByRole('button', {
-        name: /^Open Guided Wudu\. Draft, not reviewed by a scholar\. 1 of 4 steps rehearsed/,
+        name: /^Open Guided Wudu\. Draft, not reviewed by a scholar\. 1 of 10 steps rehearsed/,
       }),
     ).toBeTruthy();
   });
