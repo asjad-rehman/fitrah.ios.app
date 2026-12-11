@@ -28,6 +28,8 @@ Mobile navigation: Journey, Practice, Ask, Profile. Ask is optional and shows un
 
 ## Mobile: Lantern Path
 
+> `docs/GAME_PLAN.md` is newer and wins where the two differ, including on characters, chapters and rewards.
+
 The look and feel for `apps/mobile`. It replaces the earlier ivory, serif and gold styling on mobile only. The web prototype keeps the tokens above.
 
 **Idea.** Learning is a walk along a path at dusk, and each finished lesson lights a lantern. The app should feel like a friendly game: bright, rounded, quick to respond, and generous with encouragement. It takes the energy of learning games without borrowing any product's art, screens, wording or characters.

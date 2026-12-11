@@ -1,0 +1,85 @@
+# Sabilo game plan
+
+Founder direction, 2026-12-11: a deeply gamified app with real characters, chapters built on named sources, and donations. This wins over `docs/DESIGN.md` where they differ. The colours, type, controls and sparks rules there still apply.
+
+## Characters
+
+Original characters with faces, moods and habits. They set the tone, react to the learner and carry the story between lessons. They never recite Quran, state a ruling or voice doctrine: teaching text stands alone, with its source. Never depict prophets, companions, angels or anything unseen. No owl, and no green bird.
+
+| Character | Who                                     | Where                   | Habit                                      |
+| --------- | --------------------------------------- | ----------------------- | ------------------------------------------ |
+| Fanoos    | A small brass lantern, curious and warm | Everywhere, the lead    | Glows brighter when you work something out |
+| Jamal     | A camel, dry and patient                | Obligations, long units | Packs one more thing than needed           |
+| Mishmish  | An apricot cat, nosy and kind           | Morals, Everyday life   | Falls asleep on the map                    |
+| Nahla     | A bee, exact and busy                   | Practice, review rounds | Counts everything                          |
+
+Each needs: idle, happy, thinking, encouraging, celebrating, resting. Draw them in `react-native-svg` from shared parts so moods can animate. They must be recognisable as a 24 point silhouette.
+
+## World
+
+Each chapter is a place on one map, with its own colours, landmarks and path. Finishing a unit adds something lasting to the place, such as a lit street or a planted garden, so progress is visible in the world and not only in numbers.
+
+| Chapter               | Place                    | Units                                                   |
+| --------------------- | ------------------------ | ------------------------------------------------------- |
+| 1. Belief             | The observatory at night | Follows al-Tahawi's creed, see below                    |
+| 2. Obligations        | The caravan road         | Purification, prayer, zakah, fasting, hajj              |
+| 3. Morals             | The walled garden        | Truthfulness, parents, neighbours, anger, mercy, trust  |
+| 4. The Prophet's life | The old city             | Makkah, migration, Madinah, his character               |
+| 5. The Quran          | The library              | What it is, how it is arranged, short chapters, manners |
+| 6. Everyday life      | The market               | Food, money, family, mosque, community                  |
+
+Every chapter can be opened at any time. Units suggest an order and never lock Practice or Ramadan help.
+
+## Belief: sources
+
+- **Text:** al-Aqidah al-Tahawiyyah by Abu Ja'far al-Tahawi, and nothing else, in its own order. Every lesson cites the passage it teaches.
+- **Explanation:** a Maturidi or Ash'ari commentary only. Candidates to locate and verify: al-Ghunaymi al-Maydani, al-Babarti, al-Ghaznawi. The widely printed commentary by Ibn Abi al-Izz takes a different theological approach, so do not use it as the explanation.
+- **Scope label:** "Sunni creed, explained in the Maturidi and Ash'ari tradition". Where the two schools differ, say so plainly.
+- **Arabic:** copied from an opened edition with a locator and compared against a second. Never typed from memory.
+- **English:** our own plain draft rendering, marked as a draft. Published translations are usually under copyright.
+
+Working outline, to be checked against the edition before any lesson is written: God's oneness and uniqueness; His attributes and transcendence; His will and decree; prophethood; the Quran as God's speech; the vision of God; the night journey; intercession and the covenant; the Tablet and the Pen; angels, books and messengers; what faith is; sin and mercy; the Companions; the signs of the Hour; unity and balance.
+
+All lessons are `draft` and stay in the Sandbox until a qualified scholar approves them.
+
+## Game system
+
+Rewards are for learning. Nothing is ever taken away.
+
+- **Sparks** for finished lessons and reviews. **Levels** named after stages of a journey, not of piety.
+- **Learning days:** a running count that never resets, with a "welcome back" and no penalty for gaps.
+- **Quests:** three small daily choices and one weekly, such as "finish a review round". Skipping is free.
+- **Chests** at the end of each unit, with fixed and visible contents. No random paid or timed rewards.
+- **Collection:** outfits, places and character stories earned by learning.
+- **Review rounds:** short mixed questions on older lessons, chosen by when they are due.
+- **Exercise types:** choose, match pairs, put in order, fill the gap, sort true from false, spot the difference between two ideas. Each explains why an answer is right. Extend the shared contract with a version bump and tests.
+- **Mastery:** each unit shows what you can now explain, in words.
+- **Never:** hearts, timers on religious content, leaderboards, points for prayer, fasting or giving, or guilt in any message.
+
+## Donations
+
+Build the full experience with no live payment.
+
+- A "Support Sabilo" place: what it costs to run, what a gift pays for, one-time or monthly, and amounts with no preselected upsell.
+- A progress bar only for real, dated figures. Until there are any, show none.
+- Sadaqah and zakat are separate. Do not accept or calculate zakat until a scholar and the receiving organisation approve it.
+- Giving earns no sparks, badges or rank, and is never prompted during a lesson or after a mistake.
+- The pay button says donations are not open yet.
+
+The founder must decide: who receives the money, whether it is a registered charity, and which payment provider. Check Apple's and Google's current donation rules before choosing how to pay.
+
+## Quality bar
+
+No filler copy, stock layouts, emoji as art or identical rounded cards. Each screen has one clear focus and one moment of delight. Read every line aloud; if a character would not say it, cut it.
+
+## Build order
+
+1. View the restyled screens on both platforms and fix them.
+2. Fanoos, then the other three, with moods and a preview screen for development.
+3. The map, chapter places and unit paths, with onboarding led by Fanoos.
+4. The lesson player: fixed bottom bar, all exercise types, reactions, completion.
+5. Sparks, levels, learning days, quests, chests and the collection, saved with a tested migration.
+6. Belief, units 1 to 3: verify sources first, then write, then build. Then the remaining units.
+7. Support Sabilo.
+8. Obligations, Morals and the other chapters, each with its own source list first.
+9. Full device, accessibility and offline pass.
