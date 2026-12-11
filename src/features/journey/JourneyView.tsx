@@ -9,6 +9,7 @@ import {
   type StartingPointOption,
 } from '../onboarding';
 import { getLessonProgress, type GuestProgressStore } from '../progress';
+import { RamadanPathwayCard } from '../ramadan';
 
 export interface JourneyViewProps {
   catalog: ContentCatalog;
@@ -18,6 +19,7 @@ export interface JourneyViewProps {
   onToggleSandbox: (enabled: boolean) => void;
   onOpenLesson: (lesson: Lesson) => void;
   onOpenPractice: () => void;
+  onOpenRamadan: () => void;
 }
 
 /**
@@ -32,6 +34,7 @@ export function JourneyView({
   onToggleSandbox,
   onOpenLesson,
   onOpenPractice,
+  onOpenRamadan,
 }: JourneyViewProps) {
   const publicCatalog = getPublishedCatalog(catalog);
   const sandboxCatalog = getDraftSandboxCatalog(catalog);
@@ -111,6 +114,8 @@ export function JourneyView({
           published public guidance until qualified human approval is recorded.
         </Notice>
       ) : null}
+
+      <RamadanPathwayCard onOpenRamadan={onOpenRamadan} />
 
       <div className="space-y-4">
         {activeView.stages.map((stage) => {
