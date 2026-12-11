@@ -20,8 +20,9 @@
     "test:backend": "vitest run tests/backend",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
-    "backend:catalog-check": "vite-node worker/src/verifyCatalog.ts",
-    "backend:dev": "vite-node worker/src/localServer.ts",
+    "backend:catalog-check": "vite-node --script worker/src/verifyCatalog.ts",
+    "backend:ingest": "vite-node --script worker/src/ingestCatalog.ts",
+    "backend:dev": "vite-node --script worker/src/localServer.ts",
     "check:rails": "python3 tools/check-rails.py",
     "check": "npm run check:rails && npm run lint && npm run format:check && npm run typecheck && npm run test && npm run backend:catalog-check && npm run build"
   },

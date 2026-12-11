@@ -167,6 +167,12 @@ describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
         '-f',
         path.join(MIGRATIONS_DIR, '0002_rls_and_progress_upsert.sql'),
       ]);
+      psql([
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-f',
+        path.join(MIGRATIONS_DIR, '0003_revisions_and_withdrawals.sql'),
+      ]);
 
       // Grant table DML privileges as Supabase does before RLS evaluation
       psql(
@@ -202,16 +208,16 @@ describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
 
         insert into public.lessons (
           id, stage_id, slug, version, status, title, objective, audience, locale, author, duration_minutes,
-          school_scope, body_json, review_decision, reviewer_name, reviewer_role, reviewed_at, approved_version
+          school_scope, body_json, review_decision, reviewer_name, reviewer_role, reviewed_at, approved_version, withdrawn_at
         ) values
           ('lesson-draft', 'stage-believe', 'draft-lesson', 1, 'draft', 'Draft', 'Obj', '["explorer"]'::jsonb, 'en', 'Author', 4,
-           'General', '[]'::jsonb, 'pending', null, null, null, null),
+           'General', '[]'::jsonb, 'pending', null, null, null, null, null),
           ('lesson-withdrawn', 'stage-believe', 'withdrawn-lesson', 1, 'withdrawn', 'Withdrawn', 'Obj', '["explorer"]'::jsonb, 'en', 'Author', 4,
-           'General', '[]'::jsonb, 'withdrawn', 'Dr. Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1),
+           'General', '[]'::jsonb, 'withdrawn', 'Dr. Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1, '2026-12-10T00:00:00Z'),
           ('lesson-published', 'stage-believe', 'published-lesson', 1, 'published', 'Published', 'Obj', '["explorer"]'::jsonb, 'en', 'Author', 4,
-           'General', '[]'::jsonb, 'approved', 'Dr. Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1),
+           'General', '[]'::jsonb, 'approved', 'Dr. Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1, null),
           ('lesson-mixed-unverified', 'stage-believe', 'mixed-lesson', 1, 'published', 'Mixed', 'Obj', '["explorer"]'::jsonb, 'en', 'Author', 4,
-           'General', '[]'::jsonb, 'approved', 'Dr. Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1);
+           'General', '[]'::jsonb, 'approved', 'Dr. Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1, null);
 
         insert into public.exercises (id, lesson_id, exercise_type, payload_json) values
           ('ex-draft', 'lesson-draft', 'single_choice', '{}'::jsonb),
@@ -381,6 +387,136 @@ describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
       expect(userBOut).toContain('userB_profiles_count:0');
       expect(userBOut).toContain('userB_updated:0');
       expect(userBOut).toContain('userB_deleted:0');
+
+      // 7. Verify anon is denied execute on upsert_user_progress RPC
+      expect(() =>
+        psql(
+          ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+          `
+          begin;
+          set local role anon;
+          select public.upsert_user_progress('lesson-published', 1, 'in_progress', 0);
+          commit;
+        `,
+        ),
+      ).toThrow(/permission denied/i);
+
+      // 8. Verify one-published-per-slug DB uniqueness and safe revision + withdrawal lifecycle
+      expect(() =>
+        psql(
+          ['-v', 'ON_ERROR_STOP=1'],
+          `
+          insert into public.lessons (
+            id, stage_id, slug, version, status, title, objective, audience, locale, author, duration_minutes,
+            school_scope, body_json, review_decision, reviewer_name, reviewer_role, reviewed_at, approved_version
+          ) values (
+            'lesson-published-v2-conflict', 'stage-believe', 'published-lesson', 2, 'published', 'Conflict', 'Obj',
+            '["explorer"]'::jsonb, 'en', 'Author', 4, 'General', '[]'::jsonb, 'approved', 'Dr. Reviewer', 'Scholar',
+            '2026-12-10T01:00:00Z', 2
+          );
+        `,
+        ),
+      ).toThrow(/lessons_one_published_per_slug|duplicate key/i);
+
+      // Supersede v1 and publish v2 -> anon sees only v2 and claim-free notice for v1
+      psql(
+        ['-v', 'ON_ERROR_STOP=1'],
+        `
+        update public.lessons
+        set status = 'superseded',
+            superseded_by_version = 2,
+            withdrawn_at = '2026-12-10T01:00:00Z'::timestamptz,
+            correction_note = 'Updated to v2'
+        where id = 'lesson-published';
+
+        insert into public.lessons (
+          id, stage_id, slug, version, status, title, objective, audience, locale, author, duration_minutes,
+          school_scope, body_json, review_decision, reviewer_name, reviewer_role, reviewed_at, approved_version
+        ) values (
+          'lesson-published-v2', 'stage-believe', 'published-lesson', 2, 'published', 'Published v2', 'Obj',
+          '["explorer"]'::jsonb, 'en', 'Author', 4, 'General', '[]'::jsonb, 'approved', 'Dr. Reviewer', 'Scholar',
+          '2026-12-10T01:00:00Z', 2
+        );
+        insert into public.lesson_sources (lesson_id, source_id)
+        values ('lesson-published-v2', 'src-verified-pub');
+      `,
+      );
+
+      const afterRevisionAnon = psql(
+        ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+        `
+        begin;
+        set local role anon;
+        select 'lessons:' || coalesce(string_agg(id, ',' order by id), '') from public.lessons;
+        select 'notice:' || id || ':' || status || ':' || superseded_by_version
+          from public.get_content_withdrawal_notices()
+          where id = 'lesson-published';
+        commit;
+      `,
+      )
+        .trim()
+        .split('\n');
+      expect(afterRevisionAnon).toContain('lessons:lesson-published-v2');
+      expect(afterRevisionAnon).toContain('notice:lesson-published:superseded:2');
+
+      // Withdraw v2 -> public access removed while userA progress remains intact
+      psql(
+        ['-v', 'ON_ERROR_STOP=1'],
+        `
+        update public.lessons
+        set status = 'withdrawn',
+            review_decision = 'withdrawn',
+            withdrawn_at = '2026-12-10T02:00:00Z'::timestamptz,
+            withdrawal_reason = 'Withdrawn for scholarly edit'
+        where id = 'lesson-published-v2';
+      `,
+      );
+
+      const afterWithdrawCheck = psql(
+        ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+        `
+        begin;
+        set local role anon;
+        select 'anon_lessons_count:' || count(*) from public.lessons;
+        commit;
+        begin;
+        set local role authenticated;
+        select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+        select 'userA_preserved_rows:' || count(*) from public.user_progress;
+        commit;
+      `,
+      )
+        .trim()
+        .split('\n');
+      expect(afterWithdrawCheck).toContain('anon_lessons_count:0');
+      expect(afterWithdrawCheck).toContain('userA_preserved_rows:1');
+
+      // 9. Verify rollback_all.sql cleanly tears down all tables & functions, and migrations re-apply cleanly
+      psql(['-v', 'ON_ERROR_STOP=1', '-f', path.join(MIGRATIONS_DIR, 'rollback_all.sql')]);
+      const leftoverTables = psql(
+        ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+        `select count(*) from information_schema.tables where table_schema = 'public';`,
+      ).trim();
+      expect(leftoverTables).toBe('0');
+
+      psql(['-v', 'ON_ERROR_STOP=1', '-f', path.join(MIGRATIONS_DIR, '0001_initial_schema.sql')]);
+      psql([
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-f',
+        path.join(MIGRATIONS_DIR, '0002_rls_and_progress_upsert.sql'),
+      ]);
+      psql([
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-f',
+        path.join(MIGRATIONS_DIR, '0003_revisions_and_withdrawals.sql'),
+      ]);
+      const restoredTables = psql(
+        ['-q', '-At', '-v', 'ON_ERROR_STOP=1'],
+        `select count(*) from information_schema.tables where table_schema = 'public';`,
+      ).trim();
+      expect(restoredTables).toBe('10');
     } finally {
       try {
         execFileSync(path.join(pgBin, 'pg_ctl'), ['-D', dataDir, 'stop', '-m', 'immediate'], {

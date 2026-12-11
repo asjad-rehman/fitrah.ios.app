@@ -1,4 +1,6 @@
-export const CONTRACT_VERSION = '1.0.0' as const;
+export const CONTRACT_VERSION = '1.1.0' as const;
+export const SUPPORTED_CONTRACT_VERSIONS = ['1.0.0', '1.1.0'] as const;
+export type SupportedContractVersion = (typeof SUPPORTED_CONTRACT_VERSIONS)[number];
 
 export const CONTENT_STATUSES = [
   'draft',
@@ -114,6 +116,10 @@ export interface Lesson {
   exerciseIds: string[];
   sourceIds: string[];
   review: ReviewMetadata;
+  supersededByVersion?: number;
+  withdrawnAt?: string;
+  withdrawalReason?: string;
+  correctionNote?: string;
 }
 
 export interface GuideStepItem {
@@ -139,6 +145,10 @@ export interface Guide {
   steps: GuideStepItem[];
   sourceIds: string[];
   review: ReviewMetadata;
+  supersededByVersion?: number;
+  withdrawnAt?: string;
+  withdrawalReason?: string;
+  correctionNote?: string;
 }
 
 export interface ContentCatalog {
@@ -149,8 +159,20 @@ export interface ContentCatalog {
   guides: Guide[];
 }
 
+export interface WithdrawnContentNotice {
+  contentType: 'lesson' | 'guide';
+  id: string;
+  slug: string;
+  version: number;
+  status: 'withdrawn' | 'superseded';
+  supersededByVersion?: number;
+  withdrawnAt?: string;
+  reason?: string;
+  correctionNote?: string;
+}
+
 export interface PublishedCatalogResponse {
-  contractVersion: typeof CONTRACT_VERSION;
+  contractVersion: SupportedContractVersion;
   generatedAt: string;
   publicationGateStatus: 'active_empty' | 'published_available';
   stages: Stage[];
@@ -158,6 +180,7 @@ export interface PublishedCatalogResponse {
   guides: Guide[];
   exercises: Exercise[];
   sources: SourceRecord[];
+  withdrawnNotices?: WithdrawnContentNotice[];
 }
 
 export interface GuestPreferences {

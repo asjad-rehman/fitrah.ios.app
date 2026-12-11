@@ -14,12 +14,24 @@ export interface LocalNodeServerOptions extends WorkerAppOptions {
 export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
   const host = options.host ?? '127.0.0.1';
   const maxBodyBytes = options.maxAskBodyBytes ?? DEFAULT_MAX_ASK_BODY_BYTES;
-  const app = createWorkerApp(options);
+  const app = createWorkerApp({
+    enableLocalTestScenarios: true,
+    ...options,
+  });
 
   return http.createServer(async (req, res) => {
     let closeSocketAfterResponse = false;
 
     try {
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, X-Sabilo-Test-Scenario');
+
+      if (req.method === 'OPTIONS') {
+        res.statusCode = 204;
+        res.end();
+        return;
+      }
       const address = req.socket.address();
       const socketPort =
         address &&
@@ -139,8 +151,9 @@ export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
 
 const isMainEntry =
   typeof process !== 'undefined' &&
+  !process.env.VITEST &&
   Array.isArray(process.argv) &&
-  process.argv[1]?.endsWith('localServer.ts');
+  process.argv.some((arg) => arg.endsWith('localServer.ts'));
 
 if (isMainEntry) {
   const port = Number(process.env.PORT ?? 8787);

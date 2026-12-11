@@ -24,6 +24,7 @@ jobs:
       - run: npm run typecheck:backend
       - run: npm run test:backend
       - run: npm run backend:catalog-check
+      - run: npm run backend:ingest
   verify:
     runs-on: ubuntu-24.04
     timeout-minutes: 10

@@ -30,6 +30,7 @@ export interface WorkerAppOptions {
   rateLimiter?: RateLimiter;
   maxAskBodyBytes?: number;
   askTimeoutMs?: number;
+  enableLocalTestScenarios?: boolean;
   now?: () => Date;
   generateRequestId?: () => string;
 }
@@ -187,6 +188,7 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
     options.rateLimiter ?? new FixedWindowRateLimiter({ maxRequests: 20, windowMs: 60_000 });
   const maxAskBodyBytes = options.maxAskBodyBytes ?? DEFAULT_MAX_ASK_BODY_BYTES;
   const askTimeoutMs = options.askTimeoutMs ?? DEFAULT_ASK_TIMEOUT_MS;
+  const enableLocalTestScenarios = options.enableLocalTestScenarios ?? false;
   const now = options.now ?? (() => new Date());
   const generateRequestId = options.generateRequestId ?? defaultRequestId;
 
@@ -237,6 +239,37 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
     const validatedRequest = validateAskRequest(parsedJson, publishedLessonIds);
     if (!validatedRequest.ok) {
       return errorResponse(400, 'invalid_request', validatedRequest.error.error.message, requestId);
+    }
+
+    // Optional credential-free scenario simulation for local mobile adapter tests only.
+    if (enableLocalTestScenarios) {
+      const scenario = request.headers.get('x-sabilo-test-scenario')?.trim().toLowerCase();
+      if (scenario === 'rate_limited') {
+        return errorResponse(
+          429,
+          'rate_limited',
+          'Simulated rate limit for local adapter testing.',
+          requestId,
+          { 'Retry-After': '30' },
+        );
+      }
+      if (scenario === 'upstream_failure') {
+        return errorResponse(
+          502,
+          'upstream_failure',
+          'Simulated upstream failure for local adapter testing.',
+          requestId,
+        );
+      }
+      if (scenario === 'abstain') {
+        return jsonResponse(
+          buildAskAbstentionResponse(
+            'Simulated abstention: no verified published source matched this test query.',
+          ),
+          200,
+          { 'Cache-Control': 'no-store' },
+        );
+      }
     }
 
     // Do not fabricate or call live third-party providers without verified integration/approval.

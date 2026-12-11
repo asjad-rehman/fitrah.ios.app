@@ -363,8 +363,51 @@ describe('Worker API & publication gate', () => {
       expect(askRes.status).toBe(503);
       const askErr = (await askRes.json()) as { error: { code: string } };
       expect(askErr.error.code).toBe('unavailable');
+
+      // Local test scenarios work on createLocalNodeServer while default app ignores them
+      const rateLimitRes = await fetch(`http://127.0.0.1:${port}/api/ask`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Sabilo-Test-Scenario': 'rate_limited',
+        },
+        body: JSON.stringify({ question: 'What is Sabilo?' }),
+      });
+      expect(rateLimitRes.status).toBe(429);
+
+      const abstainScenarioRes = await fetch(`http://127.0.0.1:${port}/api/ask`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Sabilo-Test-Scenario': 'abstain',
+        },
+        body: JSON.stringify({ question: 'What is Sabilo?' }),
+      });
+      expect(abstainScenarioRes.status).toBe(200);
+      const abstainJson = (await abstainScenarioRes.json()) as AskSuccessResponse;
+      expect(abstainJson.citations).toEqual([]);
+      expect(abstainJson.uncertainty).toBeTruthy();
+
+      const corsRes = await fetch(`http://127.0.0.1:${port}/api/catalog`, { method: 'OPTIONS' });
+      expect(corsRes.status).toBe(204);
+      expect(corsRes.headers.get('Access-Control-Allow-Origin')).toBe('*');
     } finally {
       await new Promise<void>((resolve) => server.close(() => resolve()));
     }
+  });
+
+  it('ignores X-Sabilo-Test-Scenario when enableLocalTestScenarios is disabled (production default)', async () => {
+    const app = createWorkerApp({ catalog: SAMPLE_DRAFT_CATALOG });
+    const res = await app.fetch(
+      new Request('http://localhost/api/ask', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'X-Sabilo-Test-Scenario': 'abstain',
+        },
+        body: JSON.stringify({ question: 'What is Sabilo?' }),
+      }),
+    );
+    expect(res.status).toBe(503);
   });
 });

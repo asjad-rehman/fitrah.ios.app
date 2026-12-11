@@ -1,13 +1,14 @@
 import { checkHumanApproval } from './publicationGate';
+import { validateCatalogRevisions } from './revisions';
 import {
   API_ERROR_CODES,
   AUDIENCE_GROUPS,
   CONTENT_STATUSES,
-  CONTRACT_VERSION,
   GUIDE_CATEGORIES,
   REVIEW_DECISIONS,
   SOURCE_TYPES,
   STARTING_POINTS,
+  SUPPORTED_CONTRACT_VERSIONS,
   type ApiErrorResponse,
   type AskCitation,
   type AskRequest,
@@ -373,6 +374,27 @@ function validateLesson(raw: unknown, path: string, issues: ValidationIssue[]): 
     issues.push({ path: `${path}.sourceIds`, message: 'sourceIds must be non-empty.' });
   }
   validateReviewMetadata(raw.review, `${path}.review`, issues);
+  if (raw.supersededByVersion !== undefined && !isPositiveInt(raw.supersededByVersion)) {
+    issues.push({
+      path: `${path}.supersededByVersion`,
+      message: 'supersededByVersion must be a positive integer.',
+    });
+  }
+  if (raw.withdrawnAt !== undefined && !isIsoDatetime(raw.withdrawnAt)) {
+    issues.push({ path: `${path}.withdrawnAt`, message: 'withdrawnAt must be an ISO-8601 date.' });
+  }
+  if (raw.withdrawalReason !== undefined && !isNonEmptyString(raw.withdrawalReason)) {
+    issues.push({
+      path: `${path}.withdrawalReason`,
+      message: 'withdrawalReason must be a non-empty string when set.',
+    });
+  }
+  if (raw.correctionNote !== undefined && !isNonEmptyString(raw.correctionNote)) {
+    issues.push({
+      path: `${path}.correctionNote`,
+      message: 'correctionNote must be a non-empty string when set.',
+    });
+  }
   return raw as unknown as Lesson;
 }
 
@@ -448,6 +470,27 @@ function validateGuide(raw: unknown, path: string, issues: ValidationIssue[]): G
     issues.push({ path: `${path}.sourceIds`, message: 'sourceIds must be non-empty.' });
   }
   validateReviewMetadata(raw.review, `${path}.review`, issues);
+  if (raw.supersededByVersion !== undefined && !isPositiveInt(raw.supersededByVersion)) {
+    issues.push({
+      path: `${path}.supersededByVersion`,
+      message: 'supersededByVersion must be a positive integer.',
+    });
+  }
+  if (raw.withdrawnAt !== undefined && !isIsoDatetime(raw.withdrawnAt)) {
+    issues.push({ path: `${path}.withdrawnAt`, message: 'withdrawnAt must be an ISO-8601 date.' });
+  }
+  if (raw.withdrawalReason !== undefined && !isNonEmptyString(raw.withdrawalReason)) {
+    issues.push({
+      path: `${path}.withdrawalReason`,
+      message: 'withdrawalReason must be a non-empty string when set.',
+    });
+  }
+  if (raw.correctionNote !== undefined && !isNonEmptyString(raw.correctionNote)) {
+    issues.push({
+      path: `${path}.correctionNote`,
+      message: 'correctionNote must be a non-empty string when set.',
+    });
+  }
   return raw as unknown as Guide;
 }
 
@@ -676,6 +719,9 @@ export function validateContentCatalog(raw: unknown): ValidationResult<ContentCa
     }
   });
 
+  const revisionIssues = validateCatalogRevisions({ stages, sources, lessons, exercises, guides });
+  issues.push(...revisionIssues);
+
   if (issues.length > 0) {
     return { ok: false, issues };
   }
@@ -704,10 +750,10 @@ export function validatePublishedCatalogResponse(
     return { ok: false, issues: [{ path: 'response', message: 'Response must be an object.' }] };
   }
   const issues: ValidationIssue[] = [];
-  if (raw.contractVersion !== CONTRACT_VERSION) {
+  if (!isInEnum(raw.contractVersion, SUPPORTED_CONTRACT_VERSIONS)) {
     issues.push({
       path: 'contractVersion',
-      message: `contractVersion must be "${CONTRACT_VERSION}".`,
+      message: `contractVersion must be one of ${SUPPORTED_CONTRACT_VERSIONS.join(', ')}.`,
     });
   }
   if (!isIsoDatetime(raw.generatedAt)) {
@@ -753,6 +799,54 @@ export function validatePublishedCatalogResponse(
       });
     }
   });
+
+  if (raw.withdrawnNotices !== undefined) {
+    if (!Array.isArray(raw.withdrawnNotices)) {
+      issues.push({ path: 'withdrawnNotices', message: 'withdrawnNotices must be an array.' });
+    } else {
+      raw.withdrawnNotices.forEach((notice, idx) => {
+        const np = `withdrawnNotices[${idx}]`;
+        if (!isRecord(notice)) {
+          issues.push({ path: np, message: 'notice must be an object.' });
+          return;
+        }
+        checkUnknownKeys(
+          notice,
+          [
+            'contentType',
+            'id',
+            'slug',
+            'version',
+            'status',
+            'supersededByVersion',
+            'withdrawnAt',
+            'reason',
+            'correctionNote',
+          ],
+          np,
+          issues,
+        );
+        if (notice.contentType !== 'lesson' && notice.contentType !== 'guide') {
+          issues.push({
+            path: `${np}.contentType`,
+            message: 'contentType must be "lesson" or "guide".',
+          });
+        }
+        if (!isNonEmptyString(notice.id))
+          issues.push({ path: `${np}.id`, message: 'id is required.' });
+        if (!isNonEmptyString(notice.slug))
+          issues.push({ path: `${np}.slug`, message: 'slug is required.' });
+        if (!isPositiveInt(notice.version))
+          issues.push({ path: `${np}.version`, message: 'version must be a positive integer.' });
+        if (notice.status !== 'withdrawn' && notice.status !== 'superseded') {
+          issues.push({
+            path: `${np}.status`,
+            message: 'status must be "withdrawn" or "superseded".',
+          });
+        }
+      });
+    }
+  }
 
   if (issues.length > 0) {
     return { ok: false, issues };
