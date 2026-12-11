@@ -4,7 +4,7 @@ Founder direction, 2026-12-11: a deeply gamified app with real characters, chapt
 
 ## Status on 11 December 2026
 
-Built: the four characters with six moods, seven illustrated places, the map, winding unit paths, the lesson player with six exercise types, review rounds, sparks, levels, learning days, daily and weekly quests, chests, ten outfits, a lasting change to the place for every finished unit, Support Sabilo with payments off, and new Practice, Ask and Profile screens.
+Built: written Ask answers (see below), the four characters with six moods, seven illustrated places, the map, winding unit paths, the lesson player with six exercise types, review rounds, sparks, levels, learning days, daily and weekly quests, chests, ten outfits, a lasting change to the place for every finished unit, Support Sabilo with payments off, and new Practice, Ask and Profile screens.
 
 Written as drafts, 73 lessons in all. No lesson is published.
 
@@ -47,6 +47,19 @@ Before any lesson can be published:
 
 - A qualified scholar reviews it. Each lesson carries review notes in its `review.notes`. `npm run review-pack` in `apps/mobile` writes every lesson, quote, answer and source into one printable page with room for the reviewer's decision.
 - The Arabic is compared with a printed edition. The Quran text agrees letter for letter between two online services. Every other passage was compared word for word with a printed edition through Qaf on 11 December 2026, and so are the words said in the guides. Four were corrected from print, and five small differences are flagged for the reviewer. `tools/qaf.py` repeats the comparison, and `apps/mobile/tools/printed.json` holds the volumes and pages.
+
+## Ask: answers written in advance
+
+Ask answers only from answers written beforehand. Nothing is generated when someone asks, nothing typed is sent or kept, and it works offline with no server.
+
+- **20 draft answers** in `apps/mobile/src/content/ask/answers.ts`, in six topics: starting out, belief, prayer, wudu, fasting, other. Each has a one or two sentence answer, a little more, at least one quoted passage, and links to a lesson or Practice guide where there is one.
+- **Sources.** Eleven new hadith from al-Bukhari and Muslim, cut by script and matching print word for word through Qaf, and five verse parts that agree letter for letter between Tanzil and Quran.com. Eight answers give a rule for each of the four schools, 71 rows in `tools/rulings.json` with the answer's id as the step, from two manuals per school. Two rules rest on one Shafi'i book so far: prayers from before Islam and fasting when ill. Al-Hidayah reports the Shafi'i rule on fasting when ill differently from the Shafi'i books, so the Shafi'i book is followed.
+- **Swapped:** "praying before knowing the Arabic" became "How do I do wudu?". The Shafi'i rule is in al-Wasit and al-Majmu', but no clear Hanafi or Maliki statement was found in two manuals yet.
+- **Finding.** The phone matches what is typed against each question, its other phrasings and keywords, handles spellings such as salah, salat and namaz, and one-letter typos in longer words. It offers at most three questions for the person to choose from, and never picks one. When nothing fits it says so and points to lessons, Practice or a scholar. Words that suggest danger bring a short message to contact local emergency services or someone they trust, before anything else.
+- **Browse.** Every question can also be found by topic.
+- **Draft only.** Answers show only in the Draft Review Sandbox, with its banner. With the Sandbox off, Ask keeps its honest unavailable state, and an answer link shows that it is not available yet.
+- **One school at a time.** The person chooses a school, and only its rule is shown. The choice is kept while the app is open and never saved.
+- **Review.** `npm run review-pack` adds every answer, its rules, quotes and pages to the scholar's document.
 
 ## Characters
 
