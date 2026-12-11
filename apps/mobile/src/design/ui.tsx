@@ -666,6 +666,10 @@ const styles = StyleSheet.create({
   },
   arabicLabel: { color: colors.warning, fontFamily: fonts.displaySemi, fontSize: 15 },
   arabicText: {
+    // Letters such as kaf reach past their own width. Without room at the sides the
+    // first one on a line is cut and can read as a different letter.
+    paddingHorizontal: 12,
+    marginHorizontal: -6,
     color: colors.forest,
     fontWeight: '600',
     textAlign: 'right',

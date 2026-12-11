@@ -8,6 +8,8 @@ export default function TabLayout() {
       screenOptions={{
         tabBarActiveTintColor: colors.forestDark,
         tabBarInactiveTintColor: colors.muted,
+        // Five labels share a fixed-height bar; scaled text is cut off mid-word.
+        tabBarAllowFontScaling: false,
         tabBarLabelStyle: { fontSize: 13, fontFamily: fonts.displaySemi },
         tabBarStyle: {
           backgroundColor: colors.surface,

@@ -213,7 +213,13 @@ function Setting({
   onChange: (v: boolean) => void;
 }) {
   return (
-    <View style={styles.setting}>
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={`${title}. ${about}`}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
+      style={styles.setting}
+    >
       <View style={{ flex: 1 }}>
         <Text style={styles.settingTitle} maxFontSizeMultiplier={1.5}>
           {title}
@@ -222,14 +228,19 @@ function Setting({
           {about}
         </Text>
       </View>
-      <Switch
-        accessibilityLabel={`${title}. ${about}`}
-        value={value}
-        onValueChange={onChange}
-        trackColor={{ false: colors.borderStrong, true: colors.forest }}
-        thumbColor={colors.surface}
-      />
-    </View>
+      {/* The whole row is the control, so it is easy to hit; this only shows the state. */}
+      <View
+        pointerEvents="none"
+        accessibilityElementsHidden
+        importantForAccessibility="no-hide-descendants"
+      >
+        <Switch
+          value={value}
+          trackColor={{ false: colors.borderStrong, true: colors.forest }}
+          thumbColor={colors.surface}
+        />
+      </View>
+    </Pressable>
   );
 }
 

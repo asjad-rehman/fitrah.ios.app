@@ -285,6 +285,18 @@ describe('rewards', () => {
   });
 });
 
+describe('settings', () => {
+  it('toggle from anywhere on the row', async () => {
+    await saveGuest();
+    await open('/profile');
+    await fireEvent.press(await screen.findByRole('switch', { name: /^Larger reading text/ }));
+    await waitFor(() =>
+      expect(screen.getByRole('switch', { name: /^Larger reading text/ })).toBeChecked(),
+    );
+    expect((await savedGuest()).preferences.textScale).toBe('large');
+  });
+});
+
 describe('Support Sabilo', () => {
   it('cannot take money yet', async () => {
     await saveGuest();
