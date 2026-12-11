@@ -56,6 +56,35 @@ export const QURAN = {
     arabic: 'لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا',
     english: 'God does not ask of any soul more than it is able to do.',
   },
+  pastSins: {
+    label: 'Quran 8:38, its first words',
+    arabic: 'قُلْ لِلَّذِينَ كَفَرُوا إِنْ يَنْتَهُوا يُغْفَرْ لَهُمْ مَا قَدْ سَلَفَ',
+    english: 'Tell those who disbelieve that if they stop, what is past will be forgiven them.',
+  },
+  parentsFaith: {
+    label: 'Quran 31:15, its first part',
+    arabic: 'وَإِنْ جَاهَدَاكَ عَلَىٰ أَنْ تُشْرِكَ بِي مَا لَيْسَ لَكَ بِهِ عِلْمٌ فَلَا تُطِعْهُمَا ۖ وَصَاحِبْهُمَا فِي الدُّنْيَا مَعْرُوفًا',
+    english:
+      'But if they press you to set up partners with Me, of which you have no knowledge, do not obey them. Yet keep them company in this world with kindness.',
+  },
+  fastIll: {
+    label: 'Quran 2:184, part',
+    arabic: 'فَمَنْ كَانَ مِنْكُمْ مَرِيضًا أَوْ عَلَىٰ سَفَرٍ فَعِدَّةٌ مِنْ أَيَّامٍ أُخَرَ',
+    english: 'Whoever of you is ill or on a journey, then the same number of other days.',
+  },
+  zakahWho: {
+    label: 'Quran 9:60',
+    arabic:
+      'إِنَّمَا الصَّدَقَاتُ لِلْفُقَرَاءِ وَالْمَسَاكِينِ وَالْعَامِلِينَ عَلَيْهَا وَالْمُؤَلَّفَةِ قُلُوبُهُمْ وَفِي الرِّقَابِ وَالْغَارِمِينَ وَفِي سَبِيلِ اللَّهِ وَابْنِ السَّبِيلِ ۖ فَرِيضَةً مِنَ اللَّهِ ۗ وَاللَّهُ عَلِيمٌ حَكِيمٌ ﴿٦٠﴾',
+    english:
+      'Charity is only for the poor, the needy, those who work to collect it, those whose hearts are being brought together, freeing slaves, those in debt, the cause of God, and the traveller in need. It is a duty from God, and God is All-Knowing, All-Wise.',
+  },
+  food: {
+    label: 'Quran 2:173, its first words',
+    arabic: 'إِنَّمَا حَرَّمَ عَلَيْكُمُ الْمَيْتَةَ وَالدَّمَ وَلَحْمَ الْخِنْزِيرِ وَمَا أُهِلَّ بِهِ لِغَيْرِ اللَّهِ',
+    english:
+      'He has only forbidden you what dies of itself, blood, the flesh of swine, and what has been dedicated to other than God.',
+  },
 } as const;
 
 /** Short quotes from al-Qurtubi's commentary and al-Ghazali's Ihya, copied by script. */
