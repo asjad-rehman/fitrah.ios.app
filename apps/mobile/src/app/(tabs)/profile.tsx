@@ -1,7 +1,23 @@
 import { Alert, StyleSheet, Switch, Text, View } from 'react-native';
-import { colors, spacing } from '../../design/tokens';
-import { Action, Body, Card, Eyebrow, Heading, Notice, Screen, Subheading } from '../../design/ui';
-import { useGuest, type StartingPoint } from '../../state/guest-context';
+import { colors, radii, spacing } from '../../design/tokens';
+import {
+  Action,
+  BadgeMedallion,
+  Body,
+  Card,
+  Eyebrow,
+  Heading,
+  HeroCard,
+  Notice,
+  SabiloEmblem,
+  SandboxBanner,
+  Screen,
+  StatusBadge,
+  Subheading,
+} from '../../design/ui';
+import { useGuest } from '../../state/guest-context';
+import { computeLearningSummary } from '../../state/milestones';
+import type { StartingPoint } from '../../state/storage';
 
 const FOCUS_LABELS: Record<StartingPoint, string> = {
   exploring: 'Exploring & curious',
@@ -12,18 +28,13 @@ const FOCUS_LABELS: Record<StartingPoint, string> = {
 };
 
 export default function ProfileScreen() {
-  const { state, effectiveReduceMotion, updatePreferences, reset } = useGuest();
-
-  const completedLessons = state.records.filter((r) => r.status === 'completed').length;
-  const rehearsedSteps = Object.values(state.rehearsedGuideSteps).reduce(
-    (sum, list) => sum + list.length,
-    0,
-  );
+  const { state, effectiveReduceMotion, updatePreferences, reset, textMultiplier } = useGuest();
+  const summary = computeLearningSummary(state);
 
   const confirmReset = () => {
     Alert.alert(
       'Reset local progress?',
-      'This clears your starting focus, lesson progress, and rehearsed guide steps on this device. Your reading preferences will stay.',
+      'This clears your starting focus, lesson progress, and rehearsed Practice steps on this device. Reading preferences stay intact.',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -37,126 +48,183 @@ export default function ProfileScreen() {
 
   return (
     <Screen>
-      <View style={styles.intro}>
-        <Eyebrow>Profile · Local Guest Mode</Eyebrow>
-        <Heading>Your preferences</Heading>
-        <Body muted>
-          Everything here stays on this device. No account is required, and religious identity is
-          never collected.
+      {state.preferences.reviewSandboxEnabled ? (
+        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
+      ) : null}
+
+      <HeroCard>
+        <View style={styles.heroTop}>
+          <SabiloEmblem size={38} />
+          <StatusBadge label="Guest mode · On-device only" tone="onDark" />
+        </View>
+        <Heading onDark>Your learning overview</Heading>
+        <Body muted onDark>
+          Focus: {state.startingPoint ? FOCUS_LABELS[state.startingPoint] : 'Not chosen yet'} ·
+          Tracks reading & rehearsal only, never worship or personal devotion.
         </Body>
-      </View>
 
-      <Notice tone="info" title="Account sync is not enabled">
-        Progress is stored locally using versioned on-device storage. Uninstalling the app or
-        clearing app data will remove it.
-      </Notice>
+        <View style={styles.statGrid}>
+          <View style={styles.statTile}>
+            <Text style={styles.statNum}>{summary.completedLessons}</Text>
+            <Text style={styles.statLabel}>Lessons finished</Text>
+          </View>
+          <View style={styles.statTile}>
+            <Text style={styles.statNum}>{summary.rehearsedStepsTotal}</Text>
+            <Text style={styles.statLabel}>Steps rehearsed</Text>
+          </View>
+          <View style={styles.statTile}>
+            <Text style={styles.statNum}>
+              {summary.earnedBadgesCount}/{summary.badges.length}
+            </Text>
+            <Text style={styles.statLabel}>Badges earned</Text>
+          </View>
+        </View>
+      </HeroCard>
 
+      {/* Collectible Knowledge Badges */}
       <Card>
-        <Subheading>Reading & accessibility</Subheading>
-
-        <View style={styles.settingRow}>
-          <View style={styles.settingText}>
-            <Text style={styles.settingTitle}>Larger reading text</Text>
-            <Text style={styles.settingHint}>
-              Increases text size alongside iOS/Android system font scaling.
-            </Text>
+        <View style={styles.cardTitleRow}>
+          <View style={{ gap: 2 }}>
+            <Eyebrow>Learning milestones</Eyebrow>
+            <Subheading>Knowledge badges</Subheading>
           </View>
-          <Switch
-            accessibilityLabel="Larger reading text"
-            value={state.preferences.textScale === 'large'}
-            onValueChange={(v) => void updatePreferences({ textScale: v ? 'large' : 'default' })}
-            trackColor={{ false: colors.border, true: colors.forest }}
-            thumbColor={colors.surface}
-          />
+          <StatusBadge label="No streaks" tone="active" />
         </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.settingRow}>
-          <View style={styles.settingText}>
-            <Text style={styles.settingTitle}>Show transliteration</Text>
-            <Text style={styles.settingHint}>
-              Display Latin-letter pronunciation beneath Arabic passages.
-            </Text>
-          </View>
-          <Switch
-            accessibilityLabel="Show transliteration"
-            value={state.preferences.showTransliteration}
-            onValueChange={(v) => void updatePreferences({ showTransliteration: v })}
-            trackColor={{ false: colors.border, true: colors.forest }}
-            thumbColor={colors.surface}
-          />
-        </View>
-
-        <View style={styles.divider} />
-
-        <View style={styles.settingRow}>
-          <View style={styles.settingText}>
-            <Text style={styles.settingTitle}>Reduce motion</Text>
-            <Text style={styles.settingHint}>
-              {effectiveReduceMotion && !state.preferences.reduceMotion
-                ? 'System reduced-motion is currently active.'
-                : 'Minimize transitions and motion across the app.'}
-            </Text>
-          </View>
-          <Switch
-            accessibilityLabel="Reduce motion"
-            value={state.preferences.reduceMotion}
-            onValueChange={(v) => void updatePreferences({ reduceMotion: v })}
-            trackColor={{ false: colors.border, true: colors.forest }}
-            thumbColor={colors.surface}
-          />
+        <View style={styles.badgeGrid}>
+          {summary.badges.map((badge) => (
+            <BadgeMedallion
+              key={badge.id}
+              title={badge.title}
+              progressLabel={badge.progressLabel}
+              icon={badge.icon}
+              earned={badge.earned}
+            />
+          ))}
         </View>
       </Card>
 
+      {/* Reading & Accessibility Preferences */}
+      <Card>
+        <Eyebrow>Comfort & accessibility</Eyebrow>
+        <Subheading>Reading preferences</Subheading>
+
+        <PreferenceRow
+          title="Larger reading text"
+          description="Scales headings, lesson paragraphs, and Arabic excerpts cleanly."
+          value={state.preferences.textScale === 'large'}
+          textMultiplier={textMultiplier}
+          onValueChange={(v) => void updatePreferences({ textScale: v ? 'large' : 'default' })}
+        />
+        <View style={styles.divider} />
+        <PreferenceRow
+          title="Show transliteration"
+          description="Displays Latin pronunciation alongside Arabic text."
+          value={state.preferences.showTransliteration}
+          textMultiplier={textMultiplier}
+          onValueChange={(v) => void updatePreferences({ showTransliteration: v })}
+        />
+        <View style={styles.divider} />
+        <PreferenceRow
+          title="Reduce motion"
+          description={
+            effectiveReduceMotion
+              ? 'Reduced motion is active (system or in-app setting).'
+              : 'Uses calm transitions and spring press feedback.'
+          }
+          value={state.preferences.reduceMotion}
+          textMultiplier={textMultiplier}
+          onValueChange={(v) => void updatePreferences({ reduceMotion: v })}
+        />
+        <View style={styles.divider} />
+        <PreferenceRow
+          title="Draft Review Sandbox"
+          description="Opt-in preview of unreviewed curriculum fixtures (non-authoritative)."
+          value={state.preferences.reviewSandboxEnabled}
+          textMultiplier={textMultiplier}
+          onValueChange={(v) => void updatePreferences({ reviewSandboxEnabled: v })}
+        />
+      </Card>
+
+      {/* Local Storage & Reset */}
       <Card tone="parchment">
-        <Subheading>Draft Review Sandbox</Subheading>
-        <View style={styles.settingRow}>
-          <View style={styles.settingText}>
-            <Text style={styles.settingTitle}>Inspect unreviewed draft fixtures</Text>
-            <Text style={styles.settingHint}>
-              Non-authoritative preview mode for testing flows while scholarly review is pending.
-            </Text>
-          </View>
-          <Switch
-            accessibilityLabel="Enable Draft Review Sandbox"
-            value={state.preferences.reviewSandboxEnabled}
-            onValueChange={(v) => void updatePreferences({ reviewSandboxEnabled: v })}
-            trackColor={{ false: colors.border, true: colors.gold }}
-            thumbColor={colors.surface}
-          />
-        </View>
-      </Card>
-
-      <Card>
-        <Subheading>On-device progress</Subheading>
-        <Body>
-          Starting focus:{' '}
-          <Text style={styles.boldValue}>
-            {state.startingPoint ? FOCUS_LABELS[state.startingPoint] : 'Not chosen yet'}
-          </Text>
-        </Body>
-        <Body muted>
-          Lessons completed: {completedLessons} · Practice steps rehearsed: {rehearsedSteps}
-        </Body>
+        <Eyebrow>Privacy & device data</Eyebrow>
+        <Notice tone="info" title="Stored only on this device">
+          Sabilo stores anonymous learning progress locally. It never stores religious identity,
+          personal devotion scores, or Ask history.
+        </Notice>
         <Action label="Reset local progress" variant="danger" onPress={confirmReset} />
       </Card>
     </Screen>
   );
 }
 
+function PreferenceRow({
+  title,
+  description,
+  value,
+  textMultiplier,
+  onValueChange,
+}: {
+  title: string;
+  description: string;
+  value: boolean;
+  textMultiplier: number;
+  onValueChange: (next: boolean) => void;
+}) {
+  return (
+    <View style={styles.prefRow}>
+      <View style={styles.prefText}>
+        <Text
+          style={[styles.prefTitle, { fontSize: Math.round(16 * textMultiplier) }]}
+          maxFontSizeMultiplier={1.4}
+        >
+          {title}
+        </Text>
+        <Text
+          style={[styles.prefDesc, { fontSize: Math.round(13 * textMultiplier) }]}
+          maxFontSizeMultiplier={1.4}
+        >
+          {description}
+        </Text>
+      </View>
+      <Switch
+        accessibilityLabel={title}
+        value={value}
+        onValueChange={onValueChange}
+        trackColor={{ false: colors.borderStrong, true: colors.forest }}
+        thumbColor={colors.surface}
+      />
+    </View>
+  );
+}
+
 const styles = StyleSheet.create({
-  intro: { gap: spacing.sm },
-  settingRow: {
+  heroTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  statGrid: { flexDirection: 'row', gap: spacing.sm, marginTop: spacing.xs },
+  statTile: {
+    flex: 1,
+    backgroundColor: 'rgba(255, 255, 255, 0.1)',
+    borderRadius: radii.control,
+    padding: spacing.md,
+    gap: 2,
+  },
+  statNum: { color: colors.goldLight, fontSize: 22, fontWeight: '800' },
+  statLabel: { color: colors.mutedOnDark, fontSize: 12, fontWeight: '600' },
+  cardTitleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.sm },
+  prefRow: {
     alignItems: 'center',
     flexDirection: 'row',
     gap: spacing.md,
     justifyContent: 'space-between',
-    minHeight: 48,
+    minHeight: 52,
   },
-  settingText: { flex: 1, gap: 2 },
-  settingTitle: { color: colors.ink, fontSize: 16, fontWeight: '600' },
-  settingHint: { color: colors.muted, fontSize: 13, lineHeight: 18 },
-  divider: { backgroundColor: colors.border, height: 1 },
-  boldValue: { color: colors.forest, fontWeight: '700' },
+  prefText: { flex: 1, gap: 2 },
+  prefTitle: { color: colors.ink, fontWeight: '700' },
+  prefDesc: { color: colors.muted, lineHeight: 18 },
+  divider: { height: 1, backgroundColor: colors.border },
 });

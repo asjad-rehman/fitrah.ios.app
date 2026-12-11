@@ -1,6 +1,9 @@
 # Sabilo Mobile — Reproducible iOS & Android Device Verification Checklist
 
-> **Current status:** Mobile P0 remains **unverified on live iOS Simulator/device and Android Emulator/device** because Replit's Linux sandbox cannot run Xcode Simulator or Android Studio Emulator. Both platforms have passed TypeScript strict checks, unit/regression tests, Expo Doctor (20/20), and Expo SDK 58 Hermes bundle exports (`export:ios`, `export:android`).
+> **Current status:**
+>
+> - **Baseline iOS Simulator pass (commit `f8aaa90`):** Independently observed on macOS, Node 22, iPhone 17 Pro simulator (iOS 26.5) — core guest onboarding, 0 published lessons, opt-in Draft Review Sandbox, Arabic RTL, Step 2 relaunch/resume, comprehension feedback/completion, direct Practice cards, and Ask unavailable worked; one UI defect was noted (advancing Step 1 → Step 2 retained scroll offset above the new heading).
+> - **Redesigned UI & scroll-to-top fix:** Implemented in `feat/mobile-guest-experience` and verified via TypeScript, 19/19 unit tests, Expo Doctor (20/20), and iOS/Android Hermes bundle exports. **Live simulator/device verification of the redesigned UI, the scroll-to-top fix, iOS VoiceOver/Dynamic Type/reset/guide persistence, and all Android flows remains pending** because this Linux environment cannot run Xcode Simulator or Android Emulator.
 
 ## Prerequisites & Launch
 
@@ -12,40 +15,41 @@ npm test
 npm run doctor
 ```
 
-- **iOS Simulator (macOS + Xcode):** `npm run ios` (or `npx expo start --ios`)
+- **iOS Simulator (macOS + Xcode):** `npm run ios` (or `npm run ios -- --device 'iPhone 17 Pro'`)
 - **Android Emulator / Device (Android Studio + ADB):** `npm run android` (or `npx expo start --android`)
 
 ## Walkthrough Checklist (Run on BOTH iOS and Android)
 
 1. **Cold launch & Guest onboarding**
    - [ ] App launches cleanly inside safe areas (notch/Dynamic Island/status bar/home indicator/gesture bar) with zero clipping.
-   - [ ] Onboarding lets the guest select a starting point (e.g., _Exploring & curious_ or _Go straight to Practice_) with no account prompt and no religious declaration.
-2. **Publication gate & opt-in Draft Review Sandbox**
-   - [ ] Journey clearly states **0** religious lessons are published awaiting scholarly review; no draft religious text appears as public guidance.
-   - [ ] Tap **Preview in Draft Review Sandbox** -> persistent `Draft Review Sandbox (non-authoritative)` banner appears at the top of Journey, Lesson, and Practice screens.
-3. **Lesson player, RTL Arabic, exercise & encouraging feedback**
-   - [ ] Open _Who is Allah? Beginning with clarity_.
-   - [ ] Step 1 displays the Arabic Bismillah excerpt right-to-left (`writingDirection: rtl`) without reversing the surrounding English UI; transliteration and English meaning remain readable together.
-   - [ ] Advance to Step 2 and force-close/relaunch the app -> Journey shows **Resume · Step 2** and opening the lesson resumes directly at Step 2.
-   - [ ] Complete Step 3 -> enter comprehension check -> select an incorrect choice -> verify gentle, non-shaming corrective feedback is shown and announced to VoiceOver/TalkBack.
-   - [ ] Select the correct choice (_Compassion and mercy_) -> verify confirming feedback and tap **Finish lesson** -> Completion screen saves locally and survives relaunch.
+   - [ ] Deep-forest welcome hero renders with Sabilo 8-point geometric emblem and tactile starting-point cards (no account prompt, no religious declaration).
+2. **Journey path, Publication gate & opt-in Draft Review Sandbox**
+   - [ ] Public Journey honestly states **0** lessons published yet and clearly distinguishes locked-looking _planned_ topics from available content across the 6-stage visual path.
+   - [ ] Tap **Preview Sandbox** → unmistakable persistent `DRAFT REVIEW SANDBOX · NON-AUTHORITATIVE` banner appears on Journey, Lesson, and Practice screens.
+3. **Lesson player, scroll-to-top fix, RTL Arabic, exercise & completion**
+   - [ ] Open _Who is Allah? Beginning with clarity_ → segmented progress bar shows `1/4` and Arabic Bismillah renders right-to-left (`writingDirection: rtl`) with inline transliteration toggle.
+   - [ ] Scroll down on Step 1, then tap **Continue** → **verify the ScrollView scrolls back to the top so Step 2's heading and segmented progress bar are immediately visible**.
+   - [ ] Force-close and relaunch the app → Journey hero shows `Resume · Step 2 of 4` and opens directly at Step 2.
+   - [ ] Advance to the comprehension check → select an incorrect A/B/C choice → verify gentle corrective feedback + VoiceOver/TalkBack announcement.
+   - [ ] Select _Compassion and mercy_ → tap **Complete lesson** → verify deep-forest completion celebration card, _Lesson Milestone_ badge unlock, and 7-day gentle refresher note (no streaks/guilt).
 4. **Direct Practice & First Ramadan (no prerequisites)**
-   - [ ] Before or after completing any lesson, open the **Practice** tab -> Guided Wudu, Two-Rakah Prayer Rehearsal, and First Ramadan are directly reachable.
-   - [ ] With Sandbox OFF: each guide displays the honest _Pending qualified scholarly review_ notice with zero fabricated steps.
-   - [ ] With Sandbox ON: step check-offs persist across app relaunch and school-of-thought scope notes are visible.
+   - [ ] Open **Practice** tab → color-coded cards for Guided Wudu (teal), Two-Rakah Prayer Rehearsal (forest), and Your First Ramadan (plum) are directly accessible.
+   - [ ] With Sandbox OFF: each guide displays the honest _Pending qualified scholarly review_ state.
+   - [ ] With Sandbox ON: step check-offs persist across app relaunch and school-of-thought notes are visible.
 5. **Ask unavailable state & keyboard handling**
-   - [ ] Open the **Ask** tab -> honest unavailable notice is clearly shown (no fabricated answers or citations).
-   - [ ] Focus the question input -> keyboard opens smoothly without obscuring controls; submitting empty text shows `invalid_request`, submitting a valid question shows typed `unavailable` (503) notice.
-6. **Profile, accessibility, dynamic text, reduced motion & reset**
-   - [ ] Toggle **Larger reading text** and verify text scales cleanly without overlapping or clipping (also check OS Dynamic Type / Font Size).
-   - [ ] Toggle **Show transliteration** off and confirm transliteration hides on Arabic passages.
-   - [ ] Enable OS Reduce Motion (and in-app **Reduce motion**) and verify Profile reflects system reduced-motion state.
-   - [ ] Verify VoiceOver (iOS) / TalkBack (Android) announces tab labels, buttons, radio states, checkboxes, and feedback banners.
-   - [ ] Tap **Reset local progress** -> native confirmation dialog appears -> confirming clears progress and returns to onboarding while keeping reading preferences.
+   - [ ] Open **Ask** tab → honest `Offline · Retrieval not connected` hero, clickable example prompt chips, and quick navigation back to Journey/Practice.
+   - [ ] Focus input → keyboard opens without obscuring controls; empty submit returns `invalid_request`, valid submit returns typed `unavailable` (503).
+6. **Profile, knowledge badges, accessibility, dynamic text, reduced motion & reset**
+   - [ ] Verify learning-only stats and Knowledge Badges gallery (no worship or faith scoring).
+   - [ ] Toggle **Larger reading text** (and OS Dynamic Type / Font Size) → text scales cleanly without clipping.
+   - [ ] Toggle **Reduce motion** (and OS Reduce Motion) → animations and spring transitions disable cleanly.
+   - [ ] Verify VoiceOver (iOS) / TalkBack (Android) labels across tabs, choices, checkboxes, and feedback banners.
+   - [ ] Tap **Reset local progress** → native confirmation alert clears progress and returns to onboarding while keeping reading preferences.
 
 ## Evidence Log
 
-| Platform | Device / OS                    | Build / Commit                 | Result                                | Notes / Screenshots                                 |
-| -------- | ------------------------------ | ------------------------------ | ------------------------------------- | --------------------------------------------------- |
-| iOS      | _Pending simulator/device run_ | `feat/mobile-guest-experience` | Bundle export passed; live UI pending | Run on Xcode iOS Simulator or TestFlight/dev client |
-| Android  | _Pending emulator/device run_  | `feat/mobile-guest-experience` | Bundle export passed; live UI pending | Run on Android Emulator or USB device               |
+| Platform             | Device / OS                        | Build / Commit                        | Result                                            | Notes / Screenshots                                                                                   |
+| -------------------- | ---------------------------------- | ------------------------------------- | ------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| iOS (Baseline)       | iPhone 17 Pro Simulator / iOS 26.5 | `f8aaa90`                             | Core flows observed; 1 scroll-offset defect found | Step 1 → Step 2 retained scroll offset; VoiceOver, Dynamic Type, reset, guide persistence not yet run |
+| iOS (Redesigned)     | _Pending simulator/device run_     | Latest `feat/mobile-guest-experience` | Bundle export passed; live UI pending             | Re-verify redesigned UI, scroll-to-top fix, VoiceOver, Dynamic Type, reset, guide persistence         |
+| Android (Redesigned) | _Pending emulator/device run_      | Latest `feat/mobile-guest-experience` | Bundle export passed; live UI pending             | Full walkthrough pending on Android Emulator or USB device                                            |

@@ -1,99 +1,169 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, TextInput, View } from 'react-native';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { mobileContentAdapter } from '../../content/adapter';
 import { colors, radii, spacing } from '../../design/tokens';
-import { Action, Body, Card, Eyebrow, Heading, Notice, Screen } from '../../design/ui';
+import {
+  Action,
+  Body,
+  Card,
+  Eyebrow,
+  Heading,
+  HeroCard,
+  Notice,
+  PathIcon,
+  Screen,
+  StatusBadge,
+  Subheading,
+} from '../../design/ui';
 import {
   submitAskOfflineUnavailable,
   type AskErrorResponse,
 } from '../../features/assistant/contract';
+import { useGuest } from '../../state/guest-context';
+
+const EXAMPLE_QUESTIONS = [
+  'What is the difference between wudu and ghusl?',
+  'How do I prepare calmly for my first Ramadan?',
+  'What does Bismillah mean?',
+] as const;
 
 export default function AskScreen() {
+  const { textMultiplier } = useGuest();
   const [question, setQuestion] = useState('');
   const [lastError, setLastError] = useState<AskErrorResponse | null>(null);
 
   const publishedCatalog = mobileContentAdapter.getCatalog({ includeDraftSandbox: false });
   const publishedLessonIds = new Set(publishedCatalog.lessons.map((l) => l.id));
 
-  const handleCheckAsk = () => {
-    const res = submitAskOfflineUnavailable({ question }, publishedLessonIds);
-    setLastError(res.error);
-    AccessibilityInfo.announceForAccessibility(res.error.error.message);
+  const handleSubmit = () => {
+    const result = submitAskOfflineUnavailable({ question }, publishedLessonIds);
+    setLastError(result.error);
+    AccessibilityInfo.announceForAccessibility(result.error.error.message);
   };
 
   return (
-    <Screen keyboardAware>
-      <View style={styles.intro}>
-        <Eyebrow>Ask Sabilo</Eyebrow>
-        <Heading>Questions deserve verified sources.</Heading>
-        <Body muted>
-          Sabilo’s assistant is planned to answer only from verified sources and abstain when it
-          cannot. Live retrieval is not configured yet, so no answer or citation will ever be
-          fabricated.
+    <Screen>
+      <HeroCard>
+        <View style={styles.heroTop}>
+          <PathIcon kind="shield" color={colors.goldLight} bg="rgba(255,255,255,0.12)" size={40} />
+          <StatusBadge label="Offline · Retrieval not connected" tone="onDark" />
+        </View>
+        <Heading onDark>Source-grounded Ask</Heading>
+        <Body muted onDark>
+          Ask will answer questions using verified Sabilo sources once retrieval is connected. While
+          offline, it stays honest and never invents rulings or citations.
         </Body>
-      </View>
+      </HeroCard>
 
-      <Notice tone="error" title="Source-grounded assistant is currently unavailable">
-        Live Qaf retrieval and model services are not enabled in this build. For personal rulings
-        about health, family, or legal matters, please consult a qualified scholar or appropriate
-        professional.
-      </Notice>
+      <Card>
+        <Eyebrow>Try the contract</Eyebrow>
+        <Subheading>Preview how Ask validates questions</Subheading>
 
-      <Card tone="parchment">
-        <Text style={styles.inputLabel}>Preview request boundary (offline)</Text>
+        <View style={styles.chipWrap}>
+          {EXAMPLE_QUESTIONS.map((sample) => (
+            <Pressable
+              key={sample}
+              accessibilityRole="button"
+              onPress={() => {
+                setQuestion(sample);
+                setLastError(null);
+              }}
+              style={({ pressed }) => [styles.promptChip, pressed && { opacity: 0.85 }]}
+            >
+              <Text style={styles.promptChipText}>{sample}</Text>
+            </Pressable>
+          ))}
+        </View>
+
         <TextInput
-          accessibilityLabel="Ask a question (assistant currently unavailable)"
-          accessibilityHint="Validates question length locally; live answers are unavailable"
+          accessibilityLabel="Question for Ask"
+          accessibilityHint="Enter a question between 1 and 1000 characters"
           multiline
-          numberOfLines={3}
+          maxLength={1000}
+          placeholder="Type a question about a lesson or practice…"
+          placeholderTextColor={colors.muted}
+          value={question}
           onChangeText={(text) => {
             setQuestion(text);
             if (lastError) setLastError(null);
           }}
-          placeholder="For example: What is wudu?"
-          placeholderTextColor={colors.muted}
-          style={styles.input}
-          textAlignVertical="top"
-          value={question}
+          style={[
+            styles.input,
+            {
+              fontSize: Math.round(16 * textMultiplier),
+              lineHeight: Math.round(23 * textMultiplier),
+            },
+          ]}
         />
-        <Text style={styles.charCount}>{question.trim().length} / 1000 characters</Text>
-        <Action label="Check assistant availability" variant="secondary" onPress={handleCheckAsk} />
+
+        <View style={styles.inputMetaRow}>
+          <Text style={styles.charCount}>{question.trim().length}/1000 characters</Text>
+          <Text style={styles.charCount}>Not saved on device</Text>
+        </View>
+
+        <Action label="Send question (currently offline)" onPress={handleSubmit} />
+
         {lastError ? (
           <Notice
-            tone={lastError.error.code === 'invalid_request' ? 'review' : 'error'}
-            title={`Status: ${lastError.error.code}`}
+            tone={lastError.error.code === 'invalid_request' ? 'error' : 'review'}
+            title={
+              lastError.error.code === 'invalid_request'
+                ? 'Please check your question'
+                : 'Ask is currently unavailable (503)'
+            }
           >
             {lastError.error.message}
           </Notice>
         ) : null}
       </Card>
 
-      <View style={styles.links}>
-        <Action label="Continue your Journey" onPress={() => router.navigate('/')} />
-        <Action
-          label="Open Practice guides"
-          variant="secondary"
-          onPress={() => router.navigate('/practice')}
-        />
-      </View>
+      <Card tone="parchment">
+        <Eyebrow>While Ask is offline</Eyebrow>
+        <Body>
+          Explore the six-stage curriculum roadmap on Journey or rehearse Wudu, Two-Rakah prayer,
+          and First Ramadan directly in Practice.
+        </Body>
+        <View style={styles.quickRow}>
+          <View style={{ flex: 1 }}>
+            <Action label="Journey" variant="secondary" onPress={() => router.navigate('/')} />
+          </View>
+          <View style={{ flex: 1 }}>
+            <Action
+              label="Practice"
+              variant="secondary"
+              onPress={() => router.navigate('/practice')}
+            />
+          </View>
+        </View>
+      </Card>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  intro: { gap: spacing.sm },
-  inputLabel: { color: colors.forest, fontSize: 15, fontWeight: '700' },
-  input: {
-    backgroundColor: colors.surface,
-    borderColor: colors.border,
-    borderRadius: radii.control,
+  heroTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.xs },
+  promptChip: {
+    backgroundColor: colors.forestSoft,
+    borderColor: colors.forestBorder,
     borderWidth: 1,
-    color: colors.ink,
-    fontSize: 16,
-    minHeight: 88,
-    padding: spacing.md,
+    borderRadius: radii.pill,
+    paddingHorizontal: 12,
+    paddingVertical: 7,
   },
-  charCount: { color: colors.muted, fontSize: 12, textAlign: 'right' },
-  links: { gap: spacing.sm },
+  promptChipText: { color: colors.forest, fontSize: 13, fontWeight: '600' },
+  input: {
+    backgroundColor: colors.canvas,
+    borderColor: colors.borderStrong,
+    borderRadius: radii.control,
+    borderWidth: 1.5,
+    color: colors.ink,
+    minHeight: 100,
+    padding: spacing.md,
+    textAlignVertical: 'top',
+  },
+  inputMetaRow: { flexDirection: 'row', justifyContent: 'space-between' },
+  charCount: { color: colors.muted, fontSize: 12 },
+  quickRow: { flexDirection: 'row', gap: spacing.sm },
 });

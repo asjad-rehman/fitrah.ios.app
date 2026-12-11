@@ -1,32 +1,46 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { AccessibilityInfo, StyleSheet, Text, View } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { AccessibilityInfo, Pressable, StyleSheet, Text, View } from 'react-native';
 import { mobileContentAdapter } from '../../content/adapter';
-import { colors, spacing } from '../../design/tokens';
+import { colors, radii, spacing } from '../../design/tokens';
 import {
   Action,
   ArabicPassage,
   Body,
   Card,
   ChoiceCard,
+  CollapsibleSection,
   Eyebrow,
+  FadeStepView,
   FeedbackBanner,
   Heading,
+  HeroCard,
   Notice,
-  ProgressBar,
+  SabiloEmblem,
   SandboxBanner,
   Screen,
+  type ScreenScrollRef,
+  SegmentedProgressBar,
   SourceCitationCard,
   StatusBadge,
   Subheading,
 } from '../../design/ui';
 import { useGuest } from '../../state/guest-context';
 
+const CHOICE_LETTERS = ['A', 'B', 'C', 'D'] as const;
+
 export default function LessonScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
-  const { state, updatePreferences, getLessonProgress, recordLessonStep, completeLesson } =
-    useGuest();
+  const {
+    state,
+    effectiveReduceMotion,
+    updatePreferences,
+    getLessonProgress,
+    recordLessonStep,
+    completeLesson,
+  } = useGuest();
 
+  const scrollRef = useRef<ScreenScrollRef | null>(null);
   const sandboxEnabled = state.preferences.reviewSandboxEnabled;
   const lesson = slug
     ? mobileContentAdapter.getLessonBySlug(slug, { includeDraftSandbox: sandboxEnabled })
@@ -46,6 +60,12 @@ export default function LessonScreen() {
   );
   const [submittedOption, setSubmittedOption] = useState<string | null>(null);
 
+  // Scroll to the top whenever the lesson position changes so the new heading
+  // and progress bar are always visible at the top of the viewport.
+  useEffect(() => {
+    scrollRef.current?.scrollTo({ y: 0, animated: !effectiveReduceMotion });
+  }, [position, effectiveReduceMotion]);
+
   useEffect(() => {
     if (!lesson) return;
     if (existingProgress?.status === 'completed' && position !== 'complete') {
@@ -58,13 +78,15 @@ export default function LessonScreen() {
 
   if (!lesson) {
     return (
-      <Screen>
-        <Heading>Lesson awaiting scholarly review</Heading>
-        <Notice tone="review" title="Not published for public guidance">
-          This lesson is not yet published. Sabilo excludes unreviewed drafts from public views. You
-          can opt into the Draft Review Sandbox to inspect non-authoritative fixtures, or open
-          Practice directly.
-        </Notice>
+      <Screen scrollRef={scrollRef}>
+        <HeroCard>
+          <SabiloEmblem size={40} />
+          <Heading onDark>Lesson awaiting scholarly review</Heading>
+          <Body muted onDark>
+            Sabilo excludes unreviewed drafts from public views. You can preview non-authoritative
+            fixtures in the opt-in Sandbox or open Practice directly.
+          </Body>
+        </HeroCard>
         <View style={styles.actions}>
           <Action
             label="Enable Draft Review Sandbox"
@@ -111,8 +133,10 @@ export default function LessonScreen() {
     AccessibilityInfo.announceForAccessibility('Lesson completed and saved on this device.');
   };
 
+  const currentStep = typeof position === 'number' ? lesson.steps[position] : undefined;
+
   return (
-    <Screen>
+    <Screen scrollRef={scrollRef}>
       {lesson.status !== 'published' ? (
         <SandboxBanner
           onExit={() => {
@@ -123,35 +147,49 @@ export default function LessonScreen() {
       ) : null}
 
       {position !== 'complete' ? (
-        <ProgressBar
+        <SegmentedProgressBar
           current={position + 1}
           total={totalPositions}
           label={
             position < lesson.steps.length
-              ? `Reading step ${position + 1} of ${lesson.steps.length}`
+              ? `Step ${position + 1} of ${lesson.steps.length} · ${lesson.durationMinutes} min`
               : 'Comprehension check'
           }
         />
       ) : null}
 
       {position === 'complete' ? (
-        <Card tone="parchment">
-          <StatusBadge label="Completed on this device" tone="completed" />
-          <Heading>Well done.</Heading>
-          <Body>
-            You finished “{lesson.title}”. Your completion is saved locally on this device so you
-            can pick up cleanly whenever you return.
-          </Body>
-          {existingProgress?.reviewDueAt ? (
-            <Notice tone="success" title="Gentle refresher">
-              You can revisit this lesson anytime—we note an optional 7-day refresher without
-              streaks or penalties.
-            </Notice>
-          ) : null}
+        <FadeStepView stepKey="complete">
+          <HeroCard>
+            <View style={styles.celebrationTop}>
+              <SabiloEmblem size={56} />
+              <StatusBadge label="Lesson Milestone unlocked" tone="onDark" />
+            </View>
+            <Heading onDark>Well done.</Heading>
+            <Body onDark>
+              You finished “{lesson.title}” and saved your completion on this device.
+            </Body>
+            {lesson.status !== 'published' ? (
+              <View style={styles.sandboxCompleteNote}>
+                <Text style={styles.sandboxCompleteText}>
+                  Draft Review Sandbox preview — not yet published religious guidance.
+                </Text>
+              </View>
+            ) : null}
+          </HeroCard>
+
+          <Card tone="parchment">
+            <Eyebrow>Gentle learning refresher</Eyebrow>
+            <Body>
+              We note an optional 7-day refresher on this device so you can revisit key ideas at
+              your own pace — no streaks, no penalties, and no worship scoring.
+            </Body>
+          </Card>
+
           <View style={styles.actions}>
             <Action label="Back to Journey" onPress={() => router.replace('/')} />
             <Action
-              label="Open Practice"
+              label="Try Direct Practice"
               variant="secondary"
               onPress={() => router.navigate('/practice')}
             />
@@ -164,45 +202,63 @@ export default function LessonScreen() {
               }}
             />
           </View>
-        </Card>
-      ) : position < lesson.steps.length ? (
-        <>
+        </FadeStepView>
+      ) : currentStep ? (
+        <FadeStepView stepKey={`step-${position}`}>
           <View style={styles.headerBlock}>
-            <Eyebrow>
-              {lesson.title} · Step {position + 1} of {lesson.steps.length}
-            </Eyebrow>
-            <Heading>{lesson.steps[position].title}</Heading>
+            <Eyebrow>{lesson.title}</Eyebrow>
+            <Heading>{currentStep.title}</Heading>
           </View>
 
           <Card>
-            {lesson.steps[position].body.map((paragraph, i) => (
+            {currentStep.body.map((paragraph, i) => (
               <Body key={i}>{paragraph}</Body>
             ))}
 
-            {lesson.steps[position].excerpt ? (
-              <ArabicPassage
-                label={lesson.steps[position].excerpt!.label}
-                arabic={lesson.steps[position].excerpt!.arabic}
-                transliteration={lesson.steps[position].excerpt!.transliteration}
-                translation={lesson.steps[position].excerpt!.translation}
-                showTransliteration={state.preferences.showTransliteration}
-              />
-            ) : null}
-
-            {lesson.steps[position].schoolNote ? (
-              <Notice tone="info" title="Scope note">
-                {lesson.steps[position].schoolNote}
-              </Notice>
+            {currentStep.excerpt ? (
+              <View style={{ gap: spacing.sm }}>
+                <ArabicPassage
+                  label={currentStep.excerpt.label}
+                  arabic={currentStep.excerpt.arabic}
+                  transliteration={currentStep.excerpt.transliteration}
+                  translation={currentStep.excerpt.translation}
+                  showTransliteration={state.preferences.showTransliteration}
+                />
+                {currentStep.excerpt.transliteration ? (
+                  <Pressable
+                    accessibilityRole="button"
+                    onPress={() =>
+                      void updatePreferences({
+                        showTransliteration: !state.preferences.showTransliteration,
+                      })
+                    }
+                    style={styles.inlineToggle}
+                  >
+                    <Text style={styles.inlineToggleText}>
+                      {state.preferences.showTransliteration
+                        ? 'Hide transliteration'
+                        : 'Show transliteration'}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
             ) : null}
           </Card>
 
-          {sources.length > 0 ? (
-            <View style={styles.sourcesBlock}>
-              <Text style={styles.sourcesTitle}>Sources & verification</Text>
+          {currentStep.schoolNote || sources.length > 0 ? (
+            <CollapsibleSection
+              title="Scope note & sources"
+              subtitle={`${sources.length} source record${sources.length === 1 ? '' : 's'} attached`}
+            >
+              {currentStep.schoolNote ? (
+                <Notice tone="info" title="Scope note">
+                  {currentStep.schoolNote}
+                </Notice>
+              ) : null}
               {sources.map((src) => (
                 <SourceCitationCard key={src.id} source={src} />
               ))}
-            </View>
+            </CollapsibleSection>
           ) : null}
 
           <View style={styles.navRow}>
@@ -216,24 +272,24 @@ export default function LessonScreen() {
             </View>
             <View style={styles.navHalf}>
               <Action
-                label={position === lesson.steps.length - 1 ? 'Check understanding' : 'Continue'}
+                label={position === lesson.steps.length - 1 ? 'Quick check' : 'Continue'}
                 onPress={() => setPosition(position + 1)}
               />
             </View>
           </View>
-        </>
+        </FadeStepView>
       ) : exercise ? (
-        <>
+        <FadeStepView stepKey="exercise">
           <View style={styles.headerBlock}>
-            <Eyebrow>Check your understanding</Eyebrow>
+            <Eyebrow>Quick comprehension check</Eyebrow>
             <Subheading>{exercise.prompt}</Subheading>
             <Body muted>
-              This checks the lesson, not your devotion. Try as many times as you like.
+              Checks the reading, never your devotion. Try as many times as you like.
             </Body>
           </View>
 
           <View style={styles.choiceList} accessibilityRole="radiogroup">
-            {exercise.options.map((opt) => {
+            {exercise.options.map((opt, idx) => {
               const choiceState =
                 submittedOption === opt.id
                   ? isCorrect
@@ -245,6 +301,7 @@ export default function LessonScreen() {
               return (
                 <ChoiceCard
                   key={opt.id}
+                  indexLabel={CHOICE_LETTERS[idx] ?? String(idx + 1)}
                   label={opt.label}
                   hint={opt.hint}
                   selected={selectedOption === opt.id}
@@ -269,7 +326,11 @@ export default function LessonScreen() {
 
           <View style={styles.actions}>
             {isCorrect ? (
-              <Action label="Finish lesson" onPress={() => void handleFinishLesson()} />
+              <Action
+                variant="gold"
+                label="Complete lesson"
+                onPress={() => void handleFinishLesson()}
+              />
             ) : (
               <Action
                 label="Check answer"
@@ -283,7 +344,7 @@ export default function LessonScreen() {
               onPress={() => setPosition(lesson.steps.length - 1)}
             />
           </View>
-        </>
+        </FadeStepView>
       ) : (
         <Notice tone="error" title="Exercise unavailable">
           The comprehension check for this lesson could not be loaded.
@@ -294,15 +355,27 @@ export default function LessonScreen() {
 }
 
 const styles = StyleSheet.create({
-  headerBlock: { gap: spacing.sm },
-  sourcesBlock: { gap: spacing.sm },
-  sourcesTitle: {
-    color: colors.muted,
-    fontSize: 12,
-    fontWeight: '700',
-    letterSpacing: 1.2,
-    textTransform: 'uppercase',
+  headerBlock: { gap: spacing.xs },
+  celebrationTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.sm,
   },
+  sandboxCompleteNote: {
+    backgroundColor: 'rgba(232, 197, 132, 0.16)',
+    borderRadius: radii.control,
+    padding: spacing.sm,
+  },
+  sandboxCompleteText: { color: colors.goldLight, fontSize: 13, fontWeight: '600' },
+  inlineToggle: {
+    alignSelf: 'flex-start',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: radii.pill,
+    backgroundColor: colors.forestSoft,
+  },
+  inlineToggleText: { color: colors.forest, fontSize: 13, fontWeight: '700' },
   navRow: { flexDirection: 'row', gap: spacing.md },
   navHalf: { flex: 1 },
   choiceList: { gap: spacing.md },

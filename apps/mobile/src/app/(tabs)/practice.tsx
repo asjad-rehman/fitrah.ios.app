@@ -1,24 +1,50 @@
 import { router } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { mobileContentAdapter, PLANNED_PRACTICE_PATHWAYS } from '../../content/adapter';
-import { colors, spacing } from '../../design/tokens';
+import { colors, fonts, radii, shadows, spacing } from '../../design/tokens';
 import {
   Action,
   Body,
-  Card,
   Eyebrow,
   Heading,
+  HeroCard,
   Notice,
+  PathIcon,
+  ProgressBar,
   SandboxBanner,
   Screen,
   StatusBadge,
 } from '../../design/ui';
 import { useGuest } from '../../state/guest-context';
 
+const PATHWAY_THEME = {
+  wudu: {
+    icon: 'droplet' as const,
+    bg: colors.tealSoft,
+    border: colors.tealBorder,
+    ink: colors.teal,
+    chip: 'Purification · Direct access',
+  },
+  salah: {
+    icon: 'arch' as const,
+    bg: colors.forestSoft,
+    border: colors.forestBorder,
+    ink: colors.forest,
+    chip: 'Prayer · Direct access',
+  },
+  ramadan: {
+    icon: 'crescent' as const,
+    bg: colors.plumSoft,
+    border: colors.plumBorder,
+    ink: colors.plum,
+    chip: 'First Ramadan · Direct access',
+  },
+} as const;
+
 export default function PracticeScreen() {
-  const { state, updatePreferences } = useGuest();
+  const { state, updatePreferences, textMultiplier } = useGuest();
   const sandboxEnabled = state.preferences.reviewSandboxEnabled;
-  const catalog = mobileContentAdapter.getCatalog({ includeDraftSandbox: sandboxEnabled });
+  const publishedCounts = mobileContentAdapter.getPublishedCount();
 
   return (
     <Screen>
@@ -26,106 +52,120 @@ export default function PracticeScreen() {
         <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
       ) : null}
 
-      <View style={styles.intro}>
-        <Eyebrow>Practice · Direct Access</Eyebrow>
-        <Heading>Practical guides, open to everyone.</Heading>
-        <Body muted>
-          No lessons to unlock first. Open Wudu, Two-Rakah Salah rehearsal, or your First Ramadan
-          pathway whenever you need them.
+      <HeroCard tone="teal">
+        <StatusBadge label="No prerequisites required" tone="onDark" />
+        <Heading onDark>Calm, step-by-step practice.</Heading>
+        <Body muted onDark>
+          Rehearse Wudu, a two-rakah prayer, or prepare for your first Ramadan whenever you are
+          ready.
         </Body>
-      </View>
+      </HeroCard>
 
-      {!sandboxEnabled ? (
-        <Notice
-          tone="review"
-          title="Guides are awaiting qualified scholarly review"
-          action={
-            <Action
-              label="Inspect draft guides in Sandbox"
-              variant="secondary"
-              onPress={() => void updatePreferences({ reviewSandboxEnabled: true })}
-            />
-          }
-        >
-          Sabilo does not display unreviewed religious instructions as public guidance. You can
-          inspect the planned structure below or opt into the non-authoritative Draft Review
-          Sandbox.
+      {!sandboxEnabled && publishedCounts.guides === 0 ? (
+        <Notice tone="review" title="Practice guides pending scholarly review">
+          0 practice guides are published yet. You can inspect unreviewed fixtures in the opt-in
+          Draft Review Sandbox — never presented as authoritative religious rulings.
         </Notice>
       ) : null}
 
-      {PLANNED_PRACTICE_PATHWAYS.map((pathway) => {
-        const activeGuide = catalog.guides.find((g) => g.slug === pathway.slug);
-        const rehearsedCount = activeGuide
-          ? (state.rehearsedGuideSteps[activeGuide.id]?.length ?? 0)
-          : 0;
-        const totalSteps = activeGuide?.steps.length ?? pathway.sectionCount;
+      <View style={styles.list}>
+        {PLANNED_PRACTICE_PATHWAYS.map((pathway) => {
+          const theme = PATHWAY_THEME[pathway.category];
+          const guide = mobileContentAdapter.getGuideBySlug(pathway.slug, {
+            includeDraftSandbox: sandboxEnabled,
+          });
+          const rehearsedCount = guide ? (state.rehearsedGuideSteps[guide.id]?.length ?? 0) : 0;
+          const totalSteps = guide ? guide.steps.length : pathway.sectionCount;
 
-        return (
-          <Pressable
-            key={pathway.slug}
-            accessibilityRole="button"
-            accessibilityLabel={`Open ${pathway.title}`}
-            accessibilityHint={pathway.summary}
-            onPress={() => router.push(`/practice/${pathway.slug}`)}
-            style={({ pressed }) => [pressed && styles.pressed]}
-          >
-            <Card>
-              <View style={styles.cardTop}>
-                <Text style={styles.cardTitle}>{pathway.title}</Text>
-                <StatusBadge
-                  label={
-                    activeGuide?.status === 'published'
-                      ? 'Published'
-                      : activeGuide
-                        ? 'Draft sandbox'
-                        : 'Pending review'
-                  }
-                  tone={
-                    activeGuide?.status === 'published'
-                      ? 'published'
-                      : activeGuide
-                        ? 'sandbox'
-                        : 'pending'
-                  }
-                />
-              </View>
-              <Body muted>{pathway.summary}</Body>
-              <View style={styles.cardFooter}>
-                <Text style={styles.metaText}>
-                  {activeGuide
-                    ? `${rehearsedCount} of ${totalSteps} steps rehearsed`
-                    : `${totalSteps} sections planned`}
+          return (
+            <Pressable
+              key={pathway.slug}
+              accessibilityRole="button"
+              accessibilityLabel={`Open ${pathway.title}`}
+              onPress={() => router.push(`/practice/${pathway.slug}`)}
+              style={({ pressed }) => [
+                styles.pathwayCard,
+                { borderColor: theme.border },
+                shadows.card,
+                pressed && styles.pressed,
+              ]}
+            >
+              <View style={styles.pathwayTop}>
+                <PathIcon kind={theme.icon} color={theme.ink} bg={theme.bg} size={46} />
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text style={[styles.pathwayChip, { color: theme.ink }]}>{theme.chip}</Text>
+                  <Text
+                    style={[styles.pathwayTitle, { fontSize: Math.round(18 * textMultiplier) }]}
+                    maxFontSizeMultiplier={1.4}
+                  >
+                    {pathway.title}
+                  </Text>
+                </View>
+                <Text style={styles.chevron} accessibilityElementsHidden>
+                  ›
                 </Text>
-                <Text style={styles.openLink}>Open →</Text>
               </View>
-            </Card>
-          </Pressable>
-        );
-      })}
+
+              <Body muted>{pathway.summary}</Body>
+
+              {guide ? (
+                <View style={styles.pathwayFooter}>
+                  <ProgressBar
+                    current={rehearsedCount}
+                    total={totalSteps}
+                    label={
+                      guide.status === 'published'
+                        ? 'Steps rehearsed'
+                        : 'Sandbox rehearsal progress'
+                    }
+                  />
+                  {guide.status !== 'published' ? (
+                    <StatusBadge label="Draft sandbox fixture" tone="review" />
+                  ) : null}
+                </View>
+              ) : (
+                <View style={styles.pendingRow}>
+                  <StatusBadge label="Pending scholarly review" tone="review" />
+                  <Text style={styles.stepHint}>{pathway.sectionCount} planned steps</Text>
+                </View>
+              )}
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {!sandboxEnabled && publishedCounts.guides === 0 ? (
+        <Action
+          label="Preview guides in Draft Review Sandbox"
+          variant="secondary"
+          onPress={() => void updatePreferences({ reviewSandboxEnabled: true })}
+        />
+      ) : null}
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  intro: { gap: spacing.sm },
-  cardTop: {
-    alignItems: 'center',
+  list: { gap: spacing.md },
+  pathwayCard: {
+    backgroundColor: colors.surface,
+    borderRadius: radii.card,
+    borderWidth: 1.5,
+    borderBottomWidth: 3,
+    padding: spacing.lg,
+    gap: spacing.md,
+  },
+  pathwayTop: { flexDirection: 'row', alignItems: 'center', gap: spacing.md },
+  pathwayChip: { fontSize: 11, fontWeight: '700', letterSpacing: 0.9, textTransform: 'uppercase' },
+  pathwayTitle: { color: colors.ink, fontFamily: fonts.display, fontWeight: '700' },
+  chevron: { color: colors.forest, fontSize: 26, fontWeight: '600' },
+  pathwayFooter: { gap: spacing.sm },
+  pendingRow: {
     flexDirection: 'row',
-    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
     gap: spacing.sm,
-    justifyContent: 'space-between',
   },
-  cardTitle: { color: colors.forest, flexShrink: 1, fontSize: 20, fontWeight: '700' },
-  cardFooter: {
-    alignItems: 'center',
-    borderTopColor: colors.border,
-    borderTopWidth: 1,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    marginTop: spacing.xs,
-    paddingTop: spacing.md,
-  },
-  metaText: { color: colors.muted, fontSize: 13, fontWeight: '600' },
-  openLink: { color: colors.forest, fontSize: 15, fontWeight: '700' },
-  pressed: { opacity: 0.8 },
+  stepHint: { color: colors.muted, fontSize: 13, fontWeight: '600' },
+  pressed: { opacity: 0.9 },
 });
