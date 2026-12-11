@@ -17,6 +17,8 @@ export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
   const progressSyncMaxBytes = options.maxProgressSyncBodyBytes ?? MAX_PROGRESS_SYNC_BODY_BYTES;
   const app = createWorkerApp({
     enableLocalTestScenarios: true,
+    trustProxyHeaders: 'none',
+    allowedCorsOrigins: ['*'],
     ...options,
   });
 
@@ -24,18 +26,6 @@ export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
     let closeSocketAfterResponse = false;
 
     try {
-      res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-      res.setHeader(
-        'Access-Control-Allow-Headers',
-        'Content-Type, Authorization, X-Sabilo-Test-Scenario',
-      );
-
-      if (req.method === 'OPTIONS') {
-        res.statusCode = 204;
-        res.end();
-        return;
-      }
       const rawUrl = req.url ?? '/';
       const maxBodyBytes = rawUrl.startsWith('/api/progress/sync')
         ? progressSyncMaxBytes
@@ -136,13 +126,15 @@ export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
         res.setHeader(key, value);
       });
       const text = await response.text();
-      res.end(text, () => {
-        if (closeSocketAfterResponse) {
-          req.destroy();
-        }
-      });
+      if (!res.writableEnded && !res.destroyed) {
+        res.end(text, () => {
+          if (closeSocketAfterResponse) {
+            req.destroy();
+          }
+        });
+      }
     } catch {
-      if (!res.headersSent) {
+      if (!res.headersSent && !res.writableEnded && !res.destroyed) {
         res.statusCode = 500;
         res.setHeader('Content-Type', 'application/json; charset=utf-8');
         res.end(
@@ -150,7 +142,7 @@ export function createLocalNodeServer(options: LocalNodeServerOptions = {}) {
             error: { code: 'upstream_failure', message: 'Internal local server error.' },
           }),
         );
-      } else {
+      } else if (!res.writableEnded && !res.destroyed) {
         res.end();
       }
     }

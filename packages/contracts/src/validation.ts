@@ -1102,6 +1102,77 @@ export function validatePublishedCatalogResponse(
   return { ok: true, data: raw as unknown as PublishedCatalogResponse };
 }
 
+export type ContractCompatibilityStatus =
+  | 'exact'
+  | 'backward_compatible'
+  | 'forward_minor_compatible'
+  | 'unsupported_major'
+  | 'invalid_version';
+
+const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
+
+/**
+ * Classifies a contractVersion string against the current client major/minor contract ("1.1.0").
+ * Supports same-major minor evolution while clearly flagging incompatible major versions.
+ */
+export function checkContractCompatibility(version: unknown): ContractCompatibilityStatus {
+  if (typeof version !== 'string') return 'invalid_version';
+  const match = SEMVER_RE.exec(version.trim());
+  if (!match) return 'invalid_version';
+  const major = Number(match[1]);
+  const minor = Number(match[2]);
+  if (major !== 1) return 'unsupported_major';
+  if (version.trim() === '1.1.0') return 'exact';
+  if (minor < 1) return 'backward_compatible';
+  return 'forward_minor_compatible';
+}
+
+/**
+ * Client-side compatibility parser: accepts exact (1.1.0), older (1.0.0), and forward
+ * same-major minor payloads (1.2.x) ignoring unknown additive fields, while rejecting
+ * unsupported major versions (e.g. 2.0.0) without misrendering guidance.
+ */
+export function parseCompatibleCatalogResponse(
+  raw: unknown,
+): ValidationResult<PublishedCatalogResponse> & { compatibility: ContractCompatibilityStatus } {
+  if (!isRecord(raw)) {
+    return {
+      ok: false,
+      compatibility: 'invalid_version',
+      issues: [{ path: 'response', message: 'Response must be an object.' }],
+    };
+  }
+  const compat = checkContractCompatibility(raw.contractVersion);
+  if (compat === 'unsupported_major' || compat === 'invalid_version') {
+    return {
+      ok: false,
+      compatibility: compat,
+      issues: [
+        {
+          path: 'contractVersion',
+          message: `Incompatible contractVersion "${String(raw.contractVersion)}" (${compat}). Update app before rendering guidance.`,
+        },
+      ],
+    };
+  }
+
+  // Forward minor payloads within major 1.x validate structurally using non-strict catalog rules
+  const normalized =
+    compat === 'forward_minor_compatible' ? { ...raw, contractVersion: '1.1.0' as const } : raw;
+  const validated = validatePublishedCatalogResponse(normalized);
+  if (!validated.ok) {
+    return { ok: false, compatibility: compat, issues: validated.issues };
+  }
+  return {
+    ok: true,
+    compatibility: compat,
+    data: {
+      ...validated.data,
+      contractVersion: raw.contractVersion as PublishedCatalogResponse['contractVersion'],
+    },
+  };
+}
+
 export function validateLessonProgressRecord(raw: unknown): ValidationResult<LessonProgressRecord> {
   if (!isRecord(raw)) {
     return { ok: false, issues: [{ path: 'record', message: 'Record must be an object.' }] };

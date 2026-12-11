@@ -7,7 +7,7 @@ These are Sabilo contracts (`contractVersion: "1.1.0"` in `packages/contracts/sr
 Platform-neutral TypeScript contracts and zero-dependency runtime validators live in `packages/contracts/src`:
 
 - Zero DOM or Node runtime APIs (safe for Expo/React Native iOS & Android, Cloudflare Workers, and Node).
-- Key exports: `CONTRACT_VERSION` (`"1.1.0"`), `SUPPORTED_CONTRACT_VERSIONS` (`["1.0.0", "1.1.0"]`), `PROGRESS_SYNC_SCHEMA_VERSION` (`1`), `MAX_PROGRESS_SYNC_RECORDS` (`100`), `MAX_PROGRESS_SYNC_BODY_BYTES` (`32768`), `parseContentCatalog`, `validateContentCatalog`, `validateCatalogRevisions`, `projectPublishedCatalog`, `projectPublishedCatalogVerified`, `projectDraftSandboxCatalog`, `validatePublishedCatalogResponse`, `reconcileProgressWithCatalog`, `RECONCILED_PROGRESS_UI_GUIDANCE`, `validateGuestProgressStore`, `validateProgressSyncRequest`, `validateProgressSyncResponse`, `salvageGuestProgressPayload`, `mergeProgressRecords`, `validateGuestPreferences`, `validateAskRequest`, `validateAskSuccessResponse`, `validateApiErrorResponse`, `verifyAskCitations`, `buildGroundedCitation`, `buildAskAbstentionResponse`, and fixtures (`SAMPLE_DRAFT_CATALOG`, `SAMPLE_EMPTY_PUBLISHED_CATALOG_RESPONSE`).
+- Key exports: `CONTRACT_VERSION` (`"1.1.0"`), `SUPPORTED_CONTRACT_VERSIONS` (`["1.0.0", "1.1.0"]`), `PROGRESS_SYNC_SCHEMA_VERSION` (`1`), `MAX_PROGRESS_SYNC_RECORDS` (`100`), `MAX_PROGRESS_SYNC_BODY_BYTES` (`32768`), `parseContentCatalog`, `validateContentCatalog`, `validateCatalogRevisions`, `projectPublishedCatalog`, `projectPublishedCatalogVerified`, `projectDraftSandboxCatalog`, `validatePublishedCatalogResponse`, `checkContractCompatibility`, `parseCompatibleCatalogResponse`, `reconcileProgressWithCatalog`, `RECONCILED_PROGRESS_UI_GUIDANCE`, `validateGuestProgressStore`, `validateProgressSyncRequest`, `validateProgressSyncResponse`, `salvageGuestProgressPayload`, `mergeProgressRecords`, `validateGuestPreferences`, `validateAskRequest`, `validateAskSuccessResponse`, `validateApiErrorResponse`, `verifyAskCitations`, `buildGroundedCitation`, `buildAskAbstentionResponse`, and fixtures (`SAMPLE_DRAFT_CATALOG`, `SAMPLE_EMPTY_PUBLISHED_CATALOG_RESPONSE`).
 
 ## Content, revisions, withdrawals, and progress
 
@@ -23,9 +23,16 @@ Guest progress uses versioned on-device storage: `schemaVersion` (`1`), `anonymo
 
 ## GET /api/catalog
 
-Read-only endpoint returning only human-approved published content (`projectPublishedCatalog`). Drafts, withdrawn items, and unverified sources never appear. With zero lessons approved today, `lessons`, `guides`, `exercises`, `sources`, and `withdrawnNotices` are empty arrays.
+Read-only endpoint returning only human-approved published content (`projectPublishedCatalogVerified`). Drafts, withdrawn items, and unverified sources never appear. With zero lessons approved today, `lessons`, `guides`, `exercises`, `sources`, and `withdrawnNotices` are empty arrays.
 
-Success JSON (`200`, `Cache-Control: public, max-age=60`, `X-Sabilo-Contract-Version: 1.1.0`):
+**Freshness & withdrawal cache invalidation policy:**
+- Responses emit deterministic content-hashed `ETag` headers (excluding `generatedAt`) and support `If-None-Match` (`304 Not Modified`).
+- `Cache-Control: public, max-age=60, must-revalidate` (tightened automatically to `max-age=15, must-revalidate` whenever `withdrawnNotices` are non-empty) with no stale-while-revalidate bypass so a stale cached catalog cannot remain unvalidated across a content withdrawal. On publication or withdrawal, the deterministic `ETag` changes immediately.
+
+**Contract version compatibility policy:**
+- Clients inspect `X-Sabilo-Contract-Version` or `contractVersion`. Use `parseCompatibleCatalogResponse` / `checkContractCompatibility`: same-major versions (`1.0.0`, `1.1.0`, `1.x.y`) parse safely ignoring additive optional fields; major mismatches (`2.0.0`) are rejected before rendering guidance.
+
+Success JSON (`200`, `Cache-Control: public, max-age=60, must-revalidate`, `ETag: "sabilo-..."`, `X-Sabilo-Contract-Version: 1.1.0`):
 
 ```json
 {

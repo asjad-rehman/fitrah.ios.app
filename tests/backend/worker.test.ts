@@ -28,7 +28,7 @@ describe('Worker API & publication gate', () => {
 
     const catRes = await app.fetch(new Request('http://localhost/api/catalog'));
     expect(catRes.status).toBe(200);
-    expect(catRes.headers.get('Cache-Control')).toBe('public, max-age=60');
+    expect(catRes.headers.get('Cache-Control')).toBe('public, max-age=60, must-revalidate');
     const catJson = (await catRes.json()) as Record<string, unknown>;
     expect(catJson.publicationGateStatus).toBe('active_empty');
     expect(catJson.lessons).toEqual([]);

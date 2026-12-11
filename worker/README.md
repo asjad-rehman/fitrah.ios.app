@@ -18,11 +18,11 @@ Credential-free backend service, editor ingestion pipeline, and local HTTP harne
 
 ## Endpoints (`http://127.0.0.1:8787`)
 
-- `GET /api/health` — returns `contractVersion`, `publicationGateStatus`, published counts, and `askConfigured: false`.
-- `GET /api/catalog` — returns `PublishedCatalogResponse` (`contractVersion: "1.1.0"`). Currently returns `publicationGateStatus: "active_empty"` with `lessons: []`, `guides: []`, `exercises: []`, `sources: []`, `withdrawnNotices: []`, and the 6 curriculum `stages`.
+- `GET /api/health` — returns `contractVersion`, `publicationGateStatus`, published counts, `askConfigured`, and `progressSyncConfigured`.
+- `GET /api/catalog` — returns `PublishedCatalogResponse` (`contractVersion: "1.1.0"`) with content-hashed `ETag` (`If-None-Match` -> `304`), `Cache-Control: public, max-age=60, must-revalidate` (tightened to `max-age=15` when `withdrawnNotices` exist). Currently returns `publicationGateStatus: "active_empty"` with empty content arrays and the 6 curriculum `stages`.
 - `POST /api/ask` — enforces `application/json` (`415`), `8 KiB` streaming body limit (`413`), strict keys (`question`, optional `lessonId` in published lessons -> `400`), rate limits (`429`), timeouts (`502`), and field-grounded citation verification. Returns `503 unavailable` by default when Qaf retrieval is unconfigured.
 - `POST /api/progress/sync` — P1 credential-free contract boundary (`application/json`, `32 KiB` streaming limit, max `100` records, rejects client-supplied `user_id`/`userId`, idempotent `(lessonId, lessonVersion)` merge, atomic batch semantics, and `reconcileProgressWithCatalog` outcomes). Returns `503 unavailable` by default unless configured with an injected `ProgressSyncRepository` + `PrincipalResolver` in local test harnesses.
-- **Local harness test headers on `POST /api/ask`** (enabled only in `localServer.ts` on `127.0.0.1`, disabled in production Worker):
-  - `X-Sabilo-Test-Scenario: rate_limited` -> `429` (`Retry-After: 30`)
-  - `X-Sabilo-Test-Scenario: upstream_failure` -> `502`
-  - `X-Sabilo-Test-Scenario: abstain` -> `200` abstention (`citations: []`, non-null `uncertainty`)
+- **Security & Proxy Boundaries:**
+  - `trustProxyHeaders` defaults to `'none'` in `localServer.ts` (ignoring spoofed `X-Forwarded-For` / `CF-Connecting-IP` headers) and `'cloudflare'` in Worker edge handlers (`CF-Connecting-IP` only, never trusting raw `X-Forwarded-For` outside `'forwarded'`).
+  - `X-Sabilo-Test-Scenario` (`rate_limited`, `upstream_failure`, `abstain`) is enabled ONLY in `localServer.ts` on `127.0.0.1` (`enableLocalTestScenarios: true`) and disabled unconditionally in the production entrypoint `worker/src/index.ts`.
+  - CORS headers (`allowedCorsOrigins`) are an explicit browser convenience control for development and are never relied upon for authentication or authorization.

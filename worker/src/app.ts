@@ -4,6 +4,7 @@ import {
   PROGRESS_SYNC_SCHEMA_VERSION,
   SAMPLE_DRAFT_CATALOG,
   buildAskAbstentionResponse,
+  canonicalizeForIntegrity,
   deduplicateProgressRecords,
   parseContentCatalog,
   projectPublishedCatalogVerified,
@@ -31,6 +32,8 @@ export interface AskRetriever {
   retrieve(request: AskRequest, signal: AbortSignal): Promise<AskSuccessResponse | null>;
 }
 
+export type TrustProxyHeadersMode = 'none' | 'cloudflare' | 'forwarded';
+
 export interface WorkerAppOptions {
   catalog?: ContentCatalog;
   /** Optional non-authoritative draft catalog used only to classify `draft_sandbox` records in reconciliation (never exposed on GET /api/catalog). */
@@ -43,6 +46,12 @@ export interface WorkerAppOptions {
   maxProgressSyncBodyBytes?: number;
   askTimeoutMs?: number;
   enableLocalTestScenarios?: boolean;
+  /** Controls which forwarding headers rate limiting trusts (default 'cloudflare' on Workers; localServer defaults to 'none'). */
+  trustProxyHeaders?: TrustProxyHeadersMode;
+  /** Optional explicit CORS origin allowlist. Omit for non-CORS Worker responses or set ['*'] in local harness only. */
+  allowedCorsOrigins?: readonly string[];
+  /** Catalog Cache-Control max-age in seconds when no active withdrawal notices are present (default 60). */
+  catalogMaxAgeSeconds?: number;
   /** When true, published items without approvedContentHash are excluded (mismatched hashes are always excluded). */
   requireIntegritySeal?: boolean;
   now?: () => Date;
@@ -92,14 +101,55 @@ function errorResponse(
   });
 }
 
-function getClientKey(request: Request): string {
+function getClientKey(request: Request, trustMode: TrustProxyHeadersMode): string {
+  if (trustMode === 'none') {
+    return 'direct-socket-client';
+  }
   const cfIp = request.headers.get('cf-connecting-ip');
   if (cfIp && cfIp.trim().length > 0) return cfIp.trim();
-  const forwarded = request.headers.get('x-forwarded-for');
-  if (forwarded && forwarded.trim().length > 0) {
-    return forwarded.split(',')[0]!.trim() || 'unknown';
+  if (trustMode === 'forwarded') {
+    const forwarded = request.headers.get('x-forwarded-for');
+    if (forwarded && forwarded.trim().length > 0) {
+      return forwarded.split(',')[0]!.trim() || 'unknown';
+    }
   }
-  return 'local-client';
+  return 'unattributed-client';
+}
+
+async function computeCatalogETag(catalog: PublishedCatalogResponse): Promise<string> {
+  const { generatedAt: _ignoredTs, ...substantive } = catalog;
+  void _ignoredTs;
+  const canonical = JSON.stringify(canonicalizeForIntegrity(substantive));
+  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canonical));
+  const hex = Array.from(new Uint8Array(digest))
+    .slice(0, 12)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+  return `"sabilo-${hex}"`;
+}
+
+function buildCorsHeaders(
+  request: Request,
+  allowedOrigins?: readonly string[],
+): Record<string, string> {
+  if (!allowedOrigins || allowedOrigins.length === 0) {
+    return {};
+  }
+  const requestOrigin = request.headers.get('origin');
+  const headers: Record<string, string> = {
+    Vary: 'Origin',
+  };
+  if (allowedOrigins.includes('*')) {
+    headers['Access-Control-Allow-Origin'] = '*';
+  } else if (requestOrigin && allowedOrigins.includes(requestOrigin)) {
+    headers['Access-Control-Allow-Origin'] = requestOrigin;
+  } else {
+    return headers;
+  }
+  headers['Access-Control-Allow-Methods'] = 'GET, POST, OPTIONS';
+  headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Sabilo-Test-Scenario';
+  headers['Access-Control-Max-Age'] = '600';
+  return headers;
 }
 
 function isJsonContentType(headerValue: string | null): boolean {
@@ -207,6 +257,9 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
   const maxProgressSyncBodyBytes = options.maxProgressSyncBodyBytes ?? MAX_PROGRESS_SYNC_BODY_BYTES;
   const askTimeoutMs = options.askTimeoutMs ?? DEFAULT_ASK_TIMEOUT_MS;
   const enableLocalTestScenarios = options.enableLocalTestScenarios ?? false;
+  const trustProxyHeaders: TrustProxyHeadersMode = options.trustProxyHeaders ?? 'cloudflare';
+  const allowedCorsOrigins = options.allowedCorsOrigins;
+  const catalogMaxAgeSeconds = options.catalogMaxAgeSeconds ?? 60;
   const requireIntegritySeal = options.requireIntegritySeal ?? false;
   const now = options.now ?? (() => new Date());
   const generateRequestId = options.generateRequestId ?? defaultRequestId;
@@ -228,7 +281,7 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
       );
     }
 
-    const limit = rateLimiter.check(getClientKey(request), now().getTime());
+    const limit = rateLimiter.check(getClientKey(request, trustProxyHeaders), now().getTime());
     if (!limit.allowed) {
       return errorResponse(
         429,
@@ -369,7 +422,10 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
       );
     }
 
-    const limit = rateLimiter.check(`progress:${getClientKey(request)}`, now().getTime());
+    const limit = rateLimiter.check(
+      `progress:${getClientKey(request, trustProxyHeaders)}`,
+      now().getTime(),
+    );
     if (!limit.allowed) {
       return errorResponse(
         429,
@@ -463,60 +519,135 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
     }
   }
 
+  function withCors(response: Response, request: Request): Response {
+    const cors = buildCorsHeaders(request, allowedCorsOrigins);
+    const entries = Object.entries(cors);
+    if (entries.length === 0) return response;
+    const headers = new Headers(response.headers);
+    for (const [key, value] of entries) {
+      headers.set(key, value);
+    }
+    return new Response(response.body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers,
+    });
+  }
+
   return {
     async fetch(request: Request): Promise<Response> {
-      const url = new URL(request.url);
       const requestId = generateRequestId();
+      let url: URL;
+      try {
+        url = new URL(request.url);
+      } catch {
+        return withCors(
+          errorResponse(400, 'invalid_request', 'Malformed request URL.', requestId),
+          request,
+        );
+      }
+
+      if (request.method === 'OPTIONS') {
+        const cors = buildCorsHeaders(request, allowedCorsOrigins);
+        return new Response(null, {
+          status: 204,
+          headers: {
+            'X-Content-Type-Options': 'nosniff',
+            'X-Sabilo-Contract-Version': CONTRACT_VERSION,
+            ...cors,
+          },
+        });
+      }
 
       if (url.pathname === '/api/health') {
         if (request.method !== 'GET') {
-          return errorResponse(405, 'method_not_allowed', 'Use GET for /api/health.', requestId);
+          return withCors(
+            errorResponse(405, 'method_not_allowed', 'Use GET for /api/health.', requestId),
+            request,
+          );
         }
         const published = await buildPublishedCatalog();
-        return jsonResponse(
-          {
-            status: 'ok',
-            contractVersion: CONTRACT_VERSION,
-            publicationGateStatus: published.publicationGateStatus,
-            publishedLessonCount: published.lessons.length,
-            publishedGuideCount: published.guides.length,
-            askConfigured: Boolean(askRetriever),
-            progressSyncConfigured: Boolean(progressSyncRepository && principalResolver),
-          },
-          200,
-          { 'Cache-Control': 'no-store' },
+        return withCors(
+          jsonResponse(
+            {
+              status: 'ok',
+              contractVersion: CONTRACT_VERSION,
+              publicationGateStatus: published.publicationGateStatus,
+              publishedLessonCount: published.lessons.length,
+              publishedGuideCount: published.guides.length,
+              askConfigured: Boolean(askRetriever),
+              progressSyncConfigured: Boolean(progressSyncRepository && principalResolver),
+            },
+            200,
+            { 'Cache-Control': 'no-store' },
+          ),
+          request,
         );
       }
 
       if (url.pathname === '/api/catalog') {
         if (request.method !== 'GET') {
-          return errorResponse(405, 'method_not_allowed', 'Use GET for /api/catalog.', requestId);
+          return withCors(
+            errorResponse(405, 'method_not_allowed', 'Use GET for /api/catalog.', requestId),
+            request,
+          );
         }
-        return jsonResponse(await buildPublishedCatalog(), 200, {
-          'Cache-Control': 'public, max-age=60',
-        });
+        const published = await buildPublishedCatalog();
+        const etag = await computeCatalogETag(published);
+        const hasWithdrawals = (published.withdrawnNotices?.length ?? 0) > 0;
+        const effectiveMaxAge = hasWithdrawals
+          ? Math.min(catalogMaxAgeSeconds, 15)
+          : catalogMaxAgeSeconds;
+        const cacheControl = `public, max-age=${effectiveMaxAge}, must-revalidate`;
+
+        if (request.headers.get('if-none-match') === etag) {
+          return withCors(
+            new Response(null, {
+              status: 304,
+              headers: {
+                ETag: etag,
+                'Cache-Control': cacheControl,
+                'X-Content-Type-Options': 'nosniff',
+                'X-Sabilo-Contract-Version': CONTRACT_VERSION,
+              },
+            }),
+            request,
+          );
+        }
+
+        return withCors(
+          jsonResponse(published, 200, {
+            ETag: etag,
+            'Cache-Control': cacheControl,
+          }),
+          request,
+        );
       }
 
       if (url.pathname === '/api/ask') {
         if (request.method !== 'POST') {
-          return errorResponse(405, 'method_not_allowed', 'Use POST for /api/ask.', requestId);
+          return withCors(
+            errorResponse(405, 'method_not_allowed', 'Use POST for /api/ask.', requestId),
+            request,
+          );
         }
-        return handleAsk(request, requestId);
+        return withCors(await handleAsk(request, requestId), request);
       }
 
       if (url.pathname === '/api/progress/sync') {
         if (request.method !== 'POST') {
-          return errorResponse(
-            405,
-            'method_not_allowed',
-            'Use POST for /api/progress/sync.',
-            requestId,
+          return withCors(
+            errorResponse(405, 'method_not_allowed', 'Use POST for /api/progress/sync.', requestId),
+            request,
           );
         }
-        return handleProgressSync(request, requestId);
+        return withCors(await handleProgressSync(request, requestId), request);
       }
 
-      return errorResponse(404, 'invalid_request', `Unknown route "${url.pathname}".`, requestId);
+      return withCors(
+        errorResponse(404, 'invalid_request', `Unknown route "${url.pathname}".`, requestId),
+        request,
+      );
     },
   };
 }
