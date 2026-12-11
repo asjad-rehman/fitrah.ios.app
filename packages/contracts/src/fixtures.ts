@@ -1,3 +1,4 @@
+import { computeGuideIntegrityHash, computeLessonIntegrityHash } from './integrity';
 import type {
   ApiErrorResponse,
   AskRequest,
@@ -431,7 +432,105 @@ export const SAMPLE_EMPTY_PUBLISHED_CATALOG_RESPONSE: PublishedCatalogResponse =
   guides: [],
   exercises: [],
   sources: [],
+  withdrawnNotices: [],
 };
+
+/**
+ * TEST-ONLY synthetic revision + withdrawal fixture for contract and reconciliation tests.
+ * Never ship as real Sabilo religious instruction.
+ */
+export function createSyntheticRevisionTestCatalog(): ContentCatalog {
+  const base = createSyntheticTestCatalog();
+  const v1 = base.lessons[0]!;
+  const v2 = {
+    ...v1,
+    id: 'lesson-believe-who-is-allah-v2',
+    version: 2,
+    status: 'published' as const,
+    title: 'Who is Allah? Beginning with clarity (Revised Test Fixture)',
+    exerciseIds: ['ex-believe-who-is-allah-v2'],
+    review: {
+      decision: 'approved' as const,
+      reviewerName: 'Test Scholarly Reviewer',
+      reviewerRole: 'Contract Test Reviewer',
+      reviewedAt: '2026-12-10T15:00:00Z',
+      approvedVersion: 2,
+    },
+  };
+
+  base.lessons[0] = {
+    ...v1,
+    status: 'superseded',
+    supersededByVersion: 2,
+    withdrawnAt: '2026-12-10T15:00:00Z',
+    correctionNote: 'Superseded by test fixture v2 with updated clarity.',
+  };
+  base.lessons.push(v2);
+
+  base.exercises.push({
+    ...base.exercises[0]!,
+    id: 'ex-believe-who-is-allah-v2',
+    lessonId: 'lesson-believe-who-is-allah-v2',
+  });
+
+  base.guides[0] = {
+    ...base.guides[0]!,
+    status: 'withdrawn',
+    withdrawnAt: '2026-12-10T15:30:00Z',
+    withdrawalReason: 'Withdrawn for scholarly wording review in test fixture.',
+    correctionNote: 'Temporarily withdrawn while steps undergo review.',
+    review: {
+      decision: 'withdrawn',
+      reviewerName: 'Test Scholarly Reviewer',
+      reviewerRole: 'Contract Test Reviewer',
+      reviewedAt: '2026-12-10T15:30:00Z',
+      notes: 'Test withdrawal notice.',
+    },
+  };
+
+  return base;
+}
+
+/**
+ * TEST-ONLY sealed synthetic catalog with valid SHA-256 approvedContentHash integrity seals.
+ * Never ship as real Sabilo religious instruction.
+ */
+export async function createSealedSyntheticTestCatalog(): Promise<ContentCatalog> {
+  const catalog = createSyntheticTestCatalog();
+  const sourcesById = new Map(catalog.sources.map((s) => [s.id, s]));
+  const exercisesById = new Map(catalog.exercises.map((e) => [e.id, e]));
+  const lesson = catalog.lessons[0]!;
+  catalog.lessons[0] = {
+    ...lesson,
+    review: {
+      ...lesson.review,
+      approvedContentHash: await computeLessonIntegrityHash(lesson, exercisesById, sourcesById),
+    },
+  };
+  return catalog;
+}
+
+/**
+ * TEST-ONLY sealed synthetic revision/withdrawal catalog with valid SHA-256 seals on v1/v2.
+ * Never ship as real Sabilo religious instruction.
+ */
+export async function createSealedSyntheticRevisionTestCatalog(): Promise<ContentCatalog> {
+  const catalog = createSyntheticRevisionTestCatalog();
+  const sourcesById = new Map(catalog.sources.map((s) => [s.id, s]));
+  const exercisesById = new Map(catalog.exercises.map((e) => [e.id, e]));
+  catalog.lessons = await Promise.all(
+    catalog.lessons.map(async (lesson) => ({
+      ...lesson,
+      review: {
+        ...lesson.review,
+        approvedContentHash: await computeLessonIntegrityHash(lesson, exercisesById, sourcesById),
+      },
+    })),
+  );
+  // Keep unused guide hash helper referenced cleanly if a synthetic test guide is added later
+  void computeGuideIntegrityHash;
+  return catalog;
+}
 
 export const SAMPLE_ASK_REQUEST: AskRequest = {
   question: 'What is the main focus of Sabilo lessons?',
