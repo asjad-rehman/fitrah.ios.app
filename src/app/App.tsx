@@ -1,6 +1,7 @@
 import { useCallback, useState } from 'react';
 import { draftCatalog, type Lesson } from '../content';
-import { Card, Navigation, Notice, type NavDestination } from '../design/components';
+import { Navigation, Notice, type NavDestination } from '../design/components';
+import { AskView } from '../features/assistant';
 import { JourneyView } from '../features/journey';
 import { LessonPlayer } from '../features/lessons';
 import {
@@ -9,11 +10,13 @@ import {
   type GuestPreferences,
   type StartingPointOption,
 } from '../features/onboarding';
+import { PracticeView } from '../features/practice';
 import { ProfileView } from '../features/profile';
 import {
   clearGuestProgress,
   getLessonProgress,
   loadGuestProgress,
+  toggleGuideStepProgress,
   upsertLessonProgress,
   type GuestProgressStore,
   type LessonProgressRecord,
@@ -21,13 +24,15 @@ import {
 
 /**
  * Root Sabilo PWA shell connecting guest onboarding, content publication gate,
- * lesson player, versioned local progress, and direct navigation.
+ * lesson player, direct Practice & First Ramadan guides, Ask unavailable state,
+ * and versioned local progress.
  */
 export function App() {
   const [destination, setDestination] = useState<NavDestination>('journey');
   const [preferences, setPreferences] = useState<GuestPreferences>(() => loadGuestPreferences());
   const [progressResult, setProgressResult] = useState(() => loadGuestProgress());
   const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+  const [selectedGuideId, setSelectedGuideId] = useState<string>('guide-wudu-basics');
 
   const progress: GuestProgressStore = progressResult.store;
 
@@ -40,6 +45,9 @@ export function App() {
       }),
     );
     if (option.destination === 'practice') {
+      if (option.practiceGuideId) {
+        setSelectedGuideId(option.practiceGuideId);
+      }
       setActiveLesson(null);
       setDestination('practice');
     }
@@ -64,6 +72,13 @@ export function App() {
     }));
   }, []);
 
+  const handleToggleGuideStep = useCallback((guideId: string, stepId: string) => {
+    setProgressResult((prev) => ({
+      recoveryNotice: prev.recoveryNotice,
+      store: toggleGuideStepProgress(prev.store, guideId, stepId),
+    }));
+  }, []);
+
   const handleResetProgress = useCallback(() => {
     const fresh = clearGuestProgress();
     setProgressResult({ store: fresh, recoveryNotice: null });
@@ -73,6 +88,12 @@ export function App() {
   const handleNavigate = useCallback((next: NavDestination) => {
     setActiveLesson(null);
     setDestination(next);
+  }, []);
+
+  const handleOpenRamadanDirect = useCallback(() => {
+    setSelectedGuideId('guide-first-ramadan');
+    setActiveLesson(null);
+    setDestination('practice');
   }, []);
 
   const activeLessonExercises = activeLesson
@@ -88,7 +109,7 @@ export function App() {
         Skip to main content
       </a>
 
-      <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)]/90 backdrop-blur-sm">
+      <header className="border-b border-[var(--color-border)] bg-[var(--color-surface)]">
         <div className="mx-auto flex max-w-4xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
           <div className="flex items-center gap-3">
             <img
@@ -150,37 +171,27 @@ export function App() {
             onToggleSandbox={handleToggleSandbox}
             onOpenLesson={(lesson) => setActiveLesson(lesson)}
             onOpenPractice={() => setDestination('practice')}
+            onOpenRamadan={handleOpenRamadanDirect}
           />
         ) : null}
 
         {destination === 'practice' ? (
-          <section aria-labelledby="practice-heading" className="space-y-4">
-            <h1 id="practice-heading" className="text-2xl font-bold sm:text-3xl">
-              Practice &amp; direct guides
-            </h1>
-            <Card padding="lg" className="sabilo-measure space-y-3">
-              <p className="text-base leading-relaxed">
-                Wudu, prayer rehearsal, and first Ramadan essentials are always directly reachable
-                from here without unlocking earlier stages.
-              </p>
-              <Notice tone="info" title="Direct rehearsal guides arriving in Milestone 3">
-                Guided wudu, two-rakah prayer rehearsal, and the First Ramadan pathway are wired to
-                the validated content schema and will appear in the next PR.
-              </Notice>
-            </Card>
-          </section>
+          <PracticeView
+            catalog={draftCatalog}
+            preferences={preferences}
+            progress={progress}
+            selectedGuideId={selectedGuideId}
+            onSelectGuide={setSelectedGuideId}
+            onToggleStepRehearsed={handleToggleGuideStep}
+            onToggleSandbox={handleToggleSandbox}
+          />
         ) : null}
 
         {destination === 'ask' ? (
-          <section aria-labelledby="ask-heading" className="space-y-4">
-            <h1 id="ask-heading" className="text-2xl font-bold sm:text-3xl">
-              Ask Sabilo
-            </h1>
-            <Notice tone="warning" title="Assistant currently unavailable">
-              Source-grounded Q&amp;A requires verified retrieval and server-side configuration. All
-              core lessons and practice guides remain usable without the assistant.
-            </Notice>
-          </section>
+          <AskView
+            onOpenJourney={() => setDestination('journey')}
+            onOpenPractice={() => setDestination('practice')}
+          />
         ) : null}
 
         {destination === 'profile' ? (
