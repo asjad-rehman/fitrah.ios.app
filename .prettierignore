@@ -1,0 +1,13 @@
+node_modules/
+dist/
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+docs/API.md
+docs/ARCHITECTURE.md
+docs/CONTENT_POLICY.md
+docs/CURRICULUM.md
+docs/DESIGN.md
+docs/PRODUCT.md
+docs/TESTING.md

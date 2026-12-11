@@ -1,21 +1,76 @@
 # Antigravity implementation backlog
 
-The repository contains specifications only. P0 means required for the first working demo; P1 follows a usable guest path. Do not mark tasks complete without commands/results, browser evidence where relevant, and content review status. No credentials, paid services, or religious approvals are supplied.
+The repository started with specifications only. P0 means required for the first working demo; P1 follows a usable guest path. Do not mark tasks complete without commands/results, browser evidence where relevant, and content review status. No credentials, paid services, or religious approvals are supplied.
+
+## First vertical slice & dependency map
+
+**First vertical slice (Milestones 1–2):**
+A first-time guest visitor opens Sabilo on a mobile or desktop viewport with zero credentials -> sees the welcoming Sabilo shell (`Journey`, `Practice`, `Ask`, `Profile`) -> chooses a gentle starting point without declaring a religious identity -> enters the Journey -> views the honest publication gate (drafts excluded from authoritative public views) or enters the clearly watermarked Draft Review Sandbox -> completes a short structured lesson with Arabic/RTL support, a comprehension exercise, constructive feedback, and source attribution slots -> refreshes or closes the tab and resumes saved progress -> switches directly to `Practice` without unlocking prior stages -> sees an honest `Ask` unavailable state.
+
+**Dependency order:**
+`Task 1 (Scaffold & CI)` -> `Task 2 (Design Tokens & Shell)` & `Task 3 (Content Schema & Gate)` -> `Task 4 (Lesson Player & Guest Progress)` -> `Task 5 (Direct Practice & First Ramadan)` -> `Task 6 (Verification Matrix & Demo Readiness)` -> `Task 7–10 (P1 Services & Release)`
+
+## Religious review & publication gate status
+
+- **Current public religious guidance status:** `BLOCKED_PENDING_HUMAN_REVIEW` (0 lessons/guides approved for authoritative public release).
+- **Authoritative public views:** Strictly filter to `status === "published"` with complete recorded qualified human review (`reviewerName`, `reviewerRole`, `reviewedAt`, `decision === "approved"`). Unreviewed `draft` fixtures are excluded from public guidance and are only inspectable inside an explicitly labeled, non-authoritative Draft Review Sandbox.
 
 ## P0 — build in dependency order
 
-- [ ] 1. Scaffold React, TypeScript, Vite, Tailwind, PWA manifest/service worker, pinned runtime and lockfile. Add lint, format, typecheck, unit test, build, and preview scripts. Extend CI with those commands. Acceptance: clean install/build on a fresh checkout; no credentials required.
-- [ ] 2. Implement docs/DESIGN.md tokens, responsive shell, Journey/Practice/Ask/Profile navigation, guest onboarding, and accessible states. Acceptance: keyboard, 320px, 200% zoom, and reduced-motion smoke evidence.
-- [ ] 3. Implement validated content schema, source records, versioning, and published-only filtering. Acceptance: drafts cannot appear in public views; malformed content fails checks.
-- [ ] 4. Build one complete reviewed lesson with exercise feedback, local progress, refresh/resume, and corrupt-data recovery. Dependency: 3. Acceptance: real guest end-to-end path; qualified review recorded before publication.
-- [ ] 5. Add direct wudu and salah rehearsal, then first Ramadan basics. Dependency: content review per guide. Acceptance: no stage unlock required; reviewed claims and practice steps.
-- [ ] 6. Run local gates and browser/accessibility smoke tests; fix defects. Create a public demo only with founder-approved hosting and verified current competition requirements. Acceptance: tested URL and recorded results.
+- [x] 1. **Milestone 1 — App scaffold, pinned runtime, scripts & CI** (Depends on: specs baseline)
+  - [x] 1.1 Pin Node runtime (`.nvmrc` / `.node-version` `22`), initialize React + TypeScript + Vite + Tailwind CSS + `vite-plugin-pwa`, commit `package-lock.json`.
+  - [x] 1.2 Add deterministic `lint`, `format:check`, `typecheck`, `test`, `build`, and `preview` scripts; verify credential-free install/build/preview.
+  - [x] 1.3 Extend GitHub Actions CI (`.github/workflows/ci.yml`) alongside `rails.yml` with deterministic install, `check-rails.py`, lint, format check, typecheck, unit tests, build, and browser smoke checks.
+  - Acceptance: clean install, typecheck, test, build, and preview on a fresh checkout; no credentials required.
+  - Evidence: `npm run check` (`check:rails`, `eslint`, `prettier --check`, `tsc -b --noEmit`, `vitest run` 8/8, `vite build` + PWA SW) and `npm run test:e2e` (2/2 Playwright Chrome smoke tests at 320px and 1280px) passed on 2026-12-10 with Node `v22.23.5`.
+
+- [ ] 2. **Milestone 1/2 — Design tokens, reusable components, responsive shell & guest onboarding** (Depends on: 1)
+  - [x] 2.1 Implement `docs/DESIGN.md` CSS custom properties (`--color-canvas`, `--color-surface`, `--color-forest`, `--color-gold`, `--color-ink`, `--color-muted`, `--color-border`, `--color-error`, `--color-focus`, radii, spacing) and verify WCAG 2.2 AA contrast pairings.
+  - [x] 2.2 Build reusable accessible components (`Button`, `Card`, `Progress`, `LessonStep`, `Choice`, `Feedback`, `SourceCitation`, `GuideStep`, `Navigation`, `Dialog`, `Notice`) covering default, hover, focus, disabled, loading, error, and success states with 44x44px minimum tap targets and `prefers-reduced-motion`.
+  - [ ] 2.3 Implement responsive shell (`Journey`, `Practice`, `Ask`, `Profile`) and guest onboarding with gentle starting points and zero religious-identity requirement.
+  - Acceptance: keyboard, 320px, 200% zoom, contrast, and reduced-motion smoke evidence.
+  - Evidence: Design system contrast & component unit tests (8/8) + 320px/1280px shell smoke (2/2) passed; guest onboarding pending Milestone 2.
+
+- [ ] 3. **Milestone 2 — Validated content schema, source records, versioning & publication gate** (Depends on: 1)
+  - [ ] 3.1 Define runtime-validated Zod schemas for `Stage`, `Lesson`, `Exercise`, `SourceRecord`, `Guide`, and `ReviewMetadata` with stable IDs and integer versions.
+  - [ ] 3.2 Implement `getPublishedCatalog()` / `getPublishedLessons()` / `getPublishedGuides()` filtering strictly to `published` items with complete human approval records.
+  - [ ] 3.3 Create clearly labeled non-published `draft` fixtures (no fabricated Quran/hadith locators or fake approvals) for Sandbox testing; add unit tests proving drafts never leak into public views and malformed data fails validation.
+  - Acceptance: drafts cannot appear in public views; malformed content fails checks.
+  - Evidence: _Pending verification._
+
+- [ ] 4. **Milestone 2 — Complete lesson player, exercise feedback, local progress & corrupt-data recovery** (Depends on: 2, 3)
+  - [ ] 4.1 Build interactive micro-lesson player (`LessonStep`, RTL Arabic blocks, comprehension `Choice`, gentle constructive `Feedback`, `SourceCitation`).
+  - [ ] 4.2 Implement versioned `localStorage` guest progress (`schemaVersion`, `anonymousId`, `lessonId`, `lessonVersion`, `currentStepIndex`, `completedAt`, `reviewDueAt`), refresh/resume, corrupt-data quarantine/recovery, and idempotent merge helper.
+  - [ ] 4.3 Add Profile inspection/reset controls and explicit Draft Review Sandbox toggle with persistent non-authoritative banner.
+  - Acceptance: real guest end-to-end path verified in unit tests and browser; qualified human review still required before promoting any lesson to `published`.
+  - Evidence: _Pending verification._
+
+- [ ] 5. **Milestone 3 — Direct wudu & salah rehearsal, First Ramadan pathway & Ask unavailable state** (Depends on: 2, 3, 4; religious publication depends on human review per guide)
+  - [ ] 5.1 Build `Practice` destination directly reachable from navigation with zero stage-unlock prerequisites, hosting Wudu and 2-Rakah Salah step-by-step rehearsal (`GuideStep`, explicit school-of-thought scope labels, draft-fixture gate notices).
+  - [ ] 5.2 Build `First Ramadan` pathway (`src/features/ramadan/`) directly accessible from Onboarding, Journey, and Practice.
+  - [ ] 5.3 Build `Ask` destination (`src/features/assistant/`) with honest unavailable state plus pure contract validation utilities matching `docs/API.md` `/api/ask`.
+  - Acceptance: no stage unlock required; school-specific scope preserved; unreviewed content clearly gated.
+  - Evidence: _Pending verification._
+
+- [ ] 6. **Milestone 4 — Full local gates, browser/accessibility smoke matrix & demo readiness** (Depends on: 1–5)
+  - [ ] 6.1 Run full `npm run check` (`lint`, `format:check`, `typecheck`, `test`, `build`, `check-rails.py`) and contrast audit.
+  - [ ] 6.2 Run Playwright browser smoke matrix: first visit -> onboarding -> lesson -> feedback -> completion -> refresh/resume -> corrupt storage recovery -> direct Practice -> First Ramadan -> Ask unavailable at 320px, desktop, 200% zoom, `prefers-reduced-motion`, keyboard navigation, focus visibility, ARIA names, and Arabic/RTL.
+  - [ ] 6.3 Confirm hosting decision, competition rules/deadline, and religious review status with founder before any public release.
+  - Acceptance: all automated and browser checks pass and are recorded below; public URL only after founder approval.
+  - Evidence: _Pending verification._
 
 ## P1 — after usable guest path
 
 - [ ] 7. Supabase migrations, auth, owner-only RLS, and idempotent guest progress merge. Acceptance: cross-user isolation tests and no guest data loss.
-- [ ] 8. Verify Qaf and model provider documentation, access, billing, limits, and live response shape. Then implement docs/API.md assistant with verified citations, abstention, rate limits, and failure states. Acceptance: live retrieval test; no fabricated citation or fallback answer.
+- [ ] 8. Verify Qaf and model provider documentation, access, billing, limits, and live response shape. Then implement `docs/API.md` assistant with verified citations, abstention, rate limits, and failure states. Acceptance: live retrieval test; no fabricated citation or fallback answer.
 - [ ] 9. Learning-only milestones, licensed verified audio, and tested offline/install behavior.
 - [ ] 10. Consent-based user testing, corrections, demo recording, and release decision.
 
-Internal target noted in the original plan: Dec 13, 2026, 7 PM Central, subject to organizer confirmation. Verify current competition rules and deadline before committing to a launch date. No task above is represented as completed.
+## Verification log
+
+| Date       | Milestone / Scope                           | Commands & Results                                                                                                       | Browser / Viewport Evidence                                                          | Religious Review Status        | Blockers / Notes                                                                       |
+| ---------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------- |
+| 2026-12-10 | Baseline rails (`main` @ `ee43aae`)         | `python3 tools/check-rails.py` -> passed                                                                                 | N/A (specs only)                                                                     | `BLOCKED_PENDING_HUMAN_REVIEW` | No credentials, paid services, or religious approvals supplied                         |
+| 2026-12-10 | Milestone 1 (`feat/milestone-1-foundation`) | `npm run check` (rails, eslint, prettier, tsc, vitest 8/8, vite PWA build) -> passed; `npm run test:e2e` (2/2) -> passed | Google Chrome headless at 320x640 & 1280x800, keyboard nav, reduced motion -> passed | `BLOCKED_PENDING_HUMAN_REVIEW` | Public views show publication gate; onboarding/lesson/practice/Ramadan follow in M2–M3 |
+
+Internal target noted in the original plan: Dec 13, 2026, 7 PM Central, subject to organizer confirmation. Verify current competition rules and deadline before committing to a launch date. No task above is represented as completed until evidence is recorded.
