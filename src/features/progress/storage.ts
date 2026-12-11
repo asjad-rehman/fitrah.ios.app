@@ -1,243 +1,128 @@
 import { z } from 'zod';
 
-export const PROGRESS_STORAGE_KEY = 'sabilo.guest_progress.v1';
-export const PROGRESS_CORRUPT_BACKUP_KEY = 'sabilo.guest_progress.corrupt_backup';
+/**
+ * Versioned local guest progress. Never stores religious identity or chat history.
+ * startingPoint is a learning focus, not a statement of belief.
+ */
+export const STORAGE_KEY = 'sabilo.progress';
+export const SCHEMA_VERSION = 1 as const;
 
-export const LessonProgressRecordSchema = z.object({
+export const startingPointSchema = z.enum(['exploring', 'fresh', 'returning', 'practice', 'skipped']);
+export type StartingPoint = z.infer<typeof startingPointSchema>;
+
+const completionSchema = z.object({
   lessonId: z.string().min(1),
   lessonVersion: z.number().int().positive(),
-  status: z.enum(['in_progress', 'completed']),
-  currentStepIndex: z.number().int().nonnegative(),
-  selectedOptionId: z.string().min(1).optional(),
-  updatedAt: z.string().datetime(),
-  completedAt: z.string().datetime().optional(),
-  reviewDueAt: z.string().datetime().optional(),
+  completedAt: z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'invalid date'),
+  reviewDueAt: z.string().refine((s) => !Number.isNaN(Date.parse(s)), 'invalid date').optional(),
 });
+export type Completion = z.infer<typeof completionSchema>;
 
-export type LessonProgressRecord = z.infer<typeof LessonProgressRecordSchema>;
+const preferencesSchema = z.object({
+  textSize: z.enum(['default', 'large']),
+  showTransliteration: z.boolean(),
+  reduceMotion: z.boolean(),
+});
+export type Preferences = z.infer<typeof preferencesSchema>;
 
-export const GuestProgressStoreSchema = z.object({
-  schemaVersion: z.literal(1),
+export const progressStateSchema = z.object({
+  schemaVersion: z.literal(SCHEMA_VERSION),
   anonymousId: z.string().min(1),
-  records: z.array(LessonProgressRecordSchema),
-  rehearsedGuideSteps: z.record(z.string(), z.array(z.string())).default({}),
+  startingPoint: startingPointSchema.nullable(),
+  completions: z.record(z.string(), completionSchema),
+  inProgressStep: z.record(z.string(), z.number().int().min(0)),
+  preferences: preferencesSchema,
 });
+export type ProgressState = z.infer<typeof progressStateSchema>;
 
-export type GuestProgressStore = z.infer<typeof GuestProgressStoreSchema>;
+export const defaultPreferences: Preferences = { textSize: 'default', showTransliteration: true, reduceMotion: false };
 
-export interface LoadProgressResult {
-  store: GuestProgressStore;
-  recoveryNotice: string | null;
+function newId(): string {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) return crypto.randomUUID();
+  return 'guest-' + Math.random().toString(36).slice(2) + Date.now().toString(36);
 }
 
-function generateAnonymousId(): string {
-  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
-    return `guest-${crypto.randomUUID()}`;
-  }
-  return `guest-${Math.random().toString(36).slice(2, 12)}`;
+export function createDefaultState(): ProgressState {
+  return { schemaVersion: SCHEMA_VERSION, anonymousId: newId(), startingPoint: null, completions: {}, inProgressStep: {}, preferences: { ...defaultPreferences } };
 }
 
-export function createEmptyProgressStore(): GuestProgressStore {
-  return {
-    schemaVersion: 1,
-    anonymousId: generateAnonymousId(),
-    records: [],
-    rehearsedGuideSteps: {},
-  };
+export function completionKey(lessonId: string, lessonVersion: number) { return lessonId + '@' + lessonVersion; }
+
+export type LoadResult = { state: ProgressState; recoveredFromCorruption: boolean };
+
+type StorageLike = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>;
+function getStorage(): StorageLike | null {
+  try { return typeof window !== 'undefined' ? window.localStorage : null; } catch { return null; }
 }
 
-function getSafeStorage(storage?: Storage): Storage | null {
-  if (storage) return storage;
-  if (typeof window !== 'undefined' && window.localStorage) {
-    return window.localStorage;
-  }
-  return null;
-}
-
-/**
- * Loads guest progress safely. Malformed JSON, wrong schema versions, or corrupt items
- * are quarantined and replaced cleanly without crashing or losing valid records when salvageable.
- */
-export function loadGuestProgress(storage?: Storage): LoadProgressResult {
-  const target = getSafeStorage(storage);
-  if (!target) {
-    return { store: createEmptyProgressStore(), recoveryNotice: null };
-  }
-
-  const raw = target.getItem(PROGRESS_STORAGE_KEY);
-  if (!raw) {
-    return { store: createEmptyProgressStore(), recoveryNotice: null };
-  }
-
-  try {
-    const parsed: unknown = JSON.parse(raw);
-    const fullResult = GuestProgressStoreSchema.safeParse(parsed);
-    if (fullResult.success) {
-      return { store: fullResult.data, recoveryNotice: null };
-    }
-
-    // Attempt partial salvage if top-level version & anonymousId are intact
-    if (
-      typeof parsed === 'object' &&
-      parsed !== null &&
-      (parsed as Record<string, unknown>).schemaVersion === 1 &&
-      typeof (parsed as Record<string, unknown>).anonymousId === 'string' &&
-      Array.isArray((parsed as Record<string, unknown>).records)
-    ) {
-      const obj = parsed as Record<string, unknown>;
-      const validRecords: LessonProgressRecord[] = [];
-      let droppedCount = 0;
-
-      for (const item of obj.records as unknown[]) {
-        const rec = LessonProgressRecordSchema.safeParse(item);
-        if (rec.success) {
-          validRecords.push(rec.data);
-        } else {
-          droppedCount += 1;
-        }
+/** Parses a raw string. Missing → fresh state; malformed/outdated → fresh state flagged as recovered. */
+export function parseProgress(raw: string | null): LoadResult {
+  if (raw === null || raw === '') return { state: createDefaultState(), recoveredFromCorruption: false };
+  let json: unknown;
+  try { json = JSON.parse(raw); } catch { return { state: createDefaultState(), recoveredFromCorruption: true }; }
+  const parsed = progressStateSchema.safeParse(json);
+  if (parsed.success) return { state: parsed.data, recoveredFromCorruption: false };
+  // Salvage valid parts where possible (e.g., one bad completion should not erase everything).
+  if (json && typeof json === 'object') {
+    const o = json as Record<string, unknown>;
+    const base = createDefaultState();
+    if (typeof o.anonymousId === 'string' && o.anonymousId) base.anonymousId = o.anonymousId;
+    const sp = startingPointSchema.nullable().safeParse(o.startingPoint);
+    if (sp.success) base.startingPoint = sp.data;
+    const pr = preferencesSchema.safeParse(o.preferences);
+    if (pr.success) base.preferences = pr.data;
+    if (o.completions && typeof o.completions === 'object') {
+      for (const [k, v] of Object.entries(o.completions as Record<string, unknown>)) {
+        const c = completionSchema.safeParse(v);
+        if (c.success && k === completionKey(c.data.lessonId, c.data.lessonVersion)) base.completions[k] = c.data;
       }
-
-      const guidesRaw = obj.rehearsedGuideSteps;
-      const guidesParsed = z.record(z.string(), z.array(z.string())).safeParse(guidesRaw);
-
-      const salvaged: GuestProgressStore = {
-        schemaVersion: 1,
-        anonymousId: obj.anonymousId as string,
-        records: deduplicateRecords(validRecords),
-        rehearsedGuideSteps: guidesParsed.success ? guidesParsed.data : {},
-      };
-
-      target.setItem(PROGRESS_CORRUPT_BACKUP_KEY, raw);
-      target.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(salvaged));
-
-      return {
-        store: salvaged,
-        recoveryNotice:
-          droppedCount > 0
-            ? 'Some malformed progress entries were safely skipped while keeping your valid progress.'
-            : 'Saved progress format was repaired safely.',
-      };
     }
-
-    // Unrecoverable format: quarantine and reset cleanly
-    target.setItem(PROGRESS_CORRUPT_BACKUP_KEY, raw);
-    const fresh = createEmptyProgressStore();
-    target.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(fresh));
-    return {
-      store: fresh,
-      recoveryNotice:
-        'Saved device progress was unreadable and has been safely reset so you can continue.',
-    };
-  } catch {
-    target.setItem(PROGRESS_CORRUPT_BACKUP_KEY, raw);
-    const fresh = createEmptyProgressStore();
-    target.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(fresh));
-    return {
-      store: fresh,
-      recoveryNotice:
-        'Saved device progress was unreadable and has been safely reset so you can continue.',
-    };
+    if (o.inProgressStep && typeof o.inProgressStep === 'object') {
+      for (const [k, v] of Object.entries(o.inProgressStep as Record<string, unknown>)) {
+        if (typeof v === 'number' && Number.isInteger(v) && v >= 0) base.inProgressStep[k] = v;
+      }
+    }
+    return { state: base, recoveredFromCorruption: true };
   }
+  return { state: createDefaultState(), recoveredFromCorruption: true };
 }
 
-export function saveGuestProgressStore(store: GuestProgressStore, storage?: Storage): void {
-  const target = getSafeStorage(storage);
-  if (!target) return;
-  const validated = GuestProgressStoreSchema.parse(store);
-  target.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(validated));
+export function loadProgress(storage: StorageLike | null = getStorage()): LoadResult {
+  if (!storage) return { state: createDefaultState(), recoveredFromCorruption: false };
+  let raw: string | null = null;
+  try { raw = storage.getItem(STORAGE_KEY); } catch { return { state: createDefaultState(), recoveredFromCorruption: true }; }
+  return parseProgress(raw);
 }
 
-export function clearGuestProgress(storage?: Storage): GuestProgressStore {
-  const target = getSafeStorage(storage);
-  const fresh = createEmptyProgressStore();
-  if (target) {
-    target.removeItem(PROGRESS_CORRUPT_BACKUP_KEY);
-    target.setItem(PROGRESS_STORAGE_KEY, JSON.stringify(fresh));
-  }
-  return fresh;
+export function saveProgress(state: ProgressState, storage: StorageLike | null = getStorage()): boolean {
+  if (!storage) return false;
+  try { storage.setItem(STORAGE_KEY, JSON.stringify(state)); return true; } catch { return false; }
 }
 
-function recordKey(lessonId: string, lessonVersion: number): string {
-  return `${lessonId}::v${lessonVersion}`;
-}
-
-function pickPreferredRecord(
-  a: LessonProgressRecord,
-  b: LessonProgressRecord,
-): LessonProgressRecord {
-  if (a.status === 'completed' && b.status !== 'completed') return a;
-  if (b.status === 'completed' && a.status !== 'completed') return b;
-
-  if (a.status === 'completed' && b.status === 'completed') {
-    const aTime = Date.parse(a.completedAt ?? a.updatedAt);
-    const bTime = Date.parse(b.completedAt ?? b.updatedAt);
-    return bTime > aTime ? b : a;
-  }
-
-  return Date.parse(b.updatedAt) > Date.parse(a.updatedAt) ? b : a;
-}
-
-function deduplicateRecords(records: LessonProgressRecord[]): LessonProgressRecord[] {
-  const map = new Map<string, LessonProgressRecord>();
-  for (const record of records) {
-    const key = recordKey(record.lessonId, record.lessonVersion);
-    const existing = map.get(key);
-    map.set(key, existing ? pickPreferredRecord(existing, record) : record);
-  }
-  return Array.from(map.values());
+export function clearProgress(storage: StorageLike | null = getStorage()) {
+  try { storage?.removeItem(STORAGE_KEY); } catch { /* ignore */ }
 }
 
 /**
- * Idempotent merge for guest-to-account sync (P1): merges by (lessonId, lessonVersion),
- * preserves completions, and retains the latest completion timestamp without duplicates.
+ * Idempotent merge for future account sync: union by lessonId+version,
+ * keeping the latest completion. merge(merge(a,b),b) === merge(a,b).
  */
-export function mergeProgressRecords(
-  localRecords: LessonProgressRecord[],
-  remoteRecords: LessonProgressRecord[],
-): LessonProgressRecord[] {
-  return deduplicateRecords([...localRecords, ...remoteRecords]);
-}
-
-export function upsertLessonProgress(
-  store: GuestProgressStore,
-  nextRecord: LessonProgressRecord,
-  storage?: Storage,
-): GuestProgressStore {
-  const merged = mergeProgressRecords(store.records, [nextRecord]);
-  const updated: GuestProgressStore = {
-    ...store,
-    records: merged,
+export function mergeGuestProgress(local: ProgressState, remote: ProgressState): ProgressState {
+  const completions: Record<string, Completion> = { ...remote.completions };
+  for (const [k, c] of Object.entries(local.completions)) {
+    const r = completions[k];
+    if (!r || Date.parse(c.completedAt) > Date.parse(r.completedAt)) completions[k] = c;
+  }
+  const inProgressStep: Record<string, number> = { ...remote.inProgressStep };
+  for (const [k, v] of Object.entries(local.inProgressStep)) {
+    inProgressStep[k] = Math.max(v, inProgressStep[k] ?? 0);
+  }
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    anonymousId: remote.anonymousId,
+    startingPoint: local.startingPoint ?? remote.startingPoint,
+    completions,
+    inProgressStep,
+    preferences: local.preferences,
   };
-  saveGuestProgressStore(updated, storage);
-  return updated;
-}
-
-export function toggleGuideStepProgress(
-  store: GuestProgressStore,
-  guideId: string,
-  stepId: string,
-  storage?: Storage,
-): GuestProgressStore {
-  const current = store.rehearsedGuideSteps[guideId] ?? [];
-  const nextSteps = current.includes(stepId)
-    ? current.filter((id) => id !== stepId)
-    : [...current, stepId];
-
-  const updated: GuestProgressStore = {
-    ...store,
-    rehearsedGuideSteps: {
-      ...store.rehearsedGuideSteps,
-      [guideId]: nextSteps,
-    },
-  };
-  saveGuestProgressStore(updated, storage);
-  return updated;
-}
-
-export function getLessonProgress(
-  store: GuestProgressStore,
-  lessonId: string,
-  lessonVersion: number,
-): LessonProgressRecord | undefined {
-  return store.records.find((r) => r.lessonId === lessonId && r.lessonVersion === lessonVersion);
 }

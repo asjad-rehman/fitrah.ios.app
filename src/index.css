@@ -1,0 +1,163 @@
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=Noto+Naskh+Arabic:wght@400;600&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css';
+@plugin "@tailwindcss/typography";
+
+@custom-variant dark (&:is(.dark *));
+
+/* Sabilo design tokens (docs/DESIGN.md). Emitted on :root with these exact names. */
+@theme {
+  --color-canvas: #F8F5ED;
+  --color-surface: #FFFFFF;
+  --color-forest: #173D32;
+  --color-forest-hover: #245345;
+  --color-gold: #B17B32;
+  --color-ink: #1D2925;
+  --color-muted: #52615B;
+  --color-border: #D8E0D9;
+  --color-error: #A4342A;
+  --color-focus: #226BBD;
+  --color-sage: #E9EFE8;
+  --color-parchment: #F1EADB;
+
+  --radius-card: 20px;
+  --radius-control: 12px;
+
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-sans: system-ui, -apple-system, 'Segoe UI', 'Noto Sans', Ubuntu, Cantarell, sans-serif;
+  --font-arabic: 'Noto Naskh Arabic', 'Geeza Pro', 'Arabic Typesetting', 'Traditional Arabic', serif;
+}
+
+/* shadcn semantic aliases mapped onto Sabilo tokens */
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-popover: hsl(var(--popover));
+  --color-popover-foreground: hsl(var(--popover-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-secondary: hsl(var(--secondary));
+  --color-secondary-foreground: hsl(var(--secondary-foreground));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+}
+
+:root {
+  --space-unit: 4px;
+  --background: 44 47% 95%;
+  --foreground: 161 17% 14%;
+  --card: 0 0% 100%;
+  --card-foreground: 161 17% 14%;
+  --popover: 0 0% 100%;
+  --popover-foreground: 161 17% 14%;
+  --primary: 163 45% 16%;
+  --primary-foreground: 44 47% 95%;
+  --secondary: 120 14% 92%;
+  --secondary-foreground: 163 45% 16%;
+  --muted-foreground: 156 9% 35%;
+  --accent: 34 57% 44%;
+  --accent-foreground: 0 0% 100%;
+  --destructive: 5 59% 40%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 135 11% 86%;
+  --ring: 212 69% 44%;
+  --radius: 12px;
+}
+
+.dark {
+  --background: 163 45% 10%;
+  --foreground: 44 47% 95%;
+  --card: 163 40% 14%;
+  --card-foreground: 44 47% 95%;
+  --popover: 163 40% 14%;
+  --popover-foreground: 44 47% 95%;
+  --primary: 44 47% 95%;
+  --primary-foreground: 163 45% 16%;
+  --secondary: 163 30% 20%;
+  --secondary-foreground: 44 47% 95%;
+  --muted-foreground: 135 11% 75%;
+  --accent: 34 57% 54%;
+  --accent-foreground: 163 45% 10%;
+  --destructive: 5 59% 50%;
+  --destructive-foreground: 0 0% 100%;
+  --input: 163 20% 30%;
+  --ring: 212 69% 60%;
+}
+
+@layer base {
+  html { font-size: 100%; -webkit-text-size-adjust: 100%; }
+  html[data-text-size='large'] { font-size: 112.5%; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-size: 1rem;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+  * { border-color: var(--color-border); }
+  :focus-visible {
+    outline: 3px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+  [lang='ar'] { font-family: var(--font-arabic); }
+}
+
+/* Paper grain — fixed, non-interactive */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.35;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.45 0 0 0 0 0.38 0 0 0 0 0.2 0 0 0 0.08 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+}
+#root { position: relative; z-index: 1; }
+
+.measure { max-width: 68ch; }
+
+.skip-link {
+  position: absolute; left: 12px; top: -80px; z-index: 100;
+  background: var(--color-forest); color: var(--color-canvas);
+  padding: 12px 16px; border-radius: var(--radius-control);
+  font-weight: 600;
+}
+.skip-link:focus { top: 12px; }
+
+/* Ornamental rule — gold, decorative only */
+.rule-ornament {
+  display: flex; align-items: center; gap: 12px; color: var(--color-gold);
+}
+.rule-ornament::before, .rule-ornament::after {
+  content: ''; flex: 1; height: 1px; background: currentColor; opacity: .45;
+}
+
+.lattice {
+  background-image:
+    linear-gradient(45deg, rgba(23,61,50,.05) 25%, transparent 25%),
+    linear-gradient(-45deg, rgba(23,61,50,.05) 25%, transparent 25%);
+  background-size: 28px 28px;
+}
+
+@keyframes sabilo-rise { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+@keyframes sabilo-fade { from { opacity: 0; } to { opacity: 1; } }
+.rise { animation: sabilo-rise .6s cubic-bezier(.2,.7,.2,1) both; }
+.fade { animation: sabilo-fade .5s ease both; }
+.delay-1 { animation-delay: .08s; } .delay-2 { animation-delay: .16s; }
+.delay-3 { animation-delay: .24s; } .delay-4 { animation-delay: .32s; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; scroll-behavior: auto !important; }
+}
+html[data-reduce-motion='true'] *, html[data-reduce-motion='true'] *::before, html[data-reduce-motion='true'] *::after {
+  animation-duration: .001ms !important; animation-delay: 0s !important; transition-duration: .001ms !important; scroll-behavior: auto !important;
+}

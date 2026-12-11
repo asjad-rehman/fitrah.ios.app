@@ -1,67 +1,34 @@
-import { Compass, HandHeart, ShieldAlert } from 'lucide-react';
-import { Button, Card, Notice } from '../../design/components';
+import { MessageCircleQuestion, Send } from 'lucide-react';
+import { Button, Card, LinkButton, Notice } from '@/components/sabilo';
 
-export interface AskViewProps {
-  onOpenJourney: () => void;
-  onOpenPractice: () => void;
-}
-
-/**
- * Honest Ask destination when Qaf retrieval and server credentials are not configured (P0).
- */
-export function AskView({ onOpenJourney, onOpenPractice }: AskViewProps) {
+export function AskView() {
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-[var(--color-forest)] sm:text-3xl">Ask Sabilo</h1>
-        <p className="sabilo-measure text-base text-[var(--color-muted)]">
-          Source-grounded Q&amp;A is planned for P1 once Qaf retrieval, citation verification, and
-          rate-limited server routes are verified and configured.
+    <div className="mx-auto max-w-2xl space-y-6">
+      <header className="rise">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-muted">Ask</p>
+        <h1 className="mt-2 font-display text-[2.4rem] leading-tight text-forest">Questions deserve real sources.</h1>
+        <p className="measure mt-3 text-lg text-ink">
+          Sabilo plans an assistant that answers only from verified sources and says so when it cannot. It is not set up yet, so we’d rather say nothing than make something up.
         </p>
-      </div>
-
-      <Notice tone="warning" title="Assistant currently unavailable">
-        Sabilo does not guess or manufacture religious answers when verified retrieval is offline.
-        Your lessons and practical guides remain completely usable without the assistant.
+      </header>
+      <Notice tone="info" title="The source-grounded assistant is not configured" data-testid="notice-ask-unavailable">
+        No answers are generated here. When it arrives, every answer will cite reviewed sources, and personal questions about health, family, or legal matters will be pointed to a qualified scholar or professional.
       </Notice>
-
-      <Card padding="lg" className="sabilo-measure space-y-4">
-        <div className="flex items-start gap-3">
-          <ShieldAlert
-            className="mt-0.5 h-5 w-5 shrink-0 text-[var(--color-forest)]"
-            aria-hidden="true"
-          />
-          <div className="space-y-1.5">
-            <h2 className="text-lg font-semibold text-[var(--color-forest)]">
-              What Ask will and will not do
-            </h2>
-            <ul className="list-disc space-y-1 pl-5 text-sm leading-relaxed text-[var(--color-ink)]">
-              <li>
-                Every future answer must resolve to verified source citations—otherwise Sabilo
-                abstains honestly.
-              </li>
-              <li>
-                Sabilo will never issue personal fatwas on health, family, legal, or individual
-                circumstances; please consult a qualified scholar or appropriate professional.
-              </li>
-              <li>Guest questions are never logged or stored by default.</li>
-            </ul>
-          </div>
-        </div>
-
-        <div className="flex flex-wrap gap-3 pt-1">
-          <Button icon={<Compass className="h-4 w-4" aria-hidden="true" />} onClick={onOpenJourney}>
-            Continue Journey
-          </Button>
-          <Button
-            variant="secondary"
-            icon={<HandHeart className="h-4 w-4" aria-hidden="true" />}
-            onClick={onOpenPractice}
-          >
-            Open Practice Guides
-          </Button>
+      <Card tone="parchment">
+        <label htmlFor="ask-preview" className="flex items-center gap-2 font-semibold text-forest">
+          <MessageCircleQuestion aria-hidden className="size-5" /> Your question
+        </label>
+        <textarea id="ask-preview" disabled aria-describedby="ask-disabled-reason" rows={3} placeholder="For example: what is wudu?"
+          className="mt-3 w-full resize-none rounded-control border border-border bg-surface/60 p-3 text-base text-muted placeholder:text-muted" data-testid="input-ask-question" />
+        <p id="ask-disabled-reason" className="mt-2 text-sm text-ink">Disabled: the assistant is not configured, so there is nothing to send a question to.</p>
+        <div className="mt-4 flex justify-end">
+          <Button disabled data-testid="button-ask-submit"><Send aria-hidden className="size-4" /> Ask</Button>
         </div>
       </Card>
+      <div className="flex flex-wrap gap-3">
+        <LinkButton href="/" data-testid="button-ask-journey">Continue your Journey</LinkButton>
+        <LinkButton href="/practice" variant="secondary" data-testid="button-ask-practice">Open Practice</LinkButton>
+      </div>
     </div>
   );
 }

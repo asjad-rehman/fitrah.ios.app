@@ -1,15 +1,24 @@
-import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { registerSW } from 'virtual:pwa-register';
-import './design/global.css';
-import { App } from './app/App';
 
-if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-  registerSW({ immediate: false });
-}
+import App from './App';
+import { ErrorBoundary } from '@/components/error-boundary';
 
-createRoot(document.getElementById('root')!).render(
-  <StrictMode>
+import './index.css';
+
+createRoot(document.getElementById('root')!, {
+  // Keeps caught errors off reportError(), which would raise the dev overlay.
+  onCaughtError: (error, errorInfo) => {
+    console.error(error, errorInfo.componentStack);
+  },
+}).render(
+  <ErrorBoundary>
     <App />
-  </StrictMode>,
+  </ErrorBoundary>,
 );
+
+// Conservative service worker: production only, failures are silent.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register(import.meta.env.BASE_URL + 'sw.js').catch(() => {});
+  });
+}

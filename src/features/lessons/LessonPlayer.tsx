@@ -1,307 +1,108 @@
-import { useState } from 'react';
-import { ArrowLeft, ArrowRight, CheckCircle2, RotateCcw } from 'lucide-react';
-import type { Exercise, Lesson, SourceRecord } from '../../content';
-import {
-  Button,
-  Card,
-  Choice,
-  Feedback,
-  LessonStep,
-  Notice,
-  Progress,
-  SourceCitation,
-  type ChoiceState,
-} from '../../design/components';
-import type { LessonProgressRecord } from '../progress';
+import { useEffect, useRef } from 'react';
+import { Link, useParams } from 'wouter';
+import { ArrowLeft, ArrowRight, X } from 'lucide-react';
+import { Button, Card, LessonStep, LinkButton, Notice, StatusBadge, StepDots } from '@/components/sabilo';
+import { getExercise, getLessonBySlug, stages } from '@/content/fixtures';
+import { isPubliclyPublished } from '@/content/schema';
+import { useProgress } from '@/features/progress/ProgressContext';
+import { ExerciseView } from './ExerciseView';
+import { CompletionSummary } from './CompletionSummary';
 
-export interface LessonPlayerProps {
-  lesson: Lesson;
-  exercises: Exercise[];
-  sources: SourceRecord[];
-  initialProgress?: LessonProgressRecord;
-  onSaveProgress: (record: LessonProgressRecord) => void;
-  onBack: () => void;
-}
+export function LessonPlayer() {
+  const { slug = '' } = useParams<{ slug: string }>();
+  const lesson = getLessonBySlug(slug);
+  const { state, setStep, completeLesson, getCompletion } = useProgress();
+  const headingRef = useRef<HTMLHeadingElement>(null);
 
-const OPTION_LETTERS = ['A', 'B', 'C', 'D'] as const;
+  const stored = lesson ? state.inProgressStep[lesson.id] : undefined;
+  const completion = lesson ? getCompletion(lesson.id, lesson.version) : undefined;
+  const totalPositions = lesson ? lesson.steps.length + 1 : 0;
+  const position = stored !== undefined ? Math.min(stored, totalPositions - 1) : completion ? 'complete' : 0;
+  const first = useRef(true);
 
-/**
- * Interactive micro-lesson player with step-level persistence, comprehension exercise,
- * gentle corrective feedback, and source attribution display.
- */
-export function LessonPlayer({
-  lesson,
-  exercises,
-  sources,
-  initialProgress,
-  onSaveProgress,
-  onBack,
-}: LessonPlayerProps) {
-  const exercise = exercises[0];
-  const exerciseStepIndex = lesson.steps.length;
-  const totalPhases = lesson.steps.length + (exercise ? 1 : 0);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    window.scrollTo({ top: 0 });
+    headingRef.current?.focus();
+  }, [position]);
 
-  const clampedInitialStep = Math.min(
-    Math.max(initialProgress?.currentStepIndex ?? 0, 0),
-    Math.max(totalPhases - 1, 0),
-  );
+  if (!lesson) {
+    return (
+      <Card className="mx-auto max-w-xl text-center">
+        <h1 className="font-display text-2xl text-forest">We couldn’t find that lesson</h1>
+        <p className="mt-2 text-ink">The link may be outdated, or the lesson may have been withdrawn.</p>
+        <LinkButton href="/" className="mt-6" data-testid="button-back-journey">Back to Journey</LinkButton>
+      </Card>
+    );
+  }
 
-  const [stepIndex, setStepIndex] = useState<number>(clampedInitialStep);
-  const [selectedOptionId, setSelectedOptionId] = useState<string | null>(
-    initialProgress?.selectedOptionId ?? null,
-  );
-  const [checkedAnswer, setCheckedAnswer] = useState<boolean>(
-    initialProgress?.status === 'completed' && Boolean(initialProgress?.selectedOptionId),
-  );
-  const [isCompleted, setIsCompleted] = useState<boolean>(initialProgress?.status === 'completed');
+  const canShow = isPubliclyPublished(lesson) || lesson.isDevelopmentFixture;
+  const stage = stages.find((s) => s.id === lesson.stageId);
 
-  const isOnExercise = Boolean(exercise && stepIndex === exerciseStepIndex);
-  const currentLessonStep = !isOnExercise ? lesson.steps[stepIndex] : undefined;
+  if (!canShow) {
+    return (
+      <div className="mx-auto max-w-2xl space-y-6">
+        <Link href="/" className="inline-flex min-h-11 items-center gap-2 font-semibold text-forest" data-testid="link-back-journey"><ArrowLeft aria-hidden className="size-4" /> Journey</Link>
+        <div>
+          <p className="text-sm font-semibold uppercase tracking-[0.14em] text-muted">Stage {stage?.order} · {stage?.title}</p>
+          <h1 className="mt-2 font-display text-[2.2rem] leading-tight text-forest">{lesson.title}</h1>
+          <div className="mt-3"><StatusBadge status="pending" /></div>
+        </div>
+        <Notice tone="review" title="Pending scholarly review" data-testid="notice-pending-review">
+          This lesson is drafted but has not yet been checked by a qualified reviewer. Sabilo will not show its religious content until that review is recorded.
+        </Notice>
+        <div className="flex flex-wrap gap-3">
+          <LinkButton href="/" data-testid="button-back-journey">Back to Journey</LinkButton>
+          <LinkButton href="/practice" variant="secondary" data-testid="button-open-practice">Open Practice</LinkButton>
+        </div>
+      </div>
+    );
+  }
 
-  const persistProgress = (
-    nextStepIndex: number,
-    nextStatus: 'in_progress' | 'completed',
-    nextSelectedOptionId?: string | null,
-  ) => {
-    const now = new Date();
-    const reviewDate = new Date(now.getTime() + 3 * 24 * 60 * 60 * 1000);
-    onSaveProgress({
-      lessonId: lesson.id,
-      lessonVersion: lesson.version,
-      status: nextStatus,
-      currentStepIndex: nextStepIndex,
-      selectedOptionId: nextSelectedOptionId ?? selectedOptionId ?? undefined,
-      updatedAt: now.toISOString(),
-      completedAt:
-        nextStatus === 'completed'
-          ? (initialProgress?.completedAt ?? now.toISOString())
-          : initialProgress?.completedAt,
-      reviewDueAt:
-        nextStatus === 'completed'
-          ? (initialProgress?.reviewDueAt ?? reviewDate.toISOString())
-          : initialProgress?.reviewDueAt,
-    });
-  };
-
-  const handleGoToStep = (nextIndex: number) => {
-    setStepIndex(nextIndex);
-    persistProgress(nextIndex, isCompleted ? 'completed' : 'in_progress');
-  };
-
-  const handleSelectOption = (optionId: string) => {
-    setSelectedOptionId(optionId);
-    setCheckedAnswer(false);
-    persistProgress(stepIndex, isCompleted ? 'completed' : 'in_progress', optionId);
-  };
-
-  const handleCheckAnswer = () => {
-    if (!selectedOptionId || !exercise) return;
-    setCheckedAnswer(true);
-    const isCorrect = selectedOptionId === exercise.correctOptionId;
-    if (isCorrect) {
-      setIsCompleted(true);
-      persistProgress(stepIndex, 'completed', selectedOptionId);
-    } else {
-      persistProgress(stepIndex, isCompleted ? 'completed' : 'in_progress', selectedOptionId);
-    }
-  };
-
-  const handleCompleteWithoutExercise = () => {
-    setIsCompleted(true);
-    persistProgress(stepIndex, 'completed');
-  };
-
-  const handleReviewFromStart = () => {
-    setStepIndex(0);
-    setCheckedAnswer(false);
-    persistProgress(0, isCompleted ? 'completed' : 'in_progress');
-  };
-
-  const selectedOption = exercise?.options.find((opt) => opt.id === selectedOptionId);
-  const isSelectedCorrect = Boolean(
-    checkedAnswer && exercise && selectedOptionId === exercise.correctOptionId,
-  );
+  const exercise = lesson.exerciseIds[0] ? getExercise(lesson.exerciseIds[0]) : undefined;
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <Button
-          variant="ghost"
-          size="sm"
-          icon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
-          onClick={onBack}
-        >
-          Back to Journey
-        </Button>
-
-        {isCompleted ? (
-          <span className="inline-flex items-center gap-1.5 rounded-[var(--radius-pill)] bg-[var(--color-success-soft)] px-3 py-1 text-xs font-semibold text-[var(--color-forest)]">
-            <CheckCircle2 className="h-4 w-4" aria-hidden="true" />
-            Lesson completed
-          </span>
-        ) : null}
+    <div className="mx-auto max-w-3xl">
+      <div className="mb-8 flex items-center justify-between gap-4">
+        <Link href="/" aria-label="Leave lesson and return to Journey" className="inline-flex size-11 items-center justify-center rounded-control text-forest hover:bg-sage" data-testid="button-exit-lesson">
+          <X aria-hidden className="size-5" />
+        </Link>
+        {position !== 'complete' && <StepDots current={position} total={totalPositions} />}
+        <span className="w-11" aria-hidden />
       </div>
 
-      {lesson.status !== 'published' ? (
-        <Notice tone="draft" title="Unreviewed Draft Fixture — Not Published Guidance">
-          This lesson is a product-testing fixture (status: <code>{lesson.status}</code>). Its
-          claims, translations, and citations have not yet received qualified human scholarly
-          approval.
+      {lesson.isDevelopmentFixture && position !== 'complete' && (
+        <Notice tone="preview" title="Development preview fixture" className="measure mb-8" data-testid="notice-lesson-fixture">
+          A draft lesson awaiting qualified scholarly review. It explains how Sabilo works and is not religious guidance.
         </Notice>
-      ) : null}
+      )}
 
-      <div className="sabilo-measure space-y-2">
-        <h1 className="text-2xl font-bold text-[var(--color-forest)] sm:text-3xl">
-          {lesson.title}
-        </h1>
-        <p className="text-sm text-[var(--color-muted)] sm:text-base">
-          Objective: {lesson.objective}
-        </p>
-        <Progress
-          value={isCompleted && isOnExercise ? totalPhases : stepIndex + 1}
-          max={totalPhases}
-          label="Lesson progress"
-          valueText={
-            isOnExercise ? 'Check understanding' : `Step ${stepIndex + 1} of ${totalPhases}`
-          }
-          className="pt-2"
-        />
-      </div>
-
-      {currentLessonStep ? (
-        <LessonStep
-          stepNumber={stepIndex + 1}
-          totalSteps={lesson.steps.length}
-          title={currentLessonStep.title}
-          body={currentLessonStep.body}
-          excerpt={currentLessonStep.excerpt}
-          schoolNote={currentLessonStep.schoolNote}
-        />
-      ) : null}
-
-      {isOnExercise && exercise ? (
-        <Card padding="lg" className="sabilo-measure space-y-5">
-          <div className="space-y-1.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-              Check understanding
-            </p>
-            <h2 className="text-xl font-semibold text-[var(--color-forest)]">{exercise.prompt}</h2>
+      {position === 'complete' && completion ? (
+        <CompletionSummary lesson={lesson} completion={completion} onReview={() => setStep(lesson.id, 0)} />
+      ) : position === 'complete' ? null : position < lesson.steps.length ? (
+        <>
+          <LessonStep key={lesson.steps[position].id} ref={headingRef} step={lesson.steps[position]} index={position} total={lesson.steps.length} showTransliteration={state.preferences.showTransliteration} />
+          <div className="measure mt-10 flex items-center justify-between gap-3 border-t border-border pt-6">
+            <Button variant="secondary" disabled={position === 0} onClick={() => setStep(lesson.id, position - 1)} data-testid="button-prev-step">
+              <ArrowLeft aria-hidden className="size-4" /> Back
+            </Button>
+            <Button onClick={() => setStep(lesson.id, position + 1)} data-testid="button-next-step">
+              {position === lesson.steps.length - 1 ? 'Check understanding' : 'Continue'} <ArrowRight aria-hidden className="size-4" />
+            </Button>
           </div>
-
-          <div className="space-y-3" role="group" aria-label="Answer choices">
-            {exercise.options.map((option, idx) => {
-              let state: ChoiceState = 'default';
-              if (checkedAnswer && selectedOptionId === option.id) {
-                state = option.id === exercise.correctOptionId ? 'correct' : 'incorrect';
-              } else if (selectedOptionId === option.id) {
-                state = 'selected';
-              }
-              return (
-                <Choice
-                  key={option.id}
-                  id={option.id}
-                  indexLabel={OPTION_LETTERS[idx] ?? String(idx + 1)}
-                  label={option.label}
-                  hint={option.hint}
-                  state={state}
-                  onSelect={handleSelectOption}
-                />
-              );
-            })}
+        </>
+      ) : exercise ? (
+        <>
+          <ExerciseView key={exercise.id} exercise={exercise} onComplete={() => completeLesson(lesson.id, lesson.version)} />
+          <div className="measure mt-4">
+            <Button variant="text" onClick={() => setStep(lesson.id, position - 1)} data-testid="button-back-to-reading"><ArrowLeft aria-hidden className="size-4" /> Back to reading</Button>
           </div>
-
-          {!checkedAnswer ? (
-            <div className="flex flex-wrap gap-3">
-              <Button disabled={!selectedOptionId} onClick={handleCheckAnswer}>
-                Check understanding
-              </Button>
-            </div>
-          ) : null}
-
-          {checkedAnswer && selectedOption ? (
-            <Feedback
-              outcome={isSelectedCorrect ? 'correct' : 'needs_review'}
-              title={isSelectedCorrect ? 'Clear understanding' : 'Let’s revisit that together'}
-              explanation={selectedOption.feedback}
-              takeaway={isSelectedCorrect ? exercise.takeaway : undefined}
-            />
-          ) : null}
-
-          {checkedAnswer && !isSelectedCorrect ? (
-            <div className="flex flex-wrap gap-3">
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  setCheckedAnswer(false);
-                }}
-              >
-                Try another answer
-              </Button>
-              <Button variant="ghost" onClick={() => handleGoToStep(0)}>
-                Re-read lesson steps
-              </Button>
-            </div>
-          ) : null}
-
-          {isCompleted ? (
-            <Notice tone="success" title="Lesson saved to this device">
-              You can refresh, return anytime to review, or continue exploring Sabilo.
-              <div className="mt-3 flex flex-wrap gap-3">
-                <Button onClick={onBack}>Return to Journey</Button>
-                <Button
-                  variant="secondary"
-                  icon={<RotateCcw className="h-4 w-4" aria-hidden="true" />}
-                  onClick={handleReviewFromStart}
-                >
-                  Review from step 1
-                </Button>
-              </div>
-            </Notice>
-          ) : null}
-        </Card>
-      ) : null}
-
-      <div className="sabilo-measure flex flex-wrap items-center justify-between gap-3">
-        <Button
-          variant="secondary"
-          disabled={stepIndex === 0}
-          icon={<ArrowLeft className="h-4 w-4" aria-hidden="true" />}
-          onClick={() => handleGoToStep(Math.max(0, stepIndex - 1))}
-        >
-          Previous
-        </Button>
-
-        {stepIndex < totalPhases - 1 ? (
-          <Button
-            onClick={() => handleGoToStep(stepIndex + 1)}
-            icon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
-          >
-            {stepIndex === lesson.steps.length - 1 && exercise ? 'Continue to check' : 'Next step'}
-          </Button>
-        ) : !exercise && !isCompleted ? (
-          <Button onClick={handleCompleteWithoutExercise}>Mark complete</Button>
-        ) : null}
-      </div>
-
-      <section aria-labelledby="sources-heading" className="sabilo-measure space-y-3 pt-2">
-        <h2 id="sources-heading" className="text-lg font-semibold text-[var(--color-forest)]">
-          Source records &amp; attribution
-        </h2>
-        <div className="space-y-3">
-          {sources.map((src) => (
-            <SourceCitation
-              key={src.id}
-              work={src.work}
-              locator={src.locator}
-              sourceType={src.type}
-              translationAttribution={src.translationAttribution}
-              license={src.license}
-              url={src.url}
-              verificationStatus={src.verificationStatus}
-            />
-          ))}
-        </div>
-      </section>
+        </>
+      ) : (
+        <Notice tone="error" title="Exercise unavailable" action={<Button onClick={() => completeLesson(lesson.id, lesson.version)}>Finish without check</Button>}>
+          The check for this lesson could not be loaded.
+        </Notice>
+      )}
     </div>
   );
 }

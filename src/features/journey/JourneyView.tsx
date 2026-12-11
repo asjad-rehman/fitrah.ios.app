@@ -1,211 +1,135 @@
-import { ArrowRight, BookOpen, CheckCircle2, Clock, FlaskConical } from 'lucide-react';
-import type { ContentCatalog, Lesson } from '../../content';
-import { getDraftSandboxCatalog, getPublishedCatalog } from '../../content';
-import { Button, Card, Notice } from '../../design/components';
-import {
-  OnboardingCard,
-  STARTING_POINT_OPTIONS,
-  type GuestPreferences,
-  type StartingPointOption,
-} from '../onboarding';
-import { getLessonProgress, type GuestProgressStore } from '../progress';
-import { RamadanPathwayCard } from '../ramadan';
+import { Link } from 'wouter';
+import { ArrowRight, ChevronDown, FlaskConical } from 'lucide-react';
+import { Card, LinkButton, Notice, Progress, StatusBadge } from '@/components/sabilo';
+import { useProgress } from '@/features/progress/ProgressContext';
+import { lessonsForStage, previewLessons, publishedLessons, stages, TOTAL_CURRICULUM_LESSONS } from '@/content/fixtures';
 
-export interface JourneyViewProps {
-  catalog: ContentCatalog;
-  preferences: GuestPreferences;
-  progress: GuestProgressStore;
-  onChooseStartingPoint: (option: StartingPointOption) => void;
-  onToggleSandbox: (enabled: boolean) => void;
-  onOpenLesson: (lesson: Lesson) => void;
-  onOpenPractice: () => void;
-  onOpenRamadan: () => void;
-}
+const greetings: Record<string, string> = {
+  exploring: 'Take your time. Look around.',
+  fresh: 'A good place to begin is the beginning.',
+  returning: 'Welcome back. Pick up where it feels right.',
+  practice: 'Practice guides are always one tap away.',
+  skipped: 'Your journey, at your own pace.',
+};
 
-/**
- * Learning journey view enforcing the publication gate on authoritative public views
- * while supporting an explicitly labeled Draft Review Sandbox for testing and scholarly review.
- */
-export function JourneyView({
-  catalog,
-  preferences,
-  progress,
-  onChooseStartingPoint,
-  onToggleSandbox,
-  onOpenLesson,
-  onOpenPractice,
-  onOpenRamadan,
-}: JourneyViewProps) {
-  const publicCatalog = getPublishedCatalog(catalog);
-  const sandboxCatalog = getDraftSandboxCatalog(catalog);
-  const activeView = preferences.draftSandboxEnabled ? sandboxCatalog : publicCatalog;
-  const selectedStartLabel = STARTING_POINT_OPTIONS.find(
-    (o) => o.id === preferences.startingPoint,
-  )?.title;
+export function JourneyView() {
+  const { state, getCompletion } = useProgress();
+  const lesson = previewLessons[0];
+  const done = lesson ? getCompletion(lesson.id, lesson.version) : undefined;
+  const step = lesson ? state.inProgressStep[lesson.id] : undefined;
+  const totalSteps = lesson ? lesson.steps.length + 1 : 0;
+  const previewDone = previewLessons.filter((l) => getCompletion(l.id, l.version)).length;
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-2">
-        <h1 className="text-2xl font-bold text-[var(--color-forest)] sm:text-3xl">
-          Your learning journey
-        </h1>
-        <p className="sabilo-measure text-base text-[var(--color-muted)]">
-          Six calm stages from core foundations to everyday life. Move at your own pace—no account,
-          religious declaration, or stage lockouts for urgent practice.
-        </p>
-      </div>
+    <div className="space-y-12">
+      <header className="rise">
+        <p className="text-sm font-semibold uppercase tracking-[0.16em] text-muted">Your journey</p>
+        <h1 className="mt-2 font-display text-[2.2rem] leading-tight text-forest sm:text-[2.8rem]">{greetings[state.startingPoint ?? 'skipped']}</h1>
+      </header>
 
-      {!preferences.onboardingCompleted ? (
-        <OnboardingCard selected={preferences.startingPoint} onChoose={onChooseStartingPoint} />
-      ) : (
-        <Card
-          tone="subtle"
-          padding="sm"
-          className="flex flex-wrap items-center justify-between gap-3"
-        >
-          <p className="text-sm text-[var(--color-ink)]">
-            <span className="font-semibold text-[var(--color-forest)]">Current focus: </span>
-            {selectedStartLabel ?? 'Exploring & curious'}
-          </p>
-          <div className="flex flex-wrap gap-2">
-            <Button size="sm" variant="secondary" onClick={onOpenPractice}>
-              Direct Practice Guides
-            </Button>
-          </div>
-        </Card>
+      {lesson && (
+        <section aria-labelledby="next-step" className="rise delay-1 grid gap-4 lg:grid-cols-[1.4fr_1fr]">
+          <Card tone="forest" className="relative overflow-hidden">
+            <svg aria-hidden className="pointer-events-none absolute -right-10 -top-10 size-48 opacity-[0.12]" viewBox="0 0 64 64">
+              <rect x="12" y="12" width="40" height="40" fill="none" stroke="#F8F5ED" strokeWidth="1" />
+              <rect x="12" y="12" width="40" height="40" fill="none" stroke="#F8F5ED" strokeWidth="1" transform="rotate(45 32 32)" />
+            </svg>
+            <p id="next-step" className="text-sm font-semibold uppercase tracking-[0.16em] text-canvas/80">
+              {done ? 'Next step' : step !== undefined ? 'Continue' : 'Start here'}
+            </p>
+            {done ? (
+              <>
+                <h2 className="mt-2 font-display text-2xl leading-snug">Explore the practice guides</h2>
+                <p className="mt-2 text-canvas/90">You finished the preview lesson. Wudu, Salah, and First Ramadan are open to you any time.</p>
+                <div className="mt-6 flex flex-wrap gap-3">
+                  <LinkButton href="/practice" variant="secondary" className="border-canvas bg-canvas" data-testid="button-next-practice">Open Practice <ArrowRight aria-hidden className="size-4" /></LinkButton>
+                  <LinkButton href={'/lesson/' + lesson.slug} variant="text" className="text-canvas" data-testid="button-review-lesson">Review lesson</LinkButton>
+                </div>
+              </>
+            ) : (
+              <>
+                <h2 className="mt-2 font-display text-2xl leading-snug">{lesson.title}</h2>
+                <p className="mt-2 text-canvas/90">{lesson.objective}</p>
+                {step !== undefined && <Progress tone="dark" className="mt-5" label="Lesson position" value={step} max={totalSteps} valueText={'Step ' + (step + 1) + ' of ' + totalSteps} />}
+                <div className="mt-6">
+                  <LinkButton href={'/lesson/' + lesson.slug} variant="secondary" className="border-canvas bg-canvas" data-testid="button-continue-lesson">
+                    {step !== undefined ? 'Resume lesson' : 'Begin lesson'} <ArrowRight aria-hidden className="size-4" />
+                  </LinkButton>
+                </div>
+              </>
+            )}
+          </Card>
+          <Card className="flex flex-col justify-between gap-6">
+            <div>
+              <h2 className="font-display text-xl text-forest">Learning progress</h2>
+              <p className="mt-1 text-sm text-muted">Saved on this device only.</p>
+            </div>
+            <Progress label="Preview lessons" value={previewDone} max={previewLessons.length} />
+            <Progress label="Reviewed curriculum" value={publishedLessons.length} max={TOTAL_CURRICULUM_LESSONS} valueText={publishedLessons.length + ' of ' + TOTAL_CURRICULUM_LESSONS + ' published'} />
+            <Link href="/profile" className="text-sm font-semibold text-forest underline underline-offset-4" data-testid="link-change-focus">Change starting focus</Link>
+          </Card>
+        </section>
       )}
 
-      {!preferences.draftSandboxEnabled && publicCatalog.lessons.length === 0 ? (
-        <Notice
-          tone="warning"
-          title="Authoritative lessons awaiting qualified human review"
-          action={
-            <div className="flex flex-wrap gap-3">
-              <Button
-                variant="secondary"
-                icon={<FlaskConical className="h-4 w-4" aria-hidden="true" />}
-                onClick={() => onToggleSandbox(true)}
-              >
-                Open Draft Review Sandbox
-              </Button>
-              <Button variant="ghost" onClick={onOpenPractice}>
-                View Practice Status
-              </Button>
-            </div>
-          }
-        >
-          Sabilo excludes unreviewed drafts from public religious guidance. The curriculum roadmap
-          below shows the six planned stages; open the non-authoritative Draft Review Sandbox to
-          test the interactive lesson flow, progress resume, and rehearsal UI.
+      <section aria-labelledby="preview-lane" className="rise delay-2 space-y-4">
+        <div className="flex items-center gap-2">
+          <FlaskConical aria-hidden className="size-5 text-gold" />
+          <h2 id="preview-lane" className="font-display text-2xl text-forest">Development preview</h2>
+        </div>
+        <Notice tone="preview" title="This lesson is a development fixture" data-testid="notice-dev-fixture">
+          It shows how Sabilo lessons work. It is a draft awaiting qualified scholarly review and is not presented as religious guidance.
         </Notice>
-      ) : null}
-
-      {preferences.draftSandboxEnabled ? (
-        <Notice
-          tone="draft"
-          title="Draft Review Sandbox active — unreviewed fixtures only"
-          action={
-            <Button size="sm" variant="secondary" onClick={() => onToggleSandbox(false)}>
-              Exit Draft Sandbox
-            </Button>
-          }
-        >
-          Draft lessons below are for product testing and scholarly review. They are excluded from
-          published public guidance until qualified human approval is recorded.
-        </Notice>
-      ) : null}
-
-      <RamadanPathwayCard onOpenRamadan={onOpenRamadan} />
-
-      <div className="space-y-4">
-        {activeView.stages.map((stage) => {
-          const stageLessons = activeView.lessons.filter((l) => l.stageId === stage.id);
-
+        {previewLessons.map((l) => {
+          const c = getCompletion(l.id, l.version);
           return (
-            <Card key={stage.id} padding="md" className="space-y-4">
-              <div className="flex flex-wrap items-start justify-between gap-2">
-                <div className="space-y-1">
-                  <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-muted)]">
-                    Stage {stage.order} of {activeView.stages.length}
-                  </p>
-                  <h2 className="text-xl font-semibold text-[var(--color-forest)]">
-                    {stage.title}
-                  </h2>
-                  <p className="sabilo-measure text-sm leading-relaxed text-[var(--color-muted)] sm:text-base">
-                    {stage.summary}
-                  </p>
-                </div>
+            <Link key={l.id} href={'/lesson/' + l.slug} data-testid={'card-preview-lesson-' + l.slug}
+              className="group flex items-center justify-between gap-4 rounded-card border border-border bg-surface p-5 transition-colors hover:border-forest/40">
+              <div className="min-w-0">
+                <div className="flex flex-wrap gap-2"><StatusBadge status="preview" />{c && <StatusBadge status="complete" />}</div>
+                <p className="mt-2 font-semibold text-forest">{l.title}</p>
+                <p className="text-sm text-muted">{l.steps.length} steps, 1 check · about {l.estimatedMinutes} minutes</p>
               </div>
-
-              {stageLessons.length > 0 ? (
-                <div className="space-y-3">
-                  {stageLessons.map((lesson) => {
-                    const record = getLessonProgress(progress, lesson.id, lesson.version);
-                    const isDone = record?.status === 'completed';
-                    const isInProgress = record?.status === 'in_progress';
-
-                    return (
-                      <div
-                        key={lesson.id}
-                        className="flex flex-col justify-between gap-4 rounded-[var(--radius-control)] border border-[var(--color-border)] bg-[var(--color-canvas)] p-4 sm:flex-row sm:items-center"
-                      >
-                        <div className="space-y-1.5">
-                          <div className="flex flex-wrap items-center gap-2">
-                            <span className="inline-flex items-center gap-1 text-xs font-semibold text-[var(--color-forest)]">
-                              <BookOpen className="h-3.5 w-3.5" aria-hidden="true" />
-                              Lesson v{lesson.version}
-                            </span>
-                            <span className="inline-flex items-center gap-1 text-xs text-[var(--color-muted)]">
-                              <Clock className="h-3.5 w-3.5" aria-hidden="true" />
-                              {lesson.durationMinutes} min
-                            </span>
-                            {lesson.status !== 'published' ? (
-                              <span className="rounded-[var(--radius-pill)] bg-[var(--color-gold-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-gold-ink)]">
-                                Draft Fixture
-                              </span>
-                            ) : null}
-                            {isDone ? (
-                              <span className="inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-[var(--color-success-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-forest)]">
-                                <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
-                                Completed
-                              </span>
-                            ) : isInProgress && record ? (
-                              <span className="rounded-[var(--radius-pill)] bg-[var(--color-info-soft)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-info-ink)]">
-                                Step {record.currentStepIndex + 1} saved
-                              </span>
-                            ) : null}
-                          </div>
-                          <h3 className="text-lg font-semibold text-[var(--color-forest)]">
-                            {lesson.title}
-                          </h3>
-                          <p className="text-sm text-[var(--color-muted)]">{lesson.objective}</p>
-                        </div>
-
-                        <Button
-                          onClick={() => onOpenLesson(lesson)}
-                          icon={<ArrowRight className="h-4 w-4" aria-hidden="true" />}
-                          className="shrink-0"
-                        >
-                          {isDone
-                            ? 'Review lesson'
-                            : isInProgress
-                              ? 'Resume lesson'
-                              : 'Start lesson'}
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </div>
-              ) : (
-                <div className="rounded-[var(--radius-control)] border border-dashed border-[var(--color-border)] bg-[var(--color-canvas)]/70 p-3.5 text-sm text-[var(--color-muted)]">
-                  <span className="font-medium text-[var(--color-ink)]">Planned modules: </span>
-                  {stage.moduleTitles.join(' • ')}
-                </div>
-              )}
-            </Card>
+              <ArrowRight aria-hidden className="size-5 shrink-0 text-forest transition-transform group-hover:translate-x-1" />
+            </Link>
           );
         })}
-      </div>
+      </section>
+
+      <section aria-labelledby="curriculum" className="space-y-4">
+        <div>
+          <h2 id="curriculum" className="font-display text-2xl text-forest">The six stages</h2>
+          <p className="measure mt-1 text-muted">The full curriculum is drafted. Each lesson opens once a qualified reviewer approves it, and not before.</p>
+        </div>
+        <ol className="space-y-3">
+          {stages.map((s) => {
+            const lessons = lessonsForStage(s.id);
+            return (
+              <li key={s.id}>
+                <details className="group rounded-card border border-border bg-surface" data-testid={'stage-' + s.slug}>
+                  <summary className="flex min-h-11 cursor-pointer list-none items-center gap-4 rounded-card p-5 [&::-webkit-details-marker]:hidden">
+                    <span aria-hidden className="flex size-11 shrink-0 items-center justify-center rounded-full border border-gold/60 font-display text-lg text-forest">{s.order}</span>
+                    <span className="min-w-0 flex-1">
+                      <span className="block font-display text-xl text-forest">{s.title}</span>
+                      <span className="block text-sm text-muted">{s.summary}</span>
+                    </span>
+                    <ChevronDown aria-hidden className="size-5 shrink-0 text-forest transition-transform group-open:rotate-180" />
+                  </summary>
+                  <ul className="border-t border-border px-5 py-2">
+                    {lessons.map((l) => (
+                      <li key={l.id} className="border-b border-border/70 last:border-0">
+                        <Link href={'/lesson/' + l.slug} className="flex min-h-12 flex-wrap items-center justify-between gap-2 py-2 hover:text-forest" data-testid={'link-lesson-' + l.slug}>
+                          <span className="text-ink">{l.title}</span>
+                          <StatusBadge status="pending" />
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              </li>
+            );
+          })}
+        </ol>
+      </section>
     </div>
   );
 }
