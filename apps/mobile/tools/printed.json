@@ -2,7 +2,7 @@
   "tahawi/one": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [31],
+    "pages": [31, 33, 34],
     "url": "https://app.turath.io/book/9568?print_page=1%2C31",
     "result": "nearly",
     "oursOnly": ["شيء"],
@@ -11,28 +11,28 @@
   "tahawi/eternal": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [31],
+    "pages": [31, 33, 34],
     "url": "https://app.turath.io/book/9568?print_page=1%2C31",
     "result": "same words"
   },
   "tahawi/beyond": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [31],
+    "pages": [31, 33, 34],
     "url": "https://app.turath.io/book/9568?print_page=1%2C31",
     "result": "same words"
   },
   "tahawi/creator": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [31],
+    "pages": [31, 33, 34],
     "url": "https://app.turath.io/book/9568?print_page=1%2C31",
     "result": "same words"
   },
   "tahawi/knows": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [34],
+    "pages": [34, 35, 36, 38, 39, 40, 41],
     "url": "https://app.turath.io/book/9568?print_page=1%2C34",
     "result": "nearly",
     "oursOnly": ["بعلمه"],
@@ -41,35 +41,35 @@
   "tahawi/will": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [34],
+    "pages": [34, 35, 36, 38, 39, 40, 41],
     "url": "https://app.turath.io/book/9568?print_page=1%2C34",
     "result": "same words"
   },
   "tahawi/guides": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [34],
+    "pages": [34, 35, 36, 38, 39, 40, 41],
     "url": "https://app.turath.io/book/9568?print_page=1%2C34",
     "result": "same words"
   },
   "tahawi/prophet": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [34],
+    "pages": [34, 35, 36, 38, 39, 40, 41],
     "url": "https://app.turath.io/book/9568?print_page=1%2C34",
     "result": "same words"
   },
   "tahawi/quran": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [34],
+    "pages": [34, 35, 36, 38, 39, 40, 41],
     "url": "https://app.turath.io/book/9568?print_page=1%2C34",
     "result": "same words"
   },
   "tahawi/unlike": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [41],
+    "pages": [41, 43, 44],
     "url": "https://app.turath.io/book/9568?print_page=1%2C41",
     "result": "nearly",
     "oursOnly": ["فمن", "وعلم"],
@@ -78,56 +78,56 @@
   "tahawi/seeing": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [41],
+    "pages": [41, 43, 44],
     "url": "https://app.turath.io/book/9568?print_page=1%2C41",
     "result": "same words"
   },
   "tahawi/ascent": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [44],
+    "pages": [44, 45, 47, 48],
     "url": "https://app.turath.io/book/9568?print_page=1%2C44",
     "result": "same words"
   },
   "tahawi/basin": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [44],
+    "pages": [44, 45, 47, 48],
     "url": "https://app.turath.io/book/9568?print_page=1%2C44",
     "result": "same words"
   },
   "tahawi/intercession": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [44],
+    "pages": [44, 45, 47, 48],
     "url": "https://app.turath.io/book/9568?print_page=1%2C44",
     "result": "same words"
   },
   "tahawi/pen": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [49],
+    "pages": [49, 50, 52, 53],
     "url": "https://app.turath.io/book/9568?print_page=1%2C49",
     "result": "same words"
   },
   "tahawi/missed": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [49],
+    "pages": [49, 50, 52, 53],
     "url": "https://app.turath.io/book/9568?print_page=1%2C49",
     "result": "same words"
   },
   "tahawi/faith": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [57],
+    "pages": [57, 60, 61, 62, 63, 64],
     "url": "https://app.turath.io/book/9568?print_page=1%2C57",
     "result": "same words"
   },
   "tahawi/hope": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [57],
+    "pages": [57, 60, 61, 62, 63, 64],
     "url": "https://app.turath.io/book/9568?print_page=1%2C57",
     "result": "nearly",
     "oursOnly": ["نرجو"]
@@ -135,7 +135,7 @@
   "tahawi/between": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [57],
+    "pages": [57, 60, 61, 62, 63, 64],
     "url": "https://app.turath.io/book/9568?print_page=1%2C57",
     "result": "same words"
   },
@@ -149,28 +149,28 @@
   "tahawi/balance": {
     "book": "متن العقيدة الطحاوية - شرح وتعليق الألباني",
     "vol": "1",
-    "pages": [84],
+    "pages": [84, 85, 86, 87, 88],
     "url": "https://app.turath.io/book/9568?print_page=1%2C84",
     "result": "same words"
   },
   "riyad/truth": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [50],
+    "pages": [50, 51, 52],
     "url": "https://app.turath.io/book/12014?print_page=1%2C50",
     "result": "same words"
   },
   "riyad/trust": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [231],
+    "pages": [231, 232],
     "url": "https://app.turath.io/book/12014?print_page=1%2C231",
     "result": "same words"
   },
   "riyad/anger": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [219],
+    "pages": [219, 220],
     "url": "https://app.turath.io/book/12014?print_page=1%2C219",
     "result": "same words"
   },
@@ -184,7 +184,7 @@
   "riyad/neighbour": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [126],
+    "pages": [126, 127],
     "url": "https://app.turath.io/book/12014?print_page=1%2C126",
     "result": "same words"
   },
@@ -198,14 +198,14 @@
   "riyad/brother": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [92],
+    "pages": [92, 93],
     "url": "https://app.turath.io/book/12014?print_page=1%2C92",
     "result": "same words"
   },
   "riyad/pillars": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [324],
+    "pages": [324, 325],
     "url": "https://app.turath.io/book/12014?print_page=1%2C324",
     "result": "same words"
   },
@@ -219,14 +219,14 @@
   "riyad/river": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [319],
+    "pages": [319, 320],
     "url": "https://app.turath.io/book/12014?print_page=1%2C319",
     "result": "same words"
   },
   "riyad/zakah": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [325],
+    "pages": [325, 326],
     "url": "https://app.turath.io/book/12014?print_page=1%2C325",
     "result": "same words"
   },
@@ -240,7 +240,7 @@
   "riyad/shield": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [351],
+    "pages": [351, 352],
     "url": "https://app.turath.io/book/12014?print_page=1%2C351",
     "result": "same words"
   },
@@ -261,14 +261,14 @@
   "riyad/pardon": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [210],
+    "pages": [210, 211],
     "url": "https://app.turath.io/book/12014?print_page=1%2C210",
     "result": "same words"
   },
   "riyad/firstBlow": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [28],
+    "pages": [28, 29],
     "url": "https://app.turath.io/book/2348?print_page=1%2C28",
     "result": "same words"
   },
@@ -289,21 +289,21 @@
   "riyad/backbiting": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [429],
+    "pages": [429, 430, 431],
     "url": "https://app.turath.io/book/12014?print_page=1%2C429",
     "result": "same words"
   },
   "riyad/table": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [243],
+    "pages": [243, 245],
     "url": "https://app.turath.io/book/12014?print_page=1%2C243",
     "result": "same words"
   },
   "riyad/fault": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [245],
+    "pages": [245, 246],
     "url": "https://app.turath.io/book/12014?print_page=1%2C245",
     "result": "same words"
   },
@@ -324,14 +324,14 @@
   "riyad/bite": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [123],
+    "pages": [123, 124],
     "url": "https://app.turath.io/book/12014?print_page=1%2C123",
     "result": "same words"
   },
   "riyad/mosque": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [326],
+    "pages": [326, 327],
     "url": "https://app.turath.io/book/2348?print_page=1%2C326",
     "result": "same words"
   },
@@ -345,14 +345,14 @@
   "riyad/greet": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [270],
+    "pages": [270, 271, 273],
     "url": "https://app.turath.io/book/12014?print_page=1%2C270",
     "result": "same words"
   },
   "riyad/rights": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [107],
+    "pages": [107, 108, 109],
     "url": "https://app.turath.io/book/12014?print_page=1%2C107",
     "result": "same words"
   },
@@ -366,28 +366,28 @@
   "riyad/home": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [211],
+    "pages": [211, 212],
     "url": "https://app.turath.io/book/12014?print_page=1%2C211",
     "result": "same words"
   },
   "riyad/cloak": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [219],
+    "pages": [219, 220],
     "url": "https://app.turath.io/book/12014?print_page=1%2C219",
     "result": "same words"
   },
   "riyad/easier": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [217],
+    "pages": [217, 218],
     "url": "https://app.turath.io/book/12014?print_page=1%2C217",
     "result": "same words"
   },
   "riyad/mountains": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [218],
+    "pages": [218, 219],
     "url": "https://app.turath.io/book/12014?print_page=1%2C218",
     "result": "same words"
   },
@@ -429,7 +429,7 @@
   "bukhari/read": {
     "book": "صحيح البخاري",
     "vol": "1",
-    "pages": [180],
+    "pages": [180, 181],
     "url": "https://app.turath.io/book/1284?print_page=1%2C180",
     "result": "same words"
   },
@@ -457,7 +457,7 @@
   "bukhari/suraqa": {
     "book": "صحيح البخاري",
     "vol": "5",
-    "pages": [153],
+    "pages": [153, 154, 155],
     "url": "https://app.turath.io/book/1284?print_page=5%2C153",
     "result": "same words"
   },
@@ -478,14 +478,14 @@
   "bukhari/half": {
     "book": "صحيح البخاري",
     "vol": "3",
-    "pages": [153],
+    "pages": [153, 154],
     "url": "https://app.turath.io/book/1284?print_page=3%2C153",
     "result": "same words"
   },
   "bukhari/pieces": {
     "book": "صحيح البخاري",
     "vol": "4",
-    "pages": [359],
+    "pages": [359, 360],
     "url": "https://app.turath.io/book/1376?print_page=4%2C359",
     "result": "same words"
   },
@@ -506,7 +506,7 @@
   "scholars/ayah": {
     "book": "تفسير القرطبي = الجامع لأحكام القرآن",
     "vol": "1",
-    "pages": [65],
+    "pages": [65, 66],
     "url": "https://app.turath.io/book/20855?print_page=1%2C65",
     "result": "nearly",
     "oursOnly": ["الذي"]
@@ -514,7 +514,7 @@
   "scholars/surah": {
     "book": "تفسير القرطبي = الجامع لأحكام القرآن",
     "vol": "1",
-    "pages": [65],
+    "pages": [65, 66],
     "url": "https://app.turath.io/book/20855?print_page=1%2C65",
     "result": "same words"
   },
@@ -549,7 +549,7 @@
   "scholars/halves": {
     "book": "تفسير القرطبي = الجامع لأحكام القرآن",
     "vol": "1",
-    "pages": [93],
+    "pages": [93, 94],
     "url": "https://app.turath.io/book/20855?print_page=1%2C93",
     "result": "same words"
   },
@@ -570,21 +570,21 @@
   "said/prostrate": {
     "book": "رياض الصالحين",
     "vol": "1",
-    "pages": [67],
+    "pages": [67, 68],
     "url": "https://app.turath.io/book/12014?print_page=1%2C67",
     "result": "same words"
   },
   "said/between": {
     "book": "الوسيط في المذهب",
     "vol": "2",
-    "pages": [139],
+    "pages": [139, 140, 141, 142, 143, 144, 145],
     "url": "https://app.turath.io/book/6128?print_page=2%2C139",
     "result": "same words"
   },
   "said/tashahhudMasud": {
     "book": "بداية المجتهد ونهاية المقتصد",
     "vol": "1",
-    "pages": [138],
+    "pages": [138, 139],
     "url": "https://app.turath.io/book/21739?print_page=1%2C138",
     "result": "same words"
   },
@@ -598,21 +598,21 @@
   "said/tashahhudUmar": {
     "book": "بداية المجتهد ونهاية المقتصد",
     "vol": "1",
-    "pages": [138],
+    "pages": [138, 139],
     "url": "https://app.turath.io/book/21739?print_page=1%2C138",
     "result": "same words"
   },
   "said/tashahhudAbbas": {
     "book": "بداية المجتهد ونهاية المقتصد",
     "vol": "1",
-    "pages": [138],
+    "pages": [138, 139],
     "url": "https://app.turath.io/book/21739?print_page=1%2C138",
     "result": "same words"
   },
   "said/riseMaliki": {
     "book": "الرسالة لابن أبي زيد القيرواني",
     "vol": "1",
-    "pages": [26],
+    "pages": [26, 27, 28],
     "url": "https://app.turath.io/book/11373?print_page=1%2C26",
     "result": "nearly",
     "bookOnly": ["ثم", "تقول"]
@@ -620,7 +620,7 @@
   "said/forgive": {
     "book": "زاد المستقنع في اختصار المقنع",
     "vol": "1",
-    "pages": [44],
+    "pages": [44, 45, 46],
     "url": "https://app.turath.io/book/11230?print_page=1%2C44",
     "result": "same words"
   }

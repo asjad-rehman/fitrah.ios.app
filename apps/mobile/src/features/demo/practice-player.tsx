@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Pressable, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { CAUTIONS } from '../../content/guides/hardship';
 import { PRACTICE_STEPS, SCHOOL_ORDER } from '../../content/guides/practice';
 import type { Guide, SourceRecord } from '../../content/contracts';
 import { haptic } from '../../design/feedback';
@@ -69,6 +70,7 @@ export function PracticePlayer({
   const { width, height } = useWindowDimensions();
   const { step: asked } = useLocalSearchParams<{ step?: string }>();
   const tone = PRACTICE_COLORS[guide.category];
+  const caution = CAUTIONS[guide.id];
   const [school, setSchool] = useState<School>(view.school);
   const [wear, setWear] = useState<Wear>(view.wear);
   const linked = Math.min(Math.max(1, Number(asked) || 1), guide.steps.length) - 1;
@@ -202,6 +204,12 @@ export function PracticePlayer({
               >{`For women: ${women}`}</Text>
             ) : null}
           </View>
+        ) : null}
+
+        {caution ? (
+          <Text style={styles.small} maxFontSizeMultiplier={1.6}>
+            {caution}
+          </Text>
         ) : null}
 
         {say ? (

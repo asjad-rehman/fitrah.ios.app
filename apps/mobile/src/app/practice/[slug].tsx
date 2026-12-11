@@ -1,6 +1,10 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
-import { mobileContentAdapter, PLANNED_PRACTICE_PATHWAYS } from '../../content/adapter';
+import {
+  CHANGED_PRACTICE_PATHWAYS,
+  mobileContentAdapter,
+  PLANNED_PRACTICE_PATHWAYS,
+} from '../../content/adapter';
 import { PRACTICE_STEPS } from '../../content/guides/practice';
 import { PRACTICE_COLORS, PracticeArt } from '../../design/practice-art';
 import { Title } from '../../design/text';
@@ -26,7 +30,10 @@ export default function PracticeGuideScreen() {
   const { state, updatePreferences, toggleRehearsedStep, textMultiplier } = useGuest();
 
   const sandboxEnabled = state.preferences.reviewSandboxEnabled;
-  const planned = PLANNED_PRACTICE_PATHWAYS.find((p) => p.slug === slug);
+  const planned = [...PLANNED_PRACTICE_PATHWAYS, ...CHANGED_PRACTICE_PATHWAYS].find(
+    (p) => p.slug === slug,
+  );
+  const cover = planned && 'cover' in planned ? planned.cover : undefined;
   const guide = slug
     ? mobileContentAdapter.getGuideBySlug(slug, { includeDraftSandbox: sandboxEnabled })
     : undefined;
@@ -38,7 +45,7 @@ export default function PracticeGuideScreen() {
     return (
       <Screen key="pending">
         <View style={[styles.hero, { backgroundColor: tone.fill, borderColor: tone.edge }]}>
-          <PracticeArt kind={kind} height={150} />
+          <PracticeArt kind={kind} cover={cover} height={150} />
           <View style={styles.heroText}>
             <Title size={28} header color="#FFFFFF">
               {planned?.title ?? 'Practice Guide'}

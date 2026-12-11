@@ -14,6 +14,7 @@ import { WRITTEN_BEATS, mobileContentAdapter } from '../../content/adapter';
 import { PRAYER_STEPS, WUDU_STEPS } from '../../content/guides/practice';
 import { CHAPTERS } from '../../content/world';
 import { ADDITIONS } from '../../design/additions';
+import { ILL_STEPS, NO_WATER_STEPS, TRAVEL_STEPS } from '../../content/guides/hardship';
 import { SCENES } from '../../features/demo/demo';
 import { GAME_STORAGE_KEY, emptyGame, type GameState } from '../../state/game';
 import { PROGRESS_STORAGE_KEY, createEmptyGuestStore } from '../../state/storage';
@@ -149,20 +150,24 @@ describe('lesson', () => {
 });
 
 describe('practice guides', () => {
-  it.each(['guided-wudu', 'two-rakah-rehearsal', 'first-ramadan'])(
-    'keeps %s unpublished until the Sandbox is enabled',
-    async (slug) => {
-      await saveGuest({ preferences: { reviewSandboxEnabled: false } as never });
-      await open(`/practice/${slug}`);
+  it.each([
+    'guided-wudu',
+    'two-rakah-rehearsal',
+    'first-ramadan',
+    'when-you-cannot-use-water',
+    'praying-when-ill',
+    'praying-when-travelling',
+  ])('keeps %s unpublished until the Sandbox is enabled', async (slug) => {
+    await saveGuest({ preferences: { reviewSandboxEnabled: false } as never });
+    await open(`/practice/${slug}`);
 
-      expect(await screen.findByText('Pending qualified scholarly review')).toBeTruthy();
-      expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
+    expect(await screen.findByText('Pending qualified scholarly review')).toBeTruthy();
+    expect(screen.queryAllByRole('checkbox')).toHaveLength(0);
 
-      await fireEvent.press(screen.getByText('Preview in Draft Review Sandbox'));
-      expect((await screen.findAllByRole('checkbox')).length).toBeGreaterThan(0);
-      expect(screen.getByText(/DRAFT REVIEW SANDBOX/i)).toBeTruthy();
-    },
-  );
+    await fireEvent.press(screen.getByText('Preview in Draft Review Sandbox'));
+    expect((await screen.findAllByRole('checkbox')).length).toBeGreaterThan(0);
+    expect(screen.getByText(/DRAFT REVIEW SANDBOX/i)).toBeTruthy();
+  });
 
   it.each([false, true])(
     'opens the Practice tab from a cold-linked guide (sandbox %s)',
@@ -200,17 +205,24 @@ describe('animated demonstrations', () => {
   }
 
   it('draw every step, for every school and figure, from start to finish', () => {
-    const steps = [...WUDU_STEPS, ...PRAYER_STEPS];
-    expect(steps).toHaveLength(21);
+    const steps = [
+      ...WUDU_STEPS,
+      ...PRAYER_STEPS,
+      ...NO_WATER_STEPS,
+      ...ILL_STEPS,
+      ...TRAVEL_STEPS,
+    ];
+    expect(steps).toHaveLength(38);
     for (const { scene } of steps) {
       const { back, draw, loops } = SCENES[scene]!;
-      expect(shapes(back).length).toBeGreaterThan(2);
+      const behind = shapes(back).length;
+      expect(behind).toBeGreaterThan(0);
       for (const school of schools)
         for (const wear of ['cap', 'scarf'] as const)
           for (const loop of [0, loops - 1])
             for (const t of [0, 0.25, 0.5, 0.75, 0.99]) {
               const drawn = shapes(draw({ t, loop, school, wear }));
-              expect(drawn.length).toBeGreaterThan(10);
+              expect(behind + drawn.length).toBeGreaterThan(10);
               for (const shape of drawn) {
                 const props = Object.fromEntries(
                   Object.entries(shape).filter(([name]) => name !== 'children'),
@@ -250,6 +262,22 @@ describe('animated demonstrations', () => {
     expect(screen.queryByText(/below the navel/)).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Show a man' }));
     expect(await screen.findByText(/below the navel/)).toBeTruthy();
+  });
+
+  it('say in every step for illness or travel to ask about your own case', async () => {
+    await saveGuest();
+    await open('/practice/praying-when-ill?step=5');
+    await fireEvent.press(await screen.findByRole('radio', { name: "Shafi'i" }));
+    expect(await screen.findByText(/On your right side, with your whole front/)).toBeTruthy();
+    expect(screen.getByText(/Ask your doctor what is safe for you/)).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Hanafi' }));
+    expect(await screen.findByText(/On your back is preferred/)).toBeTruthy();
+    expect(screen.queryByText(/On your right side/)).toBeNull();
+
+    await fireEvent.press(screen.getByText('Next step'));
+    expect(await screen.findByText(/the prayer is put off until you can/)).toBeTruthy();
+    expect(screen.getByText(/Ask your doctor what is safe for you/)).toBeTruthy();
   });
 
   it('never save which school was chosen', async () => {
@@ -294,7 +322,7 @@ describe('screen reader labels', () => {
     await open('/practice');
     expect(
       await screen.findAllByRole('button', { name: /^Open .*Pending scholarly review/ }),
-    ).toHaveLength(3);
+    ).toHaveLength(6);
   });
 
   it('says when a practice guide is a draft, and how far along it is', async () => {

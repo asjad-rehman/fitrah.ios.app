@@ -1,6 +1,7 @@
 import type { Guide, SourceRecord } from '../contracts';
 import { SAMPLE_DRAFT_CATALOG } from '../contracts';
 import { QURAN } from '../chapters/quranText';
+import { ILL_STEPS, NO_WATER_STEPS, TRAVEL_STEPS } from './hardship';
 import { SAID } from './saidText';
 
 export type School = 'hanafi' | 'maliki' | 'shafii' | 'hanbali';
@@ -79,7 +80,7 @@ const inPrint = (id: string, work: string, url: string): SourceRecord => ({
   id,
   type: 'scholarly',
   work,
-  locator: 'Description of the prayer. Printed edition read through Qaf, 11 December 2026.',
+  locator: 'Purification and prayer. Printed edition read through Qaf, 11 December 2026.',
   translationAttribution: 'Sabilo draft English. Not reviewed.',
   license: 'Classical text, public domain',
   url,
@@ -115,6 +116,21 @@ practiceSources.push(
     THAMAR,
     'Al-Thamar al-Dani, on the Risalah, by Salih al-Azhari, Maliki',
     'https://app.turath.io/book/7441',
+  ),
+  inPrint(
+    'src-nafrawi-fawakih',
+    'Al-Fawakih al-Dawani, on the Risalah, by al-Nafrawi (d. 1126 AH), Maliki',
+    'https://app.turath.io/book/21589',
+  ),
+  inPrint(
+    'src-malik-mudawwanah',
+    'Al-Mudawwanah, the answers of Malik (d. 179 AH), Maliki',
+    'https://app.turath.io/book/587',
+  ),
+  inPrint(
+    'src-nawawi-majmu',
+    "Al-Majmu', by al-Nawawi (d. 676 AH), Shafi'i",
+    'https://app.turath.io/book/2186',
   ),
 );
 
@@ -491,6 +507,11 @@ export const practiceGuides: Guide[] = [
   },
 ];
 
-export const PRACTICE_STEPS = new Map([...WUDU_STEPS, ...PRAYER_STEPS].map((s) => [s.id, s]));
+export const PRACTICE_STEPS = new Map(
+  [...WUDU_STEPS, ...PRAYER_STEPS, ...NO_WATER_STEPS, ...ILL_STEPS, ...TRAVEL_STEPS].map((s) => [
+    s.id,
+    s,
+  ]),
+);
 
 export const SCHOOL_ORDER: School[] = ['hanafi', 'maliki', 'shafii', 'hanbali'];
