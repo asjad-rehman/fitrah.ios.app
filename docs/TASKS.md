@@ -27,23 +27,23 @@ A first-time guest visitor opens Sabilo on a mobile or desktop viewport with zer
 - [ ] 2. **Milestone 1/2 — Design tokens, reusable components, responsive shell & guest onboarding** (Depends on: 1)
   - [x] 2.1 Implement `docs/DESIGN.md` CSS custom properties (`--color-canvas`, `--color-surface`, `--color-forest`, `--color-gold`, `--color-ink`, `--color-muted`, `--color-border`, `--color-error`, `--color-focus`, radii, spacing) and verify WCAG 2.2 AA contrast pairings.
   - [x] 2.2 Build reusable accessible components (`Button`, `Card`, `Progress`, `LessonStep`, `Choice`, `Feedback`, `SourceCitation`, `GuideStep`, `Navigation`, `Dialog`, `Notice`) covering default, hover, focus, disabled, loading, error, and success states with 44x44px minimum tap targets and `prefers-reduced-motion`.
-  - [ ] 2.3 Implement responsive shell (`Journey`, `Practice`, `Ask`, `Profile`) and guest onboarding with gentle starting points and zero religious-identity requirement.
+  - [x] 2.3 Implement responsive shell (`Journey`, `Practice`, `Ask`, `Profile`) and guest onboarding with gentle starting points and zero religious-identity requirement.
   - Acceptance: keyboard, 320px, 200% zoom, contrast, and reduced-motion smoke evidence.
-  - Evidence: Design system contrast & component unit tests (8/8) + 320px/1280px shell smoke (2/2) passed; guest onboarding pending Milestone 2.
+  - Evidence: Design system contrast & component unit tests (8/8) + onboarding/shell flow tests + 320px/390px/1280px Playwright smoke passed; 200% zoom matrix completes in Task 6.
 
-- [ ] 3. **Milestone 2 — Validated content schema, source records, versioning & publication gate** (Depends on: 1)
-  - [ ] 3.1 Define runtime-validated Zod schemas for `Stage`, `Lesson`, `Exercise`, `SourceRecord`, `Guide`, and `ReviewMetadata` with stable IDs and integer versions.
-  - [ ] 3.2 Implement `getPublishedCatalog()` / `getPublishedLessons()` / `getPublishedGuides()` filtering strictly to `published` items with complete human approval records.
-  - [ ] 3.3 Create clearly labeled non-published `draft` fixtures (no fabricated Quran/hadith locators or fake approvals) for Sandbox testing; add unit tests proving drafts never leak into public views and malformed data fails validation.
+- [x] 3. **Milestone 2 — Validated content schema, source records, versioning & publication gate** (Depends on: 1)
+  - [x] 3.1 Define runtime-validated Zod schemas for `Stage`, `Lesson`, `Exercise`, `SourceRecord`, `Guide`, and `ReviewMetadata` with stable IDs and integer versions.
+  - [x] 3.2 Implement `getPublishedCatalog()` / `getPublishedLessons()` / `getPublishedGuides()` filtering strictly to `published` items with complete human approval records.
+  - [x] 3.3 Create clearly labeled non-published `draft` fixtures (no fabricated Quran/hadith locators or fake approvals) for Sandbox testing; add unit tests proving drafts never leak into public views and malformed data fails validation.
   - Acceptance: drafts cannot appear in public views; malformed content fails checks.
-  - Evidence: _Pending verification._
+  - Evidence: `tests/unit/contentGate.test.ts` (6/6 passed) + `tests/unit/lessonFlow.test.tsx` (2/2 passed) verifying 0 drafts leak into `getPublishedCatalog()` and malformed/unreviewed `published` items throw validation errors.
 
 - [ ] 4. **Milestone 2 — Complete lesson player, exercise feedback, local progress & corrupt-data recovery** (Depends on: 2, 3)
-  - [ ] 4.1 Build interactive micro-lesson player (`LessonStep`, RTL Arabic blocks, comprehension `Choice`, gentle constructive `Feedback`, `SourceCitation`).
-  - [ ] 4.2 Implement versioned `localStorage` guest progress (`schemaVersion`, `anonymousId`, `lessonId`, `lessonVersion`, `currentStepIndex`, `completedAt`, `reviewDueAt`), refresh/resume, corrupt-data quarantine/recovery, and idempotent merge helper.
-  - [ ] 4.3 Add Profile inspection/reset controls and explicit Draft Review Sandbox toggle with persistent non-authoritative banner.
+  - [x] 4.1 Build interactive micro-lesson player (`LessonStep`, RTL Arabic blocks, comprehension `Choice`, gentle constructive `Feedback`, `SourceCitation`).
+  - [x] 4.2 Implement versioned `localStorage` guest progress (`schemaVersion`, `anonymousId`, `lessonId`, `lessonVersion`, `currentStepIndex`, `completedAt`, `reviewDueAt`), refresh/resume, corrupt-data quarantine/recovery, and idempotent merge helper.
+  - [x] 4.3 Add Profile inspection/reset controls and explicit Draft Review Sandbox toggle with persistent non-authoritative banner.
   - Acceptance: real guest end-to-end path verified in unit tests and browser; qualified human review still required before promoting any lesson to `published`.
-  - Evidence: _Pending verification._
+  - Evidence: `tests/unit/guestProgress.test.ts` (5/5 passed), `tests/unit/lessonFlow.test.tsx` (2/2 passed), and Playwright Chrome e2e (`tests/e2e/smoke.spec.ts` 3/3 passed including mid-lesson refresh/resume and corrupt JSON recovery). Top-level item stays open until human scholarly review approves a published lesson.
 
 - [ ] 5. **Milestone 3 — Direct wudu & salah rehearsal, First Ramadan pathway & Ask unavailable state** (Depends on: 2, 3, 4; religious publication depends on human review per guide)
   - [ ] 5.1 Build `Practice` destination directly reachable from navigation with zero stage-unlock prerequisites, hosting Wudu and 2-Rakah Salah step-by-step rehearsal (`GuideStep`, explicit school-of-thought scope labels, draft-fixture gate notices).
@@ -68,9 +68,10 @@ A first-time guest visitor opens Sabilo on a mobile or desktop viewport with zer
 
 ## Verification log
 
-| Date       | Milestone / Scope                           | Commands & Results                                                                                                       | Browser / Viewport Evidence                                                          | Religious Review Status        | Blockers / Notes                                                                       |
-| ---------- | ------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------ | ------------------------------ | -------------------------------------------------------------------------------------- |
-| 2026-12-10 | Baseline rails (`main` @ `ee43aae`)         | `python3 tools/check-rails.py` -> passed                                                                                 | N/A (specs only)                                                                     | `BLOCKED_PENDING_HUMAN_REVIEW` | No credentials, paid services, or religious approvals supplied                         |
-| 2026-12-10 | Milestone 1 (`feat/milestone-1-foundation`) | `npm run check` (rails, eslint, prettier, tsc, vitest 8/8, vite PWA build) -> passed; `npm run test:e2e` (2/2) -> passed | Google Chrome headless at 320x640 & 1280x800, keyboard nav, reduced motion -> passed | `BLOCKED_PENDING_HUMAN_REVIEW` | Public views show publication gate; onboarding/lesson/practice/Ramadan follow in M2–M3 |
+| Date       | Milestone / Scope                               | Commands & Results                                                                                                         | Browser / Viewport Evidence                                                                                                                           | Religious Review Status        | Blockers / Notes                                                                               |
+| ---------- | ----------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------ | ---------------------------------------------------------------------------------------------- |
+| 2026-12-10 | Baseline rails (`main` @ `ee43aae`)             | `python3 tools/check-rails.py` -> passed                                                                                   | N/A (specs only)                                                                                                                                      | `BLOCKED_PENDING_HUMAN_REVIEW` | No credentials, paid services, or religious approvals supplied                                 |
+| 2026-12-10 | Milestone 1 (`feat/milestone-1-foundation`)     | `npm run check` (rails, eslint, prettier, tsc, vitest 8/8, vite PWA build) -> passed; `npm run test:e2e` (2/2) -> passed   | Google Chrome headless at 320x640 & 1280x800, keyboard nav, reduced motion -> passed                                                                  | `BLOCKED_PENDING_HUMAN_REVIEW` | Public views show publication gate; onboarding/lesson/practice/Ramadan follow in M2–M3         |
+| 2026-12-10 | Milestone 2 (`feat/milestone-2-guest-learning`) | `npm run check` (rails, eslint, prettier, tsc, vitest 21/21, vite PWA build) -> passed; `npm run test:e2e` (3/3) -> passed | Google Chrome headless at 320x640, 390x844 & 1280x800: onboarding, draft sandbox lesson, feedback, refresh/resume, corrupt storage recovery -> passed | `BLOCKED_PENDING_HUMAN_REVIEW` | Draft lessons strictly excluded from public views; Practice/Ramadan direct guides follow in M3 |
 
 Internal target noted in the original plan: Dec 13, 2026, 7 PM Central, subject to organizer confirmation. Verify current competition rules and deadline before committing to a launch date. No task above is represented as completed until evidence is recorded.

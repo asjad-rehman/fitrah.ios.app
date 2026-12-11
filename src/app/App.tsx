@@ -1,12 +1,86 @@
-import { useState } from 'react';
-import { Button, Card, Navigation, Notice, type NavDestination } from '../design/components';
+import { useCallback, useState } from 'react';
+import { draftCatalog, type Lesson } from '../content';
+import { Card, Navigation, Notice, type NavDestination } from '../design/components';
+import { JourneyView } from '../features/journey';
+import { LessonPlayer } from '../features/lessons';
+import {
+  loadGuestPreferences,
+  saveGuestPreferences,
+  type GuestPreferences,
+  type StartingPointOption,
+} from '../features/onboarding';
+import { ProfileView } from '../features/profile';
+import {
+  clearGuestProgress,
+  getLessonProgress,
+  loadGuestProgress,
+  upsertLessonProgress,
+  type GuestProgressStore,
+  type LessonProgressRecord,
+} from '../features/progress';
 
 /**
- * Root Sabilo PWA shell (Milestone 1 foundation).
- * Feature modules for Journey, Practice, Ask, and Profile plug into these routes.
+ * Root Sabilo PWA shell connecting guest onboarding, content publication gate,
+ * lesson player, versioned local progress, and direct navigation.
  */
 export function App() {
   const [destination, setDestination] = useState<NavDestination>('journey');
+  const [preferences, setPreferences] = useState<GuestPreferences>(() => loadGuestPreferences());
+  const [progressResult, setProgressResult] = useState(() => loadGuestProgress());
+  const [activeLesson, setActiveLesson] = useState<Lesson | null>(null);
+
+  const progress: GuestProgressStore = progressResult.store;
+
+  const handleChooseStartingPoint = useCallback((option: StartingPointOption) => {
+    setPreferences((prev) =>
+      saveGuestPreferences({
+        ...prev,
+        startingPoint: option.id,
+        onboardingCompleted: true,
+      }),
+    );
+    if (option.destination === 'practice') {
+      setActiveLesson(null);
+      setDestination('practice');
+    }
+  }, []);
+
+  const handleToggleSandbox = useCallback((enabled: boolean) => {
+    setPreferences((prev) =>
+      saveGuestPreferences({
+        ...prev,
+        draftSandboxEnabled: enabled,
+      }),
+    );
+    if (!enabled) {
+      setActiveLesson(null);
+    }
+  }, []);
+
+  const handleSaveLessonProgress = useCallback((record: LessonProgressRecord) => {
+    setProgressResult((prev) => ({
+      recoveryNotice: prev.recoveryNotice,
+      store: upsertLessonProgress(prev.store, record),
+    }));
+  }, []);
+
+  const handleResetProgress = useCallback(() => {
+    const fresh = clearGuestProgress();
+    setProgressResult({ store: fresh, recoveryNotice: null });
+    setActiveLesson(null);
+  }, []);
+
+  const handleNavigate = useCallback((next: NavDestination) => {
+    setActiveLesson(null);
+    setDestination(next);
+  }, []);
+
+  const activeLessonExercises = activeLesson
+    ? draftCatalog.exercises.filter((ex) => activeLesson.exerciseIds.includes(ex.id))
+    : [];
+  const activeLessonSources = activeLesson
+    ? draftCatalog.sources.filter((src) => activeLesson.sourceIds.includes(src.id))
+    : [];
 
   return (
     <div className="min-h-dvh bg-[var(--color-canvas)] pb-24 text-[var(--color-ink)] md:pb-12">
@@ -29,7 +103,7 @@ export function App() {
             </div>
           </div>
 
-          <Navigation active={destination} onNavigate={setDestination} askAvailable={false} />
+          <Navigation active={destination} onNavigate={handleNavigate} askAvailable={false} />
         </div>
       </header>
 
@@ -38,43 +112,60 @@ export function App() {
         tabIndex={-1}
         className="mx-auto max-w-4xl space-y-6 px-4 py-6 outline-none sm:px-6 sm:py-8 lg:px-8"
       >
-        {destination === 'journey' ? (
-          <section aria-labelledby="journey-heading" className="space-y-4">
-            <h1 id="journey-heading" className="text-2xl font-bold sm:text-3xl">
-              Your learning journey
-            </h1>
-            <Card padding="lg" tone="accent" className="sabilo-measure space-y-3">
-              <p className="text-base leading-relaxed">
-                Sabilo welcomes people exploring Islam, new Muslims, and returning learners at a
-                calm, respectful pace—without requiring an account or declaration of religion.
-              </p>
-              <div className="flex flex-wrap gap-3 pt-1">
-                <Button onClick={() => setDestination('practice')}>Open Practice Guides</Button>
-                <Button variant="secondary" onClick={() => setDestination('profile')}>
-                  Guest Settings
-                </Button>
-              </div>
-            </Card>
-            <Notice tone="draft" title="Content publication gate active">
-              Authoritative lessons require qualified human scholarly review before publication.
-              Guest lesson flows and draft preview tools are scheduled in the next milestone.
-            </Notice>
-          </section>
+        {progressResult.recoveryNotice ? (
+          <Notice
+            tone="warning"
+            title="Local progress recovered"
+            action={
+              <button
+                type="button"
+                onClick={() => setProgressResult((prev) => ({ ...prev, recoveryNotice: null }))}
+                className="min-h-[44px] text-sm font-semibold text-[var(--color-forest)] underline underline-offset-4"
+              >
+                Dismiss notice
+              </button>
+            }
+          >
+            {progressResult.recoveryNotice}
+          </Notice>
+        ) : null}
+
+        {destination === 'journey' && activeLesson ? (
+          <LessonPlayer
+            lesson={activeLesson}
+            exercises={activeLessonExercises}
+            sources={activeLessonSources}
+            initialProgress={getLessonProgress(progress, activeLesson.id, activeLesson.version)}
+            onSaveProgress={handleSaveLessonProgress}
+            onBack={() => setActiveLesson(null)}
+          />
+        ) : null}
+
+        {destination === 'journey' && !activeLesson ? (
+          <JourneyView
+            catalog={draftCatalog}
+            preferences={preferences}
+            progress={progress}
+            onChooseStartingPoint={handleChooseStartingPoint}
+            onToggleSandbox={handleToggleSandbox}
+            onOpenLesson={(lesson) => setActiveLesson(lesson)}
+            onOpenPractice={() => setDestination('practice')}
+          />
         ) : null}
 
         {destination === 'practice' ? (
           <section aria-labelledby="practice-heading" className="space-y-4">
             <h1 id="practice-heading" className="text-2xl font-bold sm:text-3xl">
-              Practice & direct guides
+              Practice &amp; direct guides
             </h1>
             <Card padding="lg" className="sabilo-measure space-y-3">
               <p className="text-base leading-relaxed">
                 Wudu, prayer rehearsal, and first Ramadan essentials are always directly reachable
                 from here without unlocking earlier stages.
               </p>
-              <Notice tone="info" title="Guides pending scholarly review">
-                Step-by-step rehearsal guides are being wired to the validated content gate so
-                school-specific differences and verified sources are always explicit.
+              <Notice tone="info" title="Direct rehearsal guides arriving in Milestone 3">
+                Guided wudu, two-rakah prayer rehearsal, and the First Ramadan pathway are wired to
+                the validated content schema and will appear in the next PR.
               </Notice>
             </Card>
           </section>
@@ -93,17 +184,13 @@ export function App() {
         ) : null}
 
         {destination === 'profile' ? (
-          <section aria-labelledby="profile-heading" className="space-y-4">
-            <h1 id="profile-heading" className="text-2xl font-bold sm:text-3xl">
-              Guest profile &amp; preferences
-            </h1>
-            <Card padding="lg" className="sabilo-measure space-y-3">
-              <p className="text-base leading-relaxed">
-                You are browsing as a guest. Progress stays on this device with no account or
-                personal disclosure required.
-              </p>
-            </Card>
-          </section>
+          <ProfileView
+            preferences={preferences}
+            progress={progress}
+            onChooseStartingPoint={handleChooseStartingPoint}
+            onToggleSandbox={handleToggleSandbox}
+            onResetProgress={handleResetProgress}
+          />
         ) : null}
       </main>
     </div>
