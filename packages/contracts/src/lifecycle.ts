@@ -1,3 +1,4 @@
+import { projectWithdrawalNotices } from './publicationGate';
 import {
   computeGuideIntegrityHash,
   computeLessonIntegrityHash,
@@ -14,7 +15,6 @@ import {
   type Lesson,
   type PublishedCatalogResponse,
   type SourceRecord,
-  type WithdrawnContentNotice,
 } from './types';
 
 export const LIFECYCLE_ACTOR_ROLES = [
@@ -441,38 +441,7 @@ export async function projectPublishedCatalogVerified(
     .map((id) => sourceMap.get(id))
     .filter((source): source is SourceRecord => source !== undefined);
 
-  const withdrawnNotices: WithdrawnContentNotice[] = [
-    ...catalog.lessons
-      .filter((l) => l.status === 'withdrawn' || l.status === 'superseded')
-      .map((l): WithdrawnContentNotice => ({
-        contentType: 'lesson',
-        id: l.id,
-        slug: l.slug,
-        version: l.version,
-        status: l.status === 'superseded' ? 'superseded' : 'withdrawn',
-        ...(l.supersededByVersion !== undefined
-          ? { supersededByVersion: l.supersededByVersion }
-          : {}),
-        ...(l.withdrawnAt ? { withdrawnAt: l.withdrawnAt } : {}),
-        ...(l.withdrawalReason ? { reason: l.withdrawalReason } : {}),
-        ...(l.correctionNote ? { correctionNote: l.correctionNote } : {}),
-      })),
-    ...catalog.guides
-      .filter((g) => g.status === 'withdrawn' || g.status === 'superseded')
-      .map((g): WithdrawnContentNotice => ({
-        contentType: 'guide',
-        id: g.id,
-        slug: g.slug,
-        version: g.version,
-        status: g.status === 'superseded' ? 'superseded' : 'withdrawn',
-        ...(g.supersededByVersion !== undefined
-          ? { supersededByVersion: g.supersededByVersion }
-          : {}),
-        ...(g.withdrawnAt ? { withdrawnAt: g.withdrawnAt } : {}),
-        ...(g.withdrawalReason ? { reason: g.withdrawalReason } : {}),
-        ...(g.correctionNote ? { correctionNote: g.correctionNote } : {}),
-      })),
-  ];
+  const withdrawnNotices = projectWithdrawalNotices(catalog);
 
   return {
     catalog: {

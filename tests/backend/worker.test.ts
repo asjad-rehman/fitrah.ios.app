@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest';
 import {
   CONTRACT_VERSION,
   SAMPLE_DRAFT_CATALOG,
-  createSyntheticTestCatalog,
+  createSealedSyntheticTestCatalog,
   type AskSuccessResponse,
 } from '../../packages/contracts/src';
 import { FixedWindowRateLimiter, createWorkerApp } from '../../worker/src';
@@ -220,7 +220,7 @@ describe('Worker API & publication gate', () => {
   });
 
   it('verifies citation fields, abstains on mismatches, and times out a never-settling retriever', async () => {
-    const testCatalog = createSyntheticTestCatalog();
+    const testCatalog = await createSealedSyntheticTestCatalog();
 
     // 1. Unknown sourceId -> abstain
     const appWithBadCitations = createWorkerApp({

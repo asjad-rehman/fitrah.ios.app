@@ -33,6 +33,7 @@ export function createSyntheticPrincipalResolver(
     const match = /^Bearer\s+(.+)$/i.exec(authHeader.trim());
     if (!match) return null;
     const token = match[1]!.trim();
+    if (!Object.hasOwn(tokensToUserIds, token)) return null;
     const userId = tokensToUserIds[token];
     if (!userId) return null;
     return {

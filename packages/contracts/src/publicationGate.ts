@@ -116,38 +116,7 @@ export function projectPublishedCatalog(
     .map((id) => sourceMap.get(id))
     .filter((source): source is SourceRecord => source !== undefined);
 
-  const withdrawnNotices: WithdrawnContentNotice[] = [
-    ...catalog.lessons
-      .filter((l) => l.status === 'withdrawn' || l.status === 'superseded')
-      .map((l): WithdrawnContentNotice => ({
-        contentType: 'lesson',
-        id: l.id,
-        slug: l.slug,
-        version: l.version,
-        status: l.status === 'superseded' ? 'superseded' : 'withdrawn',
-        ...(l.supersededByVersion !== undefined
-          ? { supersededByVersion: l.supersededByVersion }
-          : {}),
-        ...(l.withdrawnAt ? { withdrawnAt: l.withdrawnAt } : {}),
-        ...(l.withdrawalReason ? { reason: l.withdrawalReason } : {}),
-        ...(l.correctionNote ? { correctionNote: l.correctionNote } : {}),
-      })),
-    ...catalog.guides
-      .filter((g) => g.status === 'withdrawn' || g.status === 'superseded')
-      .map((g): WithdrawnContentNotice => ({
-        contentType: 'guide',
-        id: g.id,
-        slug: g.slug,
-        version: g.version,
-        status: g.status === 'superseded' ? 'superseded' : 'withdrawn',
-        ...(g.supersededByVersion !== undefined
-          ? { supersededByVersion: g.supersededByVersion }
-          : {}),
-        ...(g.withdrawnAt ? { withdrawnAt: g.withdrawnAt } : {}),
-        ...(g.withdrawalReason ? { reason: g.withdrawalReason } : {}),
-        ...(g.correctionNote ? { correctionNote: g.correctionNote } : {}),
-      })),
-  ];
+  const withdrawnNotices = projectWithdrawalNotices(catalog);
 
   return {
     contractVersion: CONTRACT_VERSION,
@@ -190,4 +159,36 @@ export function indexCatalogResponse(response: PublishedCatalogResponse): Catalo
     exercisesById: new Map(response.exercises.map((e) => [e.id, e] as const)),
     sourcesById: new Map(response.sources.map((s) => [s.id, s] as const)),
   };
+}
+
+export function projectWithdrawalNotices(catalog: ContentCatalog): WithdrawnContentNotice[] {
+  const notices = [
+    ...catalog.lessons
+      .filter((l) => l.status === 'withdrawn' || l.status === 'superseded')
+      .map((l): WithdrawnContentNotice => ({
+        contentType: 'lesson',
+        id: l.id,
+        slug: l.slug,
+        version: l.version,
+        status: l.status === 'superseded' ? 'superseded' : 'withdrawn',
+        ...(l.supersededByVersion !== undefined
+          ? { supersededByVersion: l.supersededByVersion }
+          : {}),
+        ...(l.withdrawnAt ? { withdrawnAt: l.withdrawnAt } : {}),
+      })),
+    ...catalog.guides
+      .filter((g) => g.status === 'withdrawn' || g.status === 'superseded')
+      .map((g): WithdrawnContentNotice => ({
+        contentType: 'guide',
+        id: g.id,
+        slug: g.slug,
+        version: g.version,
+        status: g.status === 'superseded' ? 'superseded' : 'withdrawn',
+        ...(g.supersededByVersion !== undefined
+          ? { supersededByVersion: g.supersededByVersion }
+          : {}),
+        ...(g.withdrawnAt ? { withdrawnAt: g.withdrawnAt } : {}),
+      })),
+  ];
+  return notices.sort((a, b) => a.id.localeCompare(b.id) || a.version - b.version);
 }

@@ -90,8 +90,8 @@ as $$
     l.status,
     l.superseded_by_version,
     l.withdrawn_at,
-    l.withdrawal_reason as reason,
-    l.correction_note
+    null::text as reason,
+    null::text as correction_note
   from public.lessons l
   where l.status in ('withdrawn', 'superseded')
   union all
@@ -103,8 +103,8 @@ as $$
     g.status,
     g.superseded_by_version,
     g.withdrawn_at,
-    g.withdrawal_reason as reason,
-    g.correction_note
+    null::text as reason,
+    null::text as correction_note
   from public.guides g
   where g.status in ('withdrawn', 'superseded')
   order by content_type, slug, version;

@@ -4,6 +4,7 @@ import {
   SAMPLE_EMPTY_PUBLISHED_CATALOG_RESPONSE,
   checkContractCompatibility,
   createSealedSyntheticTestCatalog,
+  createSyntheticTestCatalog,
   parseCompatibleCatalogResponse,
   projectPublishedCatalog,
   validatePublishedCatalogResponse,
@@ -123,6 +124,13 @@ describe('Worker Security, Cache Invalidation & Real TCP HTTP Edge Cases (Sectio
     expect(spoofed.status).toBe(429);
   });
 
+  it('excludes unsealed published content by default', async () => {
+    const app = createWorkerApp({ catalog: createSyntheticTestCatalog() });
+    const res = await app.fetch(new Request('https://sabilo.example/api/catalog'));
+    expect(res.status).toBe(200);
+    expect(await res.json()).toMatchObject({ lessons: [], guides: [], exercises: [], sources: [] });
+  });
+
   it('enforces ETag / If-None-Match 304 and invalidates ETag + tightens max-age on withdrawal', async () => {
     const sealed = await createSealedSyntheticTestCatalog();
     const activeApp = createWorkerApp({ catalog: sealed, catalogMaxAgeSeconds: 60 });
@@ -147,7 +155,8 @@ describe('Worker Security, Cache Invalidation & Real TCP HTTP Edge Cases (Sectio
       ...withdrawnCatalog.lessons[0]!,
       status: 'withdrawn',
       withdrawnAt: '2026-12-10T21:00:00Z',
-      withdrawalReason: 'Withdrawn in test.',
+      withdrawalReason: 'private reason',
+      correctionNote: 'private correction',
       review: {
         ...withdrawnCatalog.lessons[0]!.review,
         decision: 'withdrawn',
@@ -162,6 +171,9 @@ describe('Worker Security, Cache Invalidation & Real TCP HTTP Edge Cases (Sectio
     expect(res2.status).toBe(200);
     expect(res2.headers.get('etag')).not.toBe(etag1);
     expect(res2.headers.get('cache-control')).toBe('public, max-age=15, must-revalidate');
+    const wire = await res2.text();
+    expect(wire).not.toContain('private reason');
+    expect(wire).not.toContain('private correction');
     const body2 = projectPublishedCatalog(withdrawnCatalog);
     expect(body2.lessons).toHaveLength(0);
   });

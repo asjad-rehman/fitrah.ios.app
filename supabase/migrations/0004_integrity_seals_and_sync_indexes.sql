@@ -92,47 +92,37 @@ begin
   )
   on conflict (user_id, lesson_id, lesson_version)
   do update set
-    status = case
-      when public.user_progress.status = 'completed' or excluded.status = 'completed' then 'completed'
-      else 'in_progress'
-    end,
-    current_step_index = case
-      when excluded.updated_at > public.user_progress.updated_at then excluded.current_step_index
-      when excluded.updated_at = public.user_progress.updated_at
-        and excluded.current_step_index > public.user_progress.current_step_index
-        then excluded.current_step_index
-      else public.user_progress.current_step_index
-    end,
-    selected_option_id = coalesce(
-      case
-        when excluded.updated_at > public.user_progress.updated_at then excluded.selected_option_id
-        when excluded.updated_at = public.user_progress.updated_at
-          and coalesce(excluded.selected_option_id, '') > coalesce(public.user_progress.selected_option_id, '')
-          then excluded.selected_option_id
-        else public.user_progress.selected_option_id
-      end,
-      public.user_progress.selected_option_id,
-      excluded.selected_option_id
-    ),
-    updated_at = greatest(public.user_progress.updated_at, excluded.updated_at),
-    completed_at = case
-      when public.user_progress.completed_at is null then excluded.completed_at
-      when excluded.completed_at is null then public.user_progress.completed_at
-      else greatest(public.user_progress.completed_at, excluded.completed_at)
-    end,
-    review_due_at = coalesce(
-      case
-        when excluded.updated_at > public.user_progress.updated_at then excluded.review_due_at
-        when excluded.updated_at = public.user_progress.updated_at
-          and coalesce(excluded.review_due_at, '1970-01-01T00:00:00Z'::timestamptz)
-            >= coalesce(public.user_progress.review_due_at, '1970-01-01T00:00:00Z'::timestamptz)
-          then excluded.review_due_at
-        else public.user_progress.review_due_at
-      end,
-      public.user_progress.review_due_at,
-      excluded.review_due_at
-    )
+    status = excluded.status,
+    current_step_index = excluded.current_step_index,
+    selected_option_id = excluded.selected_option_id,
+    updated_at = excluded.updated_at,
+    completed_at = excluded.completed_at,
+    review_due_at = excluded.review_due_at
+  where (
+    (excluded.status = 'completed'),
+    date_trunc('milliseconds', case when excluded.status = 'completed'
+      then coalesce(excluded.completed_at, excluded.updated_at) else excluded.updated_at end),
+    excluded.current_step_index,
+    coalesce(excluded.selected_option_id, '') collate "C",
+    coalesce(date_trunc('milliseconds', excluded.review_due_at), '-infinity'::timestamptz),
+    date_trunc('milliseconds', excluded.updated_at),
+    coalesce(date_trunc('milliseconds', excluded.completed_at), '-infinity'::timestamptz)
+  ) > (
+    (public.user_progress.status = 'completed'),
+    date_trunc('milliseconds', case when public.user_progress.status = 'completed'
+      then coalesce(public.user_progress.completed_at, public.user_progress.updated_at) else public.user_progress.updated_at end),
+    public.user_progress.current_step_index,
+    coalesce(public.user_progress.selected_option_id, '') collate "C",
+    coalesce(date_trunc('milliseconds', public.user_progress.review_due_at), '-infinity'::timestamptz),
+    date_trunc('milliseconds', public.user_progress.updated_at),
+    coalesce(date_trunc('milliseconds', public.user_progress.completed_at), '-infinity'::timestamptz)
+  )
   returning * into v_row;
+
+  if not found then
+    select * into strict v_row from public.user_progress
+    where user_id = v_user_id and lesson_id = p_lesson_id and lesson_version = p_lesson_version;
+  end if;
 
   return v_row;
 end;

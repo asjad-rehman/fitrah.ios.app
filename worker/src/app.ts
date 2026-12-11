@@ -260,7 +260,7 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
   const trustProxyHeaders: TrustProxyHeadersMode = options.trustProxyHeaders ?? 'cloudflare';
   const allowedCorsOrigins = options.allowedCorsOrigins;
   const catalogMaxAgeSeconds = options.catalogMaxAgeSeconds ?? 60;
-  const requireIntegritySeal = options.requireIntegritySeal ?? false;
+  const requireIntegritySeal = options.requireIntegritySeal ?? true;
   const now = options.now ?? (() => new Date());
   const generateRequestId = options.generateRequestId ?? defaultRequestId;
 

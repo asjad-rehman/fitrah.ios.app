@@ -4,7 +4,11 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { SAMPLE_DRAFT_CATALOG, type LessonProgressRecord } from '../../packages/contracts/src';
+import {
+  mergeProgressRecords,
+  SAMPLE_DRAFT_CATALOG,
+  type LessonProgressRecord,
+} from '../../packages/contracts/src';
 import { createWorkerApp } from '../../worker/src/app';
 import {
   createPostgresProgressSyncRepository,
@@ -459,6 +463,8 @@ describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
         select 'notice:' || id || ':' || status || ':' || superseded_by_version
           from public.get_content_withdrawal_notices()
           where id = 'lesson-published';
+        select 'editorial_notes:' || count(*) from public.get_content_withdrawal_notices()
+          where reason is not null or correction_note is not null;
         commit;
       `,
       )
@@ -466,6 +472,7 @@ describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
         .split('\n');
       expect(afterRevisionAnon).toContain('lessons:lesson-published-v2');
       expect(afterRevisionAnon).toContain('notice:lesson-published:superseded:2');
+      expect(afterRevisionAnon).toContain('editorial_notes:0');
 
       // Withdraw v2 -> public access removed while userA progress remains intact
       psql(
@@ -687,6 +694,40 @@ describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
           return JSON.parse(out) as PostgresProgressRow[];
         },
       };
+
+      const pgRepository = createPostgresProgressSyncRepository(pgExecutor);
+      const userId = '11111111-1111-1111-1111-111111111111';
+      const complete = {
+        lessonId: 'parity',
+        lessonVersion: 1,
+        status: 'completed',
+        currentStepIndex: 3,
+        selectedOptionId: 'z',
+        updatedAt: '2026-12-10T10:00:00.000Z',
+        completedAt: '2026-12-10T10:00:00.000Z',
+      } satisfies LessonProgressRecord;
+      const newerPartial = {
+        lessonId: 'parity',
+        lessonVersion: 1,
+        status: 'in_progress',
+        currentStepIndex: 1,
+        updatedAt: '2026-12-10T11:00:00.000Z',
+      } satisfies LessonProgressRecord;
+      const tied = { ...complete, currentStepIndex: 4, selectedOptionId: 'a' };
+      for (const [index, pair] of [
+        [complete, newerPartial],
+        [newerPartial, complete],
+        [complete, tied],
+        [tied, complete],
+      ].entries()) {
+        const [first, second] = pair.map((record) => ({ ...record, lessonId: 'parity-' + index }));
+        await pgRepository.syncProgressBatch(userId, [first!]);
+        const expected = mergeProgressRecords([first!], [second!])[0];
+        for (let attempt = 0; attempt < 2; attempt += 1) {
+          const records = await pgRepository.syncProgressBatch(userId, [second!]);
+          expect(records.find((record) => record.lessonId === first!.lessonId)).toEqual(expected);
+        }
+      }
 
       // Execute HTTP POST /api/progress/sync -> PostgreSQL against seeded UUIDv4 user
       const pgWorkerApp = createWorkerApp({

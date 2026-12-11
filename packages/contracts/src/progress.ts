@@ -5,6 +5,17 @@ function recordKey(lessonId: string, lessonVersion: number): string {
   return `${lessonId}::v${lessonVersion}`;
 }
 
+// PostgreSQL's C collation compares UTF-8 in Unicode code point order.
+function compareOptionIds(a: string, b: string): number {
+  const left = Array.from(a);
+  const right = Array.from(b);
+  for (let index = 0; index < Math.min(left.length, right.length); index += 1) {
+    const difference = left[index]!.codePointAt(0)! - right[index]!.codePointAt(0)!;
+    if (difference !== 0) return difference;
+  }
+  return left.length - right.length;
+}
+
 function pickPreferredRecord(
   a: LessonProgressRecord,
   b: LessonProgressRecord,
@@ -27,10 +38,17 @@ function pickPreferredRecord(
   }
   const optA = a.selectedOptionId ?? '';
   const optB = b.selectedOptionId ?? '';
-  if (optA !== optB) {
-    return optB > optA ? b : a;
-  }
-  return (b.reviewDueAt ?? '') > (a.reviewDueAt ?? '') ? b : a;
+  const optionOrder = compareOptionIds(optB, optA);
+  if (optionOrder !== 0) return optionOrder > 0 ? b : a;
+
+  const optionalTime = (value?: string) => (value ? Date.parse(value) : -Infinity);
+  const reviewA = optionalTime(a.reviewDueAt);
+  const reviewB = optionalTime(b.reviewDueAt);
+  if (reviewA !== reviewB) return reviewB > reviewA ? b : a;
+  const updatedA = Date.parse(a.updatedAt);
+  const updatedB = Date.parse(b.updatedAt);
+  if (updatedA !== updatedB) return updatedB > updatedA ? b : a;
+  return optionalTime(b.completedAt) > optionalTime(a.completedAt) ? b : a;
 }
 
 export function deduplicateProgressRecords(

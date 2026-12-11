@@ -16,8 +16,8 @@ Use stable string IDs and positive integer versions. Stage: `id`, `slug`, `order
 Revision & withdrawal rules:
 - At most one `published` version per `slug` is allowed at any time.
 - Replacing a published version marks the old version `superseded` with `supersededByVersion > version`; withdrawing removes public access (`status: "withdrawn"`, `review.decision: "withdrawn"`, `withdrawnAt`) without deleting historical records.
-- `GET /api/catalog` never returns `withdrawn` or `superseded` lesson/guide bodies; instead it may include claim-free `withdrawnNotices` (`contentType`, `id`, `slug`, `version`, `status`, optional `supersededByVersion`, `withdrawnAt`, `reason`, `correctionNote`).
-- Saved guest/user progress tied to an older or withdrawn `(lessonId, lessonVersion)` is **never silently deleted**. `reconcileProgressWithCatalog(records, catalog, { draftCatalog })` offline classifies each record as `active`, `superseded` (pointing to `latestLessonId` / `latestVersionAvailable`), `withdrawn`, `draft_sandbox` (`countsTowardApprovedCompletion: false`, never counting draft completions toward approved releases), or `unavailable`. See `RECONCILED_PROGRESS_UI_GUIDANCE` for per-state display guidance.
+- `GET /api/catalog` never returns `withdrawn` or `superseded` lesson/guide bodies; instead it may include claim-free `withdrawnNotices` (`contentType`, `id`, `slug`, `version`, `status`, optional `supersededByVersion` and `withdrawnAt`).
+- Editorial withdrawal reasons and correction notes stay private. Saved guest/user progress tied to an older or withdrawn `(lessonId, lessonVersion)` is **never silently deleted**. `reconcileProgressWithCatalog(records, catalog, { draftCatalog })` offline classifies each record as `active`, `superseded` (pointing to `latestLessonId` / `latestVersionAvailable`), `withdrawn`, `draft_sandbox` (`countsTowardApprovedCompletion: false`, never counting draft completions toward approved releases), or `unavailable`. See `RECONCILED_PROGRESS_UI_GUIDANCE` for per-state display guidance.
 
 Guest progress uses versioned on-device storage: `schemaVersion` (`1`), `anonymousId`, `records` (`lessonId`, `lessonVersion`, `status`, `currentStepIndex`, optional `selectedOptionId`, `updatedAt`, optional `completedAt`, optional `reviewDueAt`), and `rehearsedGuideSteps`. Reject or salvage malformed records safely via `salvageGuestProgressPayload`. On sign-in, merge by `(lessonId, lessonVersion)` via `mergeProgressRecords` and retain latest completion. Retrying must not duplicate rows. Never upload religious identity or chat history.
 
@@ -108,7 +108,7 @@ Request JSON (`Content-Type: application/json`, max 32 KiB streamed, max 100 rec
 
 Success JSON (`200`, `Cache-Control: no-store`):
 
-- Idempotent merge by `(lessonId, lessonVersion)`: preserves `completed` status, keeps latest timestamp, breaks equal-timestamp ties deterministically, and executes atomically (`atomicBatch: true` — either all records persist or none commit so clients can safely retry on `502 upstream_failure`).
+- Idempotent merge by `(lessonId, lessonVersion)`: prefers a complete record over an in-progress record, then compares completion or update time, step, option, refresher and remaining timestamps in order, and executes atomically (`atomicBatch: true` — either all records persist or none commit so clients can safely retry on `502 upstream_failure`).
 - Explicit reset rule: `resetPolicy: "local_only"` clears local device storage only (`resetBehavior: "local_only_no_remote_delete"`); remote account rows are never deleted unless an explicit server deletion flow is later approved.
 - Personal sync rows omit religious identity, chat history, and raw analytics.
 
@@ -211,7 +211,7 @@ Migrations live in `supabase/migrations/0001_initial_schema.sql` through `0004_i
 ```
 
 7. **HTTP error status codes & payloads:** Standard `ApiErrorResponse` `{ error: { code, message, requestId? } }`: `400 invalid_request`, `401 unauthorized` (`/api/progress/sync`), `405 method_not_allowed`, `413 payload_too_large` (8 KiB Ask / 32 KiB Progress Sync), `415 unsupported_media_type`, `429 rate_limited`, `502 upstream_failure`, `503 unavailable`.
-8. **Progress reconciliation states (`reconcileProgressWithCatalog`):** `active` (normal resume/completion), `superseded` (keep progress + link optional `latestLessonId`), `withdrawn` (keep record + show non-claim `correctionNote` without repeating old text), `draft_sandbox` (`countsTowardApprovedCompletion: false`), `unavailable` (keep intact offline).
+8. **Progress reconciliation states (`reconcileProgressWithCatalog`):** `active` (normal resume/completion), `superseded` (keep progress + link optional `latestLessonId`), `withdrawn` (keep record + show the standard withdrawal message), `draft_sandbox` (`countsTowardApprovedCompletion: false`), `unavailable` (keep intact offline).
 9. **Local backend startup commands (from repo root, Node 22):**
    - `npm run backend:catalog-check` (asserts empty authoritative catalog)
    - `npm run backend:ingest -- --dry-run` (runs strict ingestion + integrity check preview without writing files)

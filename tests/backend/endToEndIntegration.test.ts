@@ -44,7 +44,7 @@ describe('Developer Integration Kit End-to-End Flow (Section 13 PR F)', () => {
 
     try {
       // 1. Package via ingestion pipeline & verify checksums + packaged artifact files
-      const ingested = await ingestCatalogBundle(revCatalog, '2026-12-11T00:00:00Z');
+      const ingested = await ingestCatalogBundle(revCatalog, '2026-12-11T00:00:00.000Z');
       expect(ingested.ok).toBe(true);
       if (!ingested.ok) return;
 
@@ -54,12 +54,41 @@ describe('Developer Integration Kit End-to-End Flow (Section 13 PR F)', () => {
         JSON.stringify(ingested.authoritativeCatalog, null, 2),
         'utf8',
       );
-      const diskCatalog = JSON.parse(fs.readFileSync(packagedCatalogPath, 'utf8')) as unknown;
-      expect(validatePublishedCatalogResponse(diskCatalog).ok).toBe(true);
+      const diskCatalog = validatePublishedCatalogResponse(
+        JSON.parse(fs.readFileSync(packagedCatalogPath, 'utf8')) as unknown,
+      );
+      if (!diskCatalog.ok) throw new Error(JSON.stringify(diskCatalog.issues));
 
       // 2. Launch local server in reproducible `progress_sync_local` scenario over TCP
       const scenarioOpts = await buildLocalScenarioOptions('progress_sync_local');
-      const server = createLocalNodeServer(scenarioOpts);
+      const packaged = diskCatalog.data;
+      const server = createLocalNodeServer({
+        ...scenarioOpts,
+        now: () => new Date(packaged.generatedAt),
+        catalog: {
+          stages: packaged.stages,
+          lessons: [
+            ...packaged.lessons,
+            ...revCatalog.lessons.filter((l) => l.status !== 'published'),
+          ],
+          guides: [
+            ...packaged.guides,
+            ...revCatalog.guides.filter((g) => g.status !== 'published'),
+          ],
+          exercises: [
+            ...packaged.exercises,
+            ...revCatalog.exercises.filter(
+              (exercise) => !packaged.exercises.some((published) => published.id === exercise.id),
+            ),
+          ],
+          sources: [
+            ...packaged.sources,
+            ...revCatalog.sources.filter(
+              (source) => !packaged.sources.some((published) => published.id === source.id),
+            ),
+          ],
+        },
+      });
       const { port, close } = await listenLocal(server);
 
       try {
@@ -69,6 +98,7 @@ describe('Developer Integration Kit End-to-End Flow (Section 13 PR F)', () => {
         const body = (await catalogRes.json()) as unknown;
 
         const compat = parseCompatibleCatalogResponse(body);
+        expect(body).toEqual(packaged);
         expect(compat.ok).toBe(true);
         expect(compat.compatibility).toBe('exact');
         if (!compat.ok) return;
