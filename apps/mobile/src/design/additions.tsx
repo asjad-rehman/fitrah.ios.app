@@ -186,7 +186,7 @@ export const ADDITIONS: Record<string, () => ReactNode> = {
       <Path d="M135 93 L154 99 L135 105 Z" fill="#0B7A63" />
     </G>
   ),
-  'obligations-1': () => well(128, 192, '#C8442E'),
+  'obligations-1': () => well(128, 184, '#C8442E'),
 
   'morals-3': () => (
     <G>
@@ -292,13 +292,13 @@ export const ADDITIONS: Record<string, () => ReactNode> = {
   'quran-2': () => (
     <G>
       <Path
-        d="M186 182 L204 78 M204 182 L222 78"
+        d="M188 182 L202 92 M206 182 L220 92"
         stroke="#E0A010"
         strokeWidth={5}
         strokeLinecap="round"
       />
       <Path
-        d="M188.600 167 H206.600 M191.700 149 H209.700 M194.800 131 H212.800 M198 113 H216 M201 95 H219"
+        d="M190 168 H208 M192.5 152 H210.5 M195 136 H213 M197.5 120 H215.5 M200 104 H218"
         stroke="#E0A010"
         strokeWidth={4}
       />
@@ -315,7 +315,7 @@ export const ADDITIONS: Record<string, () => ReactNode> = {
     </G>
   ),
   'quran-4': () => (
-    <G>
+    <G transform="translate(0 -6)">
       <Path d="M140 186 H232 L246 200 H128 Z" fill="#C8442E" />
       <Path d="M147 189 H225 L233 197 H139 Z" fill="none" stroke="#FFC233" strokeWidth={2} />
       <Path d="M148 190 Q146 177 160 178 Q174 177 172 190 Q160 194 148 190 Z" fill="#0B7A63" />
@@ -323,7 +323,7 @@ export const ADDITIONS: Record<string, () => ReactNode> = {
     </G>
   ),
   'quran-1': () => (
-    <G>
+    <G transform="translate(0 -5)">
       <Path
         d="M104 196 L134 172 M134 196 L104 172"
         stroke="#B4662A"

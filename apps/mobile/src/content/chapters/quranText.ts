@@ -8,45 +8,46 @@ export const QURAN = {
   fatihah: {
     label: 'Quran 1:1-7',
     arabic:
-      'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ ﴿١﴾ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ ﴿٢﴾ الرَّحْمَٰنِ الرَّحِيمِ ﴿٣﴾ مَالِكِ يَوْمِ الدِّينِ ﴿٤﴾ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ ﴿٥﴾ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ ﴿٦﴾ صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ ﴿٧﴾',
+      'بِسْمِ اللَّهِ الرَّحْمَٰنِ الرَّحِيمِ\u00a0﴿١﴾ الْحَمْدُ لِلَّهِ رَبِّ الْعَالَمِينَ\u00a0﴿٢﴾ الرَّحْمَٰنِ الرَّحِيمِ\u00a0﴿٣﴾ مَالِكِ يَوْمِ الدِّينِ\u00a0﴿٤﴾ إِيَّاكَ نَعْبُدُ وَإِيَّاكَ نَسْتَعِينُ\u00a0﴿٥﴾ اهْدِنَا الصِّرَاطَ الْمُسْتَقِيمَ\u00a0﴿٦﴾ صِرَاطَ الَّذِينَ أَنْعَمْتَ عَلَيْهِمْ غَيْرِ الْمَغْضُوبِ عَلَيْهِمْ وَلَا الضَّالِّينَ\u00a0﴿٧﴾',
     english:
       'In the name of God, the Most Merciful, the Giver of Mercy. Praise belongs to God, Lord of the worlds, the Most Merciful, the Giver of Mercy, Master of the Day of Judgement. You alone we worship, and You alone we ask for help. Guide us along the straight path, the path of those You have blessed, not of those who earned anger, nor of those who went astray.',
   },
   iqra: {
     label: 'Quran 96:1-3',
-    arabic: 'اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ ﴿١﴾ خَلَقَ الْإِنْسَانَ مِنْ عَلَقٍ ﴿٢﴾ اقْرَأْ وَرَبُّكَ الْأَكْرَمُ ﴿٣﴾',
+    arabic: 'اقْرَأْ بِاسْمِ رَبِّكَ الَّذِي خَلَقَ\u00a0﴿١﴾ خَلَقَ الْإِنْسَانَ مِنْ عَلَقٍ\u00a0﴿٢﴾ اقْرَأْ وَرَبُّكَ الْأَكْرَمُ\u00a0﴿٣﴾',
     english:
       'Read in the name of your Lord who created. He created man from a clinging form. Read, and your Lord is the Most Generous.',
   },
   asr: {
     label: 'Quran 103:1-3',
     arabic:
-      'وَالْعَصْرِ ﴿١﴾ إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ ﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ ﴿٣﴾',
+      'وَالْعَصْرِ\u00a0﴿١﴾ إِنَّ الْإِنْسَانَ لَفِي خُسْرٍ\u00a0﴿٢﴾ إِلَّا الَّذِينَ آمَنُوا وَعَمِلُوا الصَّالِحَاتِ وَتَوَاصَوْا بِالْحَقِّ وَتَوَاصَوْا بِالصَّبْرِ\u00a0﴿٣﴾',
     english:
       'By time. Humankind is in loss, except those who believe, do good, urge each other to the truth, and urge each other to patience.',
   },
   ikhlas: {
     label: 'Quran 112:1-4',
-    arabic: 'قُلْ هُوَ اللَّهُ أَحَدٌ ﴿١﴾ اللَّهُ الصَّمَدُ ﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ ﴿٣﴾ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ ﴿٤﴾',
+    arabic:
+      'قُلْ هُوَ اللَّهُ أَحَدٌ\u00a0﴿١﴾ اللَّهُ الصَّمَدُ\u00a0﴿٢﴾ لَمْ يَلِدْ وَلَمْ يُولَدْ\u00a0﴿٣﴾ وَلَمْ يَكُنْ لَهُ كُفُوًا أَحَدٌ\u00a0﴿٤﴾',
     english:
       'Say, "He is God, One. God, the One everyone turns to. He did not give birth, and He was not born. And no one is equal to Him."',
   },
   sharh: {
     label: 'Quran 94:5-6',
-    arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا ﴿٥﴾ إِنَّ مَعَ الْعُسْرِ يُسْرًا ﴿٦﴾',
+    arabic: 'فَإِنَّ مَعَ الْعُسْرِ يُسْرًا\u00a0﴿٥﴾ إِنَّ مَعَ الْعُسْرِ يُسْرًا\u00a0﴿٦﴾',
     english: 'With hardship there is ease. With hardship there is ease.',
   },
   duha: {
     label: 'Quran 93:1-5',
     arabic:
-      'وَالضُّحَىٰ ﴿١﴾ وَاللَّيْلِ إِذَا سَجَىٰ ﴿٢﴾ مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ ﴿٣﴾ وَلَلْآخِرَةُ خَيْرٌ لَكَ مِنَ الْأُولَىٰ ﴿٤﴾ وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ ﴿٥﴾',
+      'وَالضُّحَىٰ\u00a0﴿١﴾ وَاللَّيْلِ إِذَا سَجَىٰ\u00a0﴿٢﴾ مَا وَدَّعَكَ رَبُّكَ وَمَا قَلَىٰ\u00a0﴿٣﴾ وَلَلْآخِرَةُ خَيْرٌ لَكَ مِنَ الْأُولَىٰ\u00a0﴿٤﴾ وَلَسَوْفَ يُعْطِيكَ رَبُّكَ فَتَرْضَىٰ\u00a0﴿٥﴾',
     english:
       'By the morning light. By the night when it is still. Your Lord has not left you, and He does not hate you. What comes later is better for you than what came first. Your Lord will give to you, and you will be content.',
   },
   duhaTwo: {
     label: 'Quran 93:6-11',
     arabic:
-      'أَلَمْ يَجِدْكَ يَتِيمًا فَآوَىٰ ﴿٦﴾ وَوَجَدَكَ ضَالًّا فَهَدَىٰ ﴿٧﴾ وَوَجَدَكَ عَائِلًا فَأَغْنَىٰ ﴿٨﴾ فَأَمَّا الْيَتِيمَ فَلَا تَقْهَرْ ﴿٩﴾ وَأَمَّا السَّائِلَ فَلَا تَنْهَرْ ﴿١٠﴾ وَأَمَّا بِنِعْمَةِ رَبِّكَ فَحَدِّثْ ﴿١١﴾',
+      'أَلَمْ يَجِدْكَ يَتِيمًا فَآوَىٰ\u00a0﴿٦﴾ وَوَجَدَكَ ضَالًّا فَهَدَىٰ\u00a0﴿٧﴾ وَوَجَدَكَ عَائِلًا فَأَغْنَىٰ\u00a0﴿٨﴾ فَأَمَّا الْيَتِيمَ فَلَا تَقْهَرْ\u00a0﴿٩﴾ وَأَمَّا السَّائِلَ فَلَا تَنْهَرْ\u00a0﴿١٠﴾ وَأَمَّا بِنِعْمَةِ رَبِّكَ فَحَدِّثْ\u00a0﴿١١﴾',
     english:
       'Did He not find you an orphan, and give you shelter? He found you unaware, and guided you. He found you in need, and gave you enough. So do not crush the orphan. Do not push away the one who asks. And speak about the blessing of your Lord.',
   },

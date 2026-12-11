@@ -1,8 +1,8 @@
-import {
-  BalooBhaijaan2_600SemiBold,
-  BalooBhaijaan2_700Bold,
-  useFonts,
-} from '@expo-google-fonts/baloo-bhaijaan-2';
+// One file per weight, so the app does not carry the weights it never uses.
+import { Amiri_400Regular } from '@expo-google-fonts/amiri/400Regular';
+import { BalooBhaijaan2_600SemiBold } from '@expo-google-fonts/baloo-bhaijaan-2/600SemiBold';
+import { BalooBhaijaan2_700Bold } from '@expo-google-fonts/baloo-bhaijaan-2/700Bold';
+import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
@@ -37,6 +37,7 @@ function RootNavigator() {
   const [fontsLoaded, fontError] = useFonts({
     BalooBhaijaan2_600SemiBold,
     BalooBhaijaan2_700Bold,
+    Amiri_400Regular,
   });
   // A missing font falls back to the system face; it must not block learning.
   if (!ready || !gameReady || (!fontsLoaded && !fontError)) return <LoadingScreen />;

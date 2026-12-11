@@ -74,7 +74,7 @@ Canvas #F1F9F8, surface #FFFFFF, line #CFE3DF, ink #12332D, muted #4C6761. White
 
 - **Baloo Bhaijaan 2** (OFL) for headings, buttons and numbers. It is rounded and was drawn for Latin and Arabic together. Weights 600 and 700.
 - **System font** for body text at 17/26, so reading stays comfortable.
-- **Arabic passages** keep the system Arabic face at 28/68. Never set them in the display font.
+- **Amiri** (OFL) for Arabic passages, at 30/66 with vowel marks and 28/52 without. Never leave them to the system face: an iPhone with Urdu in its language list sets them in Nastaliq. Never set them in the display font.
 - Sentence case everywhere. No uppercase labels with wide tracking, and no small label above every heading.
 
 ### Shape and motion

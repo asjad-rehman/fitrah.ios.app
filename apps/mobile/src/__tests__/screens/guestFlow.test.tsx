@@ -12,7 +12,7 @@ import type { Activity } from '../../content/activities';
 import { WRITTEN_BEATS, mobileContentAdapter } from '../../content/adapter';
 import { CHAPTERS } from '../../content/world';
 import { ADDITIONS } from '../../design/additions';
-import { GAME_STORAGE_KEY, type GameState } from '../../state/game';
+import { GAME_STORAGE_KEY, emptyGame, type GameState } from '../../state/game';
 import { PROGRESS_STORAGE_KEY, createEmptyGuestStore } from '../../state/storage';
 import type { GuestProgressStore } from '../../state/storage';
 
@@ -279,6 +279,27 @@ describe('rewards', () => {
     await fireEvent.press(screen.getByText('Back to the path'));
     await waitFor(() => expect(screen.queryByText('Doves on the rooftops')).toBeNull());
     expect((await savedGame()).openedChests).toEqual(['prophet-4']);
+  });
+
+  it('are waiting in the chapter of the lesson just finished', async () => {
+    const unit = CHAPTERS.flatMap((c) => c.units).find((u) => u.id === 'prophet-4')!;
+    await saveGuest({ records: unit.lessonIds.map(finished) });
+    await open(`/lesson/${unit.lessonIds[0]}`);
+    await fireEvent.press(await screen.findByText('Go to your chest'));
+    expect(await screen.findByText("The Prophet's life")).toBeTruthy();
+    expect(screen.getByText('Open your chest')).toBeTruthy();
+  });
+
+  it('are not offered again once opened', async () => {
+    const unit = CHAPTERS.flatMap((c) => c.units).find((u) => u.id === 'prophet-4')!;
+    await saveGuest({ records: unit.lessonIds.map(finished) });
+    await AsyncStorage.setItem(
+      GAME_STORAGE_KEY,
+      JSON.stringify({ ...emptyGame(new Date()), openedChests: [unit.id] }),
+    );
+    await open(`/lesson/${unit.lessonIds[0]}`);
+    expect(await screen.findByText('Back to Journey')).toBeTruthy();
+    expect(screen.queryByText('Go to your chest')).toBeNull();
   });
 
   it('have a drawing for everything a chest says it adds', () => {

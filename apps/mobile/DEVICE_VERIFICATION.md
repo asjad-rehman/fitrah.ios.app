@@ -1,6 +1,10 @@
 # Sabilo Mobile — Reproducible iOS & Android Device Verification Checklist
 
-> **Current status (`ec7a586`, the game redesign):** Every screen has been viewed on an iPhone 17 Pro simulator and an Android 15 emulator. The evidence rows below that name earlier commits describe the previous design.
+> **Current status (71 draft lessons, places that change, Amiri for Arabic):** Checked on 11 December 2026 on an iPhone 17 Pro simulator and an Android 15 emulator, debug builds.
+>
+> - Android: the scripted walkthrough passed 20 of 20 with no crash or JavaScript error. Two new chapters and three new lesson cards were viewed.
+> - iPhone: all seven places with everything built, the map, a chest opening, eight new lesson steps and `accessibility-large` text were viewed one by one.
+> - After a fix, "Go to your chest" was tapped on iPhone and opened the right chapter. The Android walkthrough ran before that fix.
 >
 > **Not yet verified for this design:**
 >

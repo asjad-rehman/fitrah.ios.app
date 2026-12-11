@@ -90,7 +90,7 @@ export default function MapScreen() {
 const styles = StyleSheet.create({
   bar: { flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 8 },
   close: { width: 52, height: 52, alignItems: 'center', justifyContent: 'center' },
-  name: { paddingHorizontal: 20, paddingTop: 14, maxWidth: '78%' },
+  name: { paddingHorizontal: 20, paddingTop: 14, maxWidth: '86%' },
   host: { position: 'absolute', right: 20, bottom: 20 },
   tag: {
     position: 'absolute',

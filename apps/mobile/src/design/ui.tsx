@@ -376,9 +376,9 @@ export function ArabicPassage({
         style={[
           styles.arabicText,
           {
-            fontSize: Math.round((marked ? 28 : 25) * textMultiplier),
+            fontSize: Math.round((marked ? 30 : 28) * textMultiplier),
             // Tall enough for stacked vowel marks; 46 cut them off above and below.
-            lineHeight: Math.round((marked ? 68 : 52) * textMultiplier),
+            lineHeight: Math.round((marked ? 66 : 52) * textMultiplier),
           },
         ]}
         accessibilityLanguage="ar"
@@ -678,7 +678,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     marginHorizontal: -6,
     color: colors.forest,
-    fontWeight: '600',
+    fontFamily: fonts.arabic,
     textAlign: 'right',
     writingDirection: 'rtl',
   },

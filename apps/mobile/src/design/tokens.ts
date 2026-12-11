@@ -101,6 +101,11 @@ export const radii = {
 export const fonts = {
   display: 'BalooBhaijaan2_700Bold',
   displaySemi: 'BalooBhaijaan2_600SemiBold',
+  /**
+   * Arabic passages only. Left to the phone, the face changes with its language list: an
+   * iPhone with Urdu on it sets the Quran in Nastaliq, with words lifted off the line.
+   */
+  arabic: 'Amiri_400Regular',
   body: Platform.select({
     ios: 'System',
     android: 'sans-serif',

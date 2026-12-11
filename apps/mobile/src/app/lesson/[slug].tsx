@@ -266,12 +266,15 @@ function Complete({
 }) {
   const insets = useSafeAreaInsets();
   const { state, getLessonProgress } = useGuest();
-  const { quests } = useGame();
+  const { game, quests } = useGame();
   const chapter = chapterOf(lesson.id) ?? CHAPTERS[1]!;
   const unit = unitOf(lesson.id);
   const unitDone = unit?.lessonIds.every((id) =>
     state.records.some((r) => r.lessonId === id && r.status === 'completed'),
   );
+  const chestWaiting = unitDone && unit?.chest && !game.openedChests.includes(unit.id);
+  // Back to this lesson's own place. Journey alone would open the first unfinished one.
+  const toChapter = () => router.replace({ pathname: '/', params: { chapter: chapter.id } });
   const catalog = mobileContentAdapter.getCatalog({
     includeDraftSandbox: state.preferences.reviewSandboxEnabled,
   });
@@ -287,19 +290,19 @@ function Complete({
       total={1}
       label="Lesson complete"
       color={colors.gold}
-      onClose={() => router.replace('/')}
+      onClose={toChapter}
       banner={banner}
       footer={
         <Footer>
-          {unitDone && unit?.chest ? (
-            <Action label="Go to your chest" variant="gold" onPress={() => router.replace('/')} />
+          {chestWaiting ? (
+            <Action label="Go to your chest" variant="gold" onPress={toChapter} />
           ) : nextLesson ? (
             <Action
               label="Next lesson"
               onPress={() => router.replace(`/lesson/${nextLesson.slug}`)}
             />
           ) : null}
-          <Action label="Back to Journey" variant="secondary" onPress={() => router.replace('/')} />
+          <Action label="Back to Journey" variant="secondary" onPress={toChapter} />
         </Footer>
       }
     >

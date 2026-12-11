@@ -456,7 +456,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     backgroundColor: colors.surface,
   },
-  place: { paddingHorizontal: 20, paddingTop: 14, maxWidth: '72%' },
+  place: { paddingHorizontal: 20, paddingTop: 14, maxWidth: '86%' },
   host: { position: 'absolute', right: 18, bottom: 22 },
   panel: {
     marginTop: -26,

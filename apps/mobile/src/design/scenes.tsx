@@ -153,17 +153,17 @@ const LAND: Record<ChapterId, (c: Colors) => ReactNode> = {
       <Rect x={0} y={0} width={360} height={220} fill={c.sky} />
       {[14, 130, 246].map((x) => (
         <G key={x}>
-          <Path d={`M${x} 180 V74 Q${x + 50} 14 ${x + 100} 74 V180 Z`} fill="#F2E7CF" />
-          <Path d={`M${x + 9} 180 V78 Q${x + 50} 28 ${x + 91} 78 V180 Z`} fill="#7A4A22" />
-          {[96, 126, 156].map((y, row) => (
+          <Path d={`M${x} 180 V103 Q${x + 50} 47 ${x + 100} 103 V180 Z`} fill="#F2E7CF" />
+          <Path d={`M${x + 9} 180 V107 Q${x + 50} 61 ${x + 91} 107 V180 Z`} fill="#7A4A22" />
+          {[121, 142, 163].map((y, row) => (
             <G key={y}>
               {[0, 1, 2, 3, 4, 5].map((i) => (
                 <Rect
                   key={i}
                   x={x + 16 + i * 11.6}
-                  y={y - 18 + ((i + row) % 3) * 2}
+                  y={y - 12 + ((i + row) % 3) * 2}
                   width={9}
-                  height={20 - ((i + row) % 3) * 2}
+                  height={14 - ((i + row) % 3) * 2}
                   rx={1.5}
                   fill={['#C8442E', '#FFC233', '#0B7A63', '#8CC8EE', '#EBE5FC'][(i * 2 + row) % 5]}
                 />

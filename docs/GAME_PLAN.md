@@ -2,24 +2,33 @@
 
 Founder direction, 2026-12-11: a deeply gamified app with real characters, chapters built on named sources, and donations. This wins over `docs/DESIGN.md` where they differ. The colours, type, controls and sparks rules there still apply.
 
-## Status at `ec7a586`
+## Status on 11 December 2026
 
-Built: the four characters with six moods, seven illustrated places, the map, winding unit paths, the lesson player with six exercise types, review rounds, sparks, levels, learning days, daily and weekly quests, chests, ten outfits, Support Sabilo with payments off, and new Practice, Ask and Profile screens.
+Built: the four characters with six moods, seven illustrated places, the map, winding unit paths, the lesson player with six exercise types, review rounds, sparks, levels, learning days, daily and weekly quests, chests, ten outfits, a lasting change to the place for every finished unit, Support Sabilo with payments off, and new Practice, Ask and Profile screens.
 
-Written as drafts: Belief (17 lessons), Obligations (6) and Morals (7), plus the original sample lesson. No lesson is published.
+Written as drafts, 71 lessons in all. No lesson is published.
+
+| Chapter            | Lessons | Sources opened                                                                                    |
+| ------------------ | ------- | ------------------------------------------------------------------------------------------------- |
+| Belief             | 17      | Al-Tahawi's creed, explained from al-Maydani's commentary                                         |
+| Obligations        | 6       | Riyad al-Salihin. What each pillar means, not how to perform it                                   |
+| Morals             | 11      | Riyad al-Salihin                                                                                  |
+| The Prophet's life | 13      | Sahih al-Bukhari and Riyad al-Salihin                                                             |
+| The Quran          | 12      | The Quran (Tanzil text), al-Qurtubi's commentary, al-Ghazali's Ihya, al-Bukhari, Riyad al-Salihin |
+| Everyday life      | 11      | Riyad al-Salihin and Sahih al-Bukhari                                                             |
+| Base camp          | 1       | The original sample lesson                                                                        |
 
 Not built yet:
 
-- The Prophet's life, the Quran and Everyday life. Choose a named source for each first.
-- "How to do them" in Obligations, and "Harder moments" in Morals.
-- Character stories, and lasting changes to a place when a unit is finished.
+- "How to do them" in Obligations: wudu and prayer in detail, and when ill or travelling. These differ between schools, so a scholar should choose the manual first.
+- Character stories.
 - The new exercise types in `packages/contracts`. They live in the app for now, in `apps/mobile/src/content/activities.ts`.
 - Sound.
 
 Before any lesson can be published:
 
 - A qualified scholar reviews it. Each lesson carries review notes in its `review.notes`.
-- The Arabic is compared with a printed edition. The creed was compared with a scan of a second edition, where the scan garbled some words. The hadith have been read in one digital text only.
+- The Arabic is compared with a printed edition. The creed was compared with a scan of a second edition, where the scan garbled some words. The Quran text agrees letter for letter between two online services. The hadith, al-Qurtubi and al-Ghazali have each been read in one digital text only.
 
 ## Characters
 
