@@ -15,6 +15,11 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+      - name: Ensure PostgreSQL client and server binaries
+        run: |
+          if ! ls /usr/lib/postgresql/*/bin/pg_ctl >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql
+          fi
       - run: npm ci
       - run: npm run typecheck:backend
       - run: npm run test:backend
@@ -31,6 +36,11 @@ jobs:
         with:
           node-version: '22'
           cache: 'npm'
+      - name: Ensure PostgreSQL client and server binaries
+        run: |
+          if ! ls /usr/lib/postgresql/*/bin/pg_ctl >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y --no-install-recommends postgresql
+          fi
       - run: python3 tools/check-rails.py
       - run: npm ci
       - run: npm run lint

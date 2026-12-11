@@ -7,6 +7,7 @@ import {
   type AskSuccessResponse,
 } from '../../packages/contracts/src';
 import { FixedWindowRateLimiter, createWorkerApp } from '../../worker/src';
+import { createLocalNodeServer } from '../../worker/src/localServer';
 
 describe('Worker API & publication gate', () => {
   it('serves an empty authoritative catalog by default and reports health without credentials', async () => {
@@ -102,6 +103,86 @@ describe('Worker API & publication gate', () => {
     expect(errJson.error.message).toMatch(/published lesson/i);
   });
 
+  it('cancels oversized chunked request streams without Content-Length before buffering', async () => {
+    const app = createWorkerApp({ catalog: SAMPLE_DRAFT_CATALOG, maxAskBodyBytes: 128 });
+    let chunksPulled = 0;
+    let canceledReason: unknown = null;
+
+    const stream = new ReadableStream<Uint8Array>({
+      pull(controller) {
+        chunksPulled += 1;
+        controller.enqueue(new TextEncoder().encode('x'.repeat(64)));
+      },
+      cancel(reason) {
+        canceledReason = reason ?? 'canceled';
+      },
+    });
+
+    const response = await app.fetch(
+      new Request('http://localhost/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: stream,
+        duplex: 'half',
+      } as RequestInit),
+    );
+
+    expect(response.status).toBe(413);
+    expect(canceledReason).toBeTruthy();
+    expect(chunksPulled).toBeLessThanOrEqual(4);
+  });
+
+  it('rejects chunked oversized HTTP body without Content-Length on createLocalNodeServer', async () => {
+    const server = createLocalNodeServer({
+      catalog: SAMPLE_DRAFT_CATALOG,
+      maxAskBodyBytes: 128,
+    });
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+    const address = server.address();
+    const port = typeof address === 'object' && address ? address.port : 0;
+
+    try {
+      const result = await new Promise<{ status: number; body: string }>((resolve, reject) => {
+        const req = http.request(
+          {
+            hostname: '127.0.0.1',
+            port,
+            path: '/api/ask',
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Transfer-Encoding': 'chunked',
+            },
+          },
+          (res) => {
+            const out: Buffer[] = [];
+            res.on('data', (chunk) => out.push(Buffer.from(chunk)));
+            res.on('end', () =>
+              resolve({
+                status: res.statusCode ?? 0,
+                body: Buffer.concat(out).toString('utf8'),
+              }),
+            );
+          },
+        );
+        req.on('error', () => {
+          // Socket may reset after 413 response if client keeps writing; ignore post-response reset.
+        });
+        req.write('{"question":"');
+        req.write('a'.repeat(200));
+        req.write('"}');
+        req.end();
+        setTimeout(() => reject(new Error('Chunked 413 test timed out')), 3000);
+      });
+
+      expect(result.status).toBe(413);
+      const parsed = JSON.parse(result.body) as { error: { code: string } };
+      expect(parsed.error.code).toBe('payload_too_large');
+    } finally {
+      await new Promise<void>((resolve) => server.close(() => resolve()));
+    }
+  });
+
   it('returns 503 unavailable when Ask retriever is unconfigured and enforces rate limits', async () => {
     let tick = 1_000_000;
     const app = createWorkerApp({
@@ -138,10 +219,10 @@ describe('Worker API & publication gate', () => {
     expect(r4.status).toBe(503);
   });
 
-  it('verifies citations, abstains on unverified citations/empty retrieval, and isolates upstream errors', async () => {
+  it('verifies citation fields, abstains on mismatches, and times out a never-settling retriever', async () => {
     const testCatalog = createSyntheticTestCatalog();
 
-    // 1. Unverified citation -> abstain cleanly
+    // 1. Unknown sourceId -> abstain
     const appWithBadCitations = createWorkerApp({
       catalog: testCatalog,
       askRetriever: {
@@ -166,7 +247,38 @@ describe('Worker API & publication gate', () => {
     expect(abstainJson.citations).toEqual([]);
     expect(abstainJson.uncertainty).toBeTruthy();
 
-    // 2. Valid verified citation -> 200 success
+    // 2. Real sourceId but mismatched locator/title -> abstain
+    const appWithMismatchedDetails = createWorkerApp({
+      catalog: testCatalog,
+      askRetriever: {
+        async retrieve(): Promise<AskSuccessResponse> {
+          return {
+            answer: 'Claim with altered locator',
+            citations: [
+              {
+                sourceId: 'src-test-verified-01',
+                locator: 'Altered Section 99.9',
+                title: 'Test Fixture Scholarly Work (Not Real Guidance)',
+              },
+            ],
+            uncertainty: null,
+          };
+        },
+      },
+    });
+    const mismatchRes = await appWithMismatchedDetails.fetch(
+      new Request('http://localhost/api/ask', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ question: 'Question?', lessonId: 'lesson-believe-who-is-allah' }),
+      }),
+    );
+    expect(mismatchRes.status).toBe(200);
+    const mismatchJson = (await mismatchRes.json()) as AskSuccessResponse;
+    expect(mismatchJson.citations).toEqual([]);
+    expect(mismatchJson.uncertainty).toBeTruthy();
+
+    // 3. Valid verified citation matching source record -> 200 success
     const appWithVerified = createWorkerApp({
       catalog: testCatalog,
       askRetriever: {
@@ -197,54 +309,34 @@ describe('Worker API & publication gate', () => {
     expect(okJson.citations).toHaveLength(1);
     expect(okJson.citations[0]?.sourceId).toBe('src-test-verified-01');
 
-    // 3. Upstream timeout/error -> 502 without leaking internal error details
-    const appWithFailure = createWorkerApp({
+    // 4. Never-settling retriever that ignores AbortSignal -> hard timeout 502 without hanging
+    const appWithHungRetriever = createWorkerApp({
       catalog: testCatalog,
-      askTimeoutMs: 25,
+      askTimeoutMs: 30,
       askRetriever: {
-        async retrieve(_req, signal): Promise<AskSuccessResponse> {
-          return new Promise((_resolve, reject) => {
-            signal.addEventListener('abort', () =>
-              reject(new Error('SECRET_TOKEN_12345 upstream timeout')),
-            );
+        retrieve(): Promise<AskSuccessResponse> {
+          return new Promise<AskSuccessResponse>(() => {
+            // Intentionally ignore signal and never settle
           });
         },
       },
     });
-    const failRes = await appWithFailure.fetch(
+    const started = Date.now();
+    const hungRes = await appWithHungRetriever.fetch(
       new Request('http://localhost/api/ask', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: 'Slow question?' }),
+        body: JSON.stringify({ question: 'Never settling question?' }),
       }),
     );
-    expect(failRes.status).toBe(502);
-    const failText = await failRes.text();
-    expect(failText).not.toContain('SECRET_TOKEN_12345');
-    expect(failText).not.toContain('Slow question?');
+    expect(hungRes.status).toBe(502);
+    expect(Date.now() - started).toBeLessThan(1000);
+    const hungText = await hungRes.text();
+    expect(hungText).not.toContain('Never settling question?');
   });
 
   it('serves GET /api/catalog and POST /api/ask over real Node HTTP without credentials', async () => {
-    const app = createWorkerApp({ catalog: SAMPLE_DRAFT_CATALOG });
-    const server = http.createServer(async (req, res) => {
-      const address = server.address();
-      const port = typeof address === 'object' && address ? address.port : 0;
-      const chunks: Buffer[] = [];
-      for await (const chunk of req) {
-        chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-      }
-      const response = await app.fetch(
-        new Request(`http://127.0.0.1:${port}${req.url ?? '/'}`, {
-          method: req.method,
-          headers: req.headers as Record<string, string>,
-          body: req.method === 'GET' ? undefined : Buffer.concat(chunks),
-        }),
-      );
-      res.statusCode = response.status;
-      response.headers.forEach((value, key) => res.setHeader(key, value));
-      res.end(await response.text());
-    });
-
+    const server = createLocalNodeServer({ catalog: SAMPLE_DRAFT_CATALOG });
     await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
     const address = server.address();
     const port = typeof address === 'object' && address ? address.port : 0;

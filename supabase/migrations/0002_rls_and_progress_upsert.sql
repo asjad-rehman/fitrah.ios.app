@@ -1,8 +1,10 @@
 -- Sabilo RLS policies and idempotent guest-sync progress upsert.
 -- Enforces:
--- 1. Public reads strictly return human-approved published content and verified linked sources.
--- 2. Personal progress & profile rows are strictly owner-only (auth.uid() = user_id).
--- 3. Anonymous rows are denied on personal tables.
+-- 1. Non-recursive publication-gate predicates (SECURITY DEFINER boolean checks) so
+--    lessons/guides/sources/exercises/join tables never trigger RLS policy recursion.
+-- 2. Public reads strictly return human-approved published content and verified linked sources.
+-- 3. Personal progress & profile rows are strictly owner-only (auth.uid() = user_id).
+-- 4. Anonymous rows are denied on personal tables.
 
 alter table public.stages enable row level security;
 alter table public.sources enable row level security;
@@ -15,7 +17,159 @@ alter table public.guide_sources enable row level security;
 alter table public.profiles enable row level security;
 alter table public.user_progress enable row level security;
 
--- Public read policies (published, human-approved content only)
+-- Non-recursive read-only publication-gate predicates.
+-- Using narrow SECURITY DEFINER boolean checks with locked search_path breaks the
+-- lessons <-> lesson_sources <-> sources RLS evaluation cycle safely.
+create or replace function public.is_published_lesson(p_lesson_id text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+    from public.lessons l
+    where l.id = p_lesson_id
+      and l.status = 'published'
+      and l.review_decision = 'approved'
+      and l.approved_version = l.version
+      and l.reviewer_name is not null
+      and length(trim(l.reviewer_name)) > 0
+      and l.reviewer_role is not null
+      and length(trim(l.reviewer_role)) > 0
+      and l.reviewed_at is not null
+      and exists (
+        select 1
+        from public.lesson_sources ls
+        join public.sources s on s.id = ls.source_id
+        where ls.lesson_id = l.id
+          and s.verification_status = 'verified'
+          and s.source_type <> 'editorial_placeholder'
+          and s.verified_by is not null
+          and s.verified_at is not null
+      )
+      and not exists (
+        select 1
+        from public.lesson_sources ls
+        join public.sources s on s.id = ls.source_id
+        where ls.lesson_id = l.id
+          and (
+            s.verification_status <> 'verified'
+            or s.source_type = 'editorial_placeholder'
+            or s.verified_by is null
+            or s.verified_at is null
+          )
+      )
+      and not exists (
+        select 1
+        from public.exercises e
+        join public.exercise_sources es on es.exercise_id = e.id
+        join public.sources s on s.id = es.source_id
+        where e.lesson_id = l.id
+          and (
+            s.verification_status <> 'verified'
+            or s.source_type = 'editorial_placeholder'
+            or s.verified_by is null
+            or s.verified_at is null
+          )
+      )
+  );
+$$;
+
+create or replace function public.is_published_guide(p_guide_id text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+    from public.guides g
+    where g.id = p_guide_id
+      and g.status = 'published'
+      and g.review_decision = 'approved'
+      and g.approved_version = g.version
+      and g.reviewer_name is not null
+      and length(trim(g.reviewer_name)) > 0
+      and g.reviewer_role is not null
+      and length(trim(g.reviewer_role)) > 0
+      and g.reviewed_at is not null
+      and exists (
+        select 1
+        from public.guide_sources gs
+        join public.sources s on s.id = gs.source_id
+        where gs.guide_id = g.id
+          and s.verification_status = 'verified'
+          and s.source_type <> 'editorial_placeholder'
+          and s.verified_by is not null
+          and s.verified_at is not null
+      )
+      and not exists (
+        select 1
+        from public.guide_sources gs
+        join public.sources s on s.id = gs.source_id
+        where gs.guide_id = g.id
+          and (
+            s.verification_status <> 'verified'
+            or s.source_type = 'editorial_placeholder'
+            or s.verified_by is null
+            or s.verified_at is null
+          )
+      )
+  );
+$$;
+
+create or replace function public.is_published_verified_source(p_source_id text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public, pg_temp
+as $$
+  select exists (
+    select 1
+    from public.sources s
+    where s.id = p_source_id
+      and s.verification_status = 'verified'
+      and s.source_type <> 'editorial_placeholder'
+      and s.verified_by is not null
+      and s.verified_at is not null
+      and (
+        exists (
+          select 1
+          from public.lesson_sources ls
+          where ls.source_id = s.id
+            and public.is_published_lesson(ls.lesson_id)
+        )
+        or exists (
+          select 1
+          from public.exercise_sources es
+          join public.exercises e on e.id = es.exercise_id
+          where es.source_id = s.id
+            and public.is_published_lesson(e.lesson_id)
+        )
+        or exists (
+          select 1
+          from public.guide_sources gs
+          where gs.source_id = s.id
+            and public.is_published_guide(gs.guide_id)
+        )
+      )
+  );
+$$;
+
+revoke all on function public.is_published_lesson(text) from public;
+grant execute on function public.is_published_lesson(text) to anon, authenticated;
+
+revoke all on function public.is_published_guide(text) from public;
+grant execute on function public.is_published_guide(text) to anon, authenticated;
+
+revoke all on function public.is_published_verified_source(text) from public;
+grant execute on function public.is_published_verified_source(text) to anon, authenticated;
+
+-- Public read policies (published, human-approved content only; zero policy cycles)
 create policy stages_public_read
   on public.stages
   for select
@@ -26,87 +180,25 @@ create policy lessons_public_read_published_only
   on public.lessons
   for select
   to anon, authenticated
-  using (
-    status = 'published'
-    and review_decision = 'approved'
-    and approved_version = version
-    and reviewer_name is not null
-    and reviewer_role is not null
-    and reviewed_at is not null
-    and exists (
-      select 1
-      from public.lesson_sources ls
-      join public.sources s on s.id = ls.source_id
-      where ls.lesson_id = lessons.id
-        and s.verification_status = 'verified'
-        and s.source_type <> 'editorial_placeholder'
-    )
-    and not exists (
-      select 1
-      from public.lesson_sources ls
-      join public.sources s on s.id = ls.source_id
-      where ls.lesson_id = lessons.id
-        and (s.verification_status <> 'verified' or s.source_type = 'editorial_placeholder')
-    )
-  );
+  using (public.is_published_lesson(id));
 
 create policy guides_public_read_published_only
   on public.guides
   for select
   to anon, authenticated
-  using (
-    status = 'published'
-    and review_decision = 'approved'
-    and approved_version = version
-    and reviewer_name is not null
-    and reviewer_role is not null
-    and reviewed_at is not null
-    and exists (
-      select 1
-      from public.guide_sources gs
-      join public.sources s on s.id = gs.source_id
-      where gs.guide_id = guides.id
-        and s.verification_status = 'verified'
-        and s.source_type <> 'editorial_placeholder'
-    )
-    and not exists (
-      select 1
-      from public.guide_sources gs
-      join public.sources s on s.id = gs.source_id
-      where gs.guide_id = guides.id
-        and (s.verification_status <> 'verified' or s.source_type = 'editorial_placeholder')
-    )
-  );
+  using (public.is_published_guide(id));
 
 create policy exercises_public_read_published_only
   on public.exercises
   for select
   to anon, authenticated
-  using (
-    exists (
-      select 1
-      from public.lessons l
-      where l.id = exercises.lesson_id
-        and l.status = 'published'
-        and l.review_decision = 'approved'
-        and l.approved_version = l.version
-    )
-  );
+  using (public.is_published_lesson(lesson_id));
 
 create policy lesson_sources_public_read_published_only
   on public.lesson_sources
   for select
   to anon, authenticated
-  using (
-    exists (
-      select 1
-      from public.lessons l
-      where l.id = lesson_sources.lesson_id
-        and l.status = 'published'
-        and l.review_decision = 'approved'
-        and l.approved_version = l.version
-    )
-  );
+  using (public.is_published_lesson(lesson_id));
 
 create policy exercise_sources_public_read_published_only
   on public.exercise_sources
@@ -116,11 +208,8 @@ create policy exercise_sources_public_read_published_only
     exists (
       select 1
       from public.exercises e
-      join public.lessons l on l.id = e.lesson_id
       where e.id = exercise_sources.exercise_id
-        and l.status = 'published'
-        and l.review_decision = 'approved'
-        and l.approved_version = l.version
+        and public.is_published_lesson(e.lesson_id)
     )
   );
 
@@ -128,57 +217,13 @@ create policy guide_sources_public_read_published_only
   on public.guide_sources
   for select
   to anon, authenticated
-  using (
-    exists (
-      select 1
-      from public.guides g
-      where g.id = guide_sources.guide_id
-        and g.status = 'published'
-        and g.review_decision = 'approved'
-        and g.approved_version = g.version
-    )
-  );
+  using (public.is_published_guide(guide_id));
 
 create policy sources_public_read_verified_published_only
   on public.sources
   for select
   to anon, authenticated
-  using (
-    verification_status = 'verified'
-    and source_type <> 'editorial_placeholder'
-    and verified_by is not null
-    and verified_at is not null
-    and (
-      exists (
-        select 1
-        from public.lesson_sources ls
-        join public.lessons l on l.id = ls.lesson_id
-        where ls.source_id = sources.id
-          and l.status = 'published'
-          and l.review_decision = 'approved'
-          and l.approved_version = l.version
-      )
-      or exists (
-        select 1
-        from public.guide_sources gs
-        join public.guides g on g.id = gs.guide_id
-        where gs.source_id = sources.id
-          and g.status = 'published'
-          and g.review_decision = 'approved'
-          and g.approved_version = g.version
-      )
-      or exists (
-        select 1
-        from public.exercise_sources es
-        join public.exercises e on e.id = es.exercise_id
-        join public.lessons l on l.id = e.lesson_id
-        where es.source_id = sources.id
-          and l.status = 'published'
-          and l.review_decision = 'approved'
-          and l.approved_version = l.version
-      )
-    )
-  );
+  using (public.is_published_verified_source(id));
 
 -- Personal tables: deny anon explicitly and restrict authenticated users to their own rows
 revoke all on public.profiles from anon;

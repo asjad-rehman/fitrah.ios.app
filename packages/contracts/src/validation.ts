@@ -976,7 +976,7 @@ export function validateAskRequest(
 
 export function validateAskSuccessResponse(
   raw: unknown,
-  verifiedSourceIds?: Set<string>,
+  verifiedSourcesById?: ReadonlyMap<string, SourceRecord>,
 ): ValidationResult<AskSuccessResponse> {
   if (!isRecord(raw)) {
     return { ok: false, issues: [{ path: 'response', message: 'Response must be an object.' }] };
@@ -1002,15 +1002,42 @@ export function validateAskSuccessResponse(
         issues.push({ path: `${cp}.title`, message: 'title is required.' });
       if (cit.url !== undefined && !isHttpUrl(cit.url))
         issues.push({ path: `${cp}.url`, message: 'url must be a valid http(s) URL.' });
-      if (
-        verifiedSourceIds &&
-        isNonEmptyString(cit.sourceId) &&
-        !verifiedSourceIds.has(cit.sourceId)
-      ) {
-        issues.push({
-          path: `${cp}.sourceId`,
-          message: `Citation sourceId "${cit.sourceId}" is not in verified published sources.`,
-        });
+
+      if (verifiedSourcesById && isNonEmptyString(cit.sourceId)) {
+        const source = verifiedSourcesById.get(cit.sourceId);
+        if (!source) {
+          issues.push({
+            path: `${cp}.sourceId`,
+            message: `Citation sourceId "${cit.sourceId}" is not in verified published sources.`,
+          });
+        } else if (
+          source.verificationStatus !== 'verified' ||
+          source.type === 'editorial_placeholder'
+        ) {
+          issues.push({
+            path: `${cp}.sourceId`,
+            message: `Citation sourceId "${cit.sourceId}" is not human-verified.`,
+          });
+        } else {
+          if (isNonEmptyString(cit.title) && cit.title.trim() !== source.work.trim()) {
+            issues.push({
+              path: `${cp}.title`,
+              message: `Citation title does not match verified source work for "${cit.sourceId}".`,
+            });
+          }
+          if (isNonEmptyString(cit.locator) && cit.locator.trim() !== source.locator.trim()) {
+            issues.push({
+              path: `${cp}.locator`,
+              message: `Citation locator does not match verified source locator for "${cit.sourceId}".`,
+            });
+          }
+          if (cit.url !== undefined && cit.url !== source.url) {
+            issues.push({
+              path: `${cp}.url`,
+              message: `Citation url does not match verified source url for "${cit.sourceId}".`,
+            });
+          }
+        }
       }
     });
   }
@@ -1058,6 +1085,15 @@ export function validateApiErrorResponse(raw: unknown): ValidationResult<ApiErro
   return { ok: true, data: raw as unknown as ApiErrorResponse };
 }
 
+export function buildGroundedCitation(source: SourceRecord): AskCitation {
+  return {
+    sourceId: source.id,
+    locator: source.locator,
+    title: source.work,
+    ...(source.url ? { url: source.url } : {}),
+  };
+}
+
 export function buildAskAbstentionResponse(reason: string): AskSuccessResponse {
   return {
     answer:
@@ -1069,18 +1105,35 @@ export function buildAskAbstentionResponse(reason: string): AskSuccessResponse {
 
 export function verifyAskCitations(
   response: AskSuccessResponse,
-  verifiedSourceIds: Set<string>,
+  verifiedSourcesById: ReadonlyMap<string, SourceRecord>,
 ): { verified: boolean; response: AskSuccessResponse } {
-  const validCitations: AskCitation[] = response.citations.filter((c) =>
-    verifiedSourceIds.has(c.sourceId),
-  );
-  if (validCitations.length === 0 || validCitations.length !== response.citations.length) {
+  if (response.citations.length === 0) {
     return {
       verified: false,
       response: buildAskAbstentionResponse(
-        'Retrieval could not verify every citation against a human-reviewed source record.',
+        response.uncertainty ?? 'Retrieval returned no verified citations for this question.',
       ),
     };
   }
+
+  for (const cit of response.citations) {
+    const source = verifiedSourcesById.get(cit.sourceId);
+    if (
+      !source ||
+      source.verificationStatus !== 'verified' ||
+      source.type === 'editorial_placeholder' ||
+      cit.title.trim() !== source.work.trim() ||
+      cit.locator.trim() !== source.locator.trim() ||
+      (cit.url !== undefined && cit.url !== source.url)
+    ) {
+      return {
+        verified: false,
+        response: buildAskAbstentionResponse(
+          'Retrieval citation did not match a verified published source record.',
+        ),
+      };
+    }
+  }
+
   return { verified: true, response };
 }

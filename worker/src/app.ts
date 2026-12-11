@@ -13,6 +13,7 @@ import {
   type AskSuccessResponse,
   type ContentCatalog,
   type PublishedCatalogResponse,
+  type SourceRecord,
 } from '../../packages/contracts/src';
 import { FixedWindowRateLimiter, type RateLimiter } from './rateLimit';
 
@@ -92,6 +93,10 @@ function isJsonContentType(headerValue: string | null): boolean {
   return mediaType === 'application/json' || mediaType === 'application/problem+json';
 }
 
+/**
+ * Reads an untrusted request body by streaming chunks and canceling immediately
+ * if the byte cap is exceeded, avoiding unbounded memory buffering.
+ */
 async function readBoundedText(
   request: Request,
   maxBytes: number,
@@ -100,26 +105,80 @@ async function readBoundedText(
   if (contentLengthHeader) {
     const declared = Number(contentLengthHeader);
     if (Number.isFinite(declared) && declared > maxBytes) {
+      if (request.body) {
+        await request.body.cancel().catch(() => {});
+      }
       return { ok: false, status: 413 };
     }
   }
 
-  const buffer = await request.arrayBuffer();
-  if (buffer.byteLength > maxBytes) {
-    return { ok: false, status: 413 };
+  if (!request.body) {
+    return { ok: true, text: '' };
   }
 
-  return {
-    ok: true,
-    text: new TextDecoder().decode(buffer),
-  };
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder('utf-8', { fatal: false });
+  let totalBytes = 0;
+  let text = '';
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (!value) continue;
+
+      if (totalBytes + value.byteLength > maxBytes) {
+        await reader.cancel('Payload exceeds max byte limit').catch(() => {});
+        return { ok: false, status: 413 };
+      }
+
+      totalBytes += value.byteLength;
+      text += decoder.decode(value, { stream: true });
+    }
+
+    text += decoder.decode();
+    return { ok: true, text };
+  } finally {
+    reader.releaseLock();
+  }
+}
+
+async function retrieveWithHardTimeout(
+  retriever: AskRetriever,
+  request: AskRequest,
+  timeoutMs: number,
+): Promise<AskSuccessResponse | null> {
+  const controller = new AbortController();
+  let timer: ReturnType<typeof setTimeout> | undefined;
+
+  const retrievePromise = Promise.resolve().then(() =>
+    retriever.retrieve(request, controller.signal),
+  );
+  // Prevent unhandled rejection if a slow retriever rejects after timeout wins the race.
+  retrievePromise.catch(() => {});
+
+  const timeoutPromise = new Promise<never>((_resolve, reject) => {
+    timer = setTimeout(() => {
+      controller.abort();
+      reject(new Error('Ask retrieval timed out'));
+    }, timeoutMs);
+  });
+
+  try {
+    return await Promise.race([retrievePromise, timeoutPromise]);
+  } finally {
+    if (timer !== undefined) {
+      clearTimeout(timer);
+    }
+  }
 }
 
 /**
  * Credential-free Sabilo Worker Fetch handler.
  * - Exposes only qualified-human-approved published content on GET /api/catalog.
- * - Enforces strict request/response validation, rate limits, timeouts, and citation
- *   abstention on POST /api/ask without logging raw user questions.
+ * - Enforces streaming body limits, strict request/response validation, rate limits,
+ *   hard timeouts, and field-grounded citation verification on POST /api/ask without
+ *   logging raw user questions.
  */
 export function createWorkerApp(options: WorkerAppOptions = {}) {
   const validatedCatalog = parseContentCatalog(options.catalog ?? SAMPLE_DRAFT_CATALOG);
@@ -190,12 +249,12 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
       );
     }
 
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), askTimeoutMs);
-
     try {
-      const candidate = await askRetriever.retrieve(validatedRequest.data, controller.signal);
-      clearTimeout(timer);
+      const candidate = await retrieveWithHardTimeout(
+        askRetriever,
+        validatedRequest.data,
+        askTimeoutMs,
+      );
 
       if (!candidate) {
         return jsonResponse(
@@ -205,13 +264,15 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
         );
       }
 
-      const verifiedSourceIds = new Set(published.sources.map((s) => s.id));
-      const citationCheck = verifyAskCitations(candidate, verifiedSourceIds);
-      const finalPayload = citationCheck.verified ? citationCheck.response : citationCheck.response;
+      const verifiedSourcesById = new Map<string, SourceRecord>(
+        published.sources.map((s) => [s.id, s] as const),
+      );
+      const citationCheck = verifyAskCitations(candidate, verifiedSourcesById);
+      const finalPayload = citationCheck.response;
 
       const outputCheck = validateAskSuccessResponse(
         finalPayload,
-        citationCheck.verified ? verifiedSourceIds : undefined,
+        citationCheck.verified ? verifiedSourcesById : undefined,
       );
       if (!outputCheck.ok) {
         return jsonResponse(
@@ -225,7 +286,6 @@ export function createWorkerApp(options: WorkerAppOptions = {}) {
 
       return jsonResponse(outputCheck.data, 200, { 'Cache-Control': 'no-store' });
     } catch {
-      clearTimeout(timer);
       return errorResponse(
         502,
         'upstream_failure',

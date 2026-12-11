@@ -9,6 +9,7 @@ import {
   SAMPLE_DRAFT_CATALOG,
   SAMPLE_EMPTY_PUBLISHED_CATALOG_RESPONSE,
   buildAskAbstentionResponse,
+  buildGroundedCitation,
   createSyntheticTestCatalog,
   mergeProgressRecords,
   parseContentCatalog,
@@ -23,6 +24,7 @@ import {
   validatePublishedCatalogResponse,
   verifyAskCitations,
   type LessonProgressRecord,
+  type SourceRecord,
 } from '../../packages/contracts/src';
 
 describe('@sabilo/contracts platform neutrality', () => {
@@ -203,18 +205,74 @@ describe('@sabilo/contracts progress, preferences & Ask contracts', () => {
     });
     expect(uncited.ok).toBe(false);
 
+    const verifiedSource: SourceRecord = {
+      id: 'src-test-verified-01',
+      type: 'scholarly',
+      work: 'Test Fixture Scholarly Work (Not Real Guidance)',
+      locator: 'Test Section 1.1',
+      license: 'Test Fixture Only',
+      url: 'https://example.org/verified-source',
+      verificationStatus: 'verified',
+      verifiedBy: 'Test Scholarly Reviewer',
+      verifiedAt: '2026-12-10T12:00:00Z',
+    };
+    const verifiedMap = new Map<string, SourceRecord>([[verifiedSource.id, verifiedSource]]);
+
+    const groundedCitation = buildGroundedCitation(verifiedSource);
+    const validGrounded = verifyAskCitations(
+      { answer: 'Verified claim', citations: [groundedCitation], uncertainty: null },
+      verifiedMap,
+    );
+    expect(validGrounded.verified).toBe(true);
+    expect(validateAskSuccessResponse(validGrounded.response, verifiedMap).ok).toBe(true);
+
+    // Mismatched title under a real sourceId must fail and abstain
+    const badTitle = verifyAskCitations(
+      {
+        answer: 'Claim',
+        citations: [{ ...groundedCitation, title: 'Fabricated Book Title' }],
+        uncertainty: null,
+      },
+      verifiedMap,
+    );
+    expect(badTitle.verified).toBe(false);
+    expect(badTitle.response.citations).toEqual([]);
+
+    // Mismatched locator under a real sourceId must fail and abstain
+    const badLocator = verifyAskCitations(
+      {
+        answer: 'Claim',
+        citations: [{ ...groundedCitation, locator: '99:999' }],
+        uncertainty: null,
+      },
+      verifiedMap,
+    );
+    expect(badLocator.verified).toBe(false);
+    expect(badLocator.response.citations).toEqual([]);
+
+    // Mismatched url under a real sourceId must fail and abstain
+    const badUrl = verifyAskCitations(
+      {
+        answer: 'Claim',
+        citations: [{ ...groundedCitation, url: 'https://evil.example.org/phish' }],
+        uncertainty: null,
+      },
+      verifiedMap,
+    );
+    expect(badUrl.verified).toBe(false);
+
     const unverifiedCit = verifyAskCitations(
       {
         answer: 'Claim',
         citations: [{ sourceId: 'fake-id', locator: '1:1', title: 'Fake' }],
         uncertainty: null,
       },
-      new Set(['src-test-verified-01']),
+      verifiedMap,
     );
     expect(unverifiedCit.verified).toBe(false);
     expect(unverifiedCit.response).toEqual(
       buildAskAbstentionResponse(
-        'Retrieval could not verify every citation against a human-reviewed source record.',
+        'Retrieval citation did not match a verified published source record.',
       ),
     );
   });

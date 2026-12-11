@@ -1,19 +1,71 @@
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 
 const MIGRATIONS_DIR = path.resolve(__dirname, '../../supabase/migrations');
 
-describe('Supabase migration schema & RLS checks', () => {
+function findPostgresBinDir(): string {
+  const candidates = [
+    '/opt/homebrew/opt/postgresql@16/bin',
+    '/opt/homebrew/opt/postgresql@17/bin',
+    '/opt/homebrew/opt/postgresql@15/bin',
+    '/usr/lib/postgresql/16/bin',
+    '/usr/lib/postgresql/15/bin',
+    '/usr/lib/postgresql/17/bin',
+    '/usr/local/opt/postgresql@16/bin',
+  ];
+
+  for (const dir of candidates) {
+    if (
+      fs.existsSync(path.join(dir, 'initdb')) &&
+      fs.existsSync(path.join(dir, 'pg_ctl')) &&
+      fs.existsSync(path.join(dir, 'psql'))
+    ) {
+      return dir;
+    }
+  }
+
+  // Fallback to PATH
+  try {
+    const psqlPath = execFileSync('which', ['psql'], { encoding: 'utf8' }).trim();
+    if (psqlPath) {
+      const dir = path.dirname(psqlPath);
+      if (fs.existsSync(path.join(dir, 'initdb')) && fs.existsSync(path.join(dir, 'pg_ctl'))) {
+        return dir;
+      }
+    }
+  } catch {
+    // Fall through to error below
+  }
+
+  throw new Error(
+    'PostgreSQL binaries (initdb, pg_ctl, psql) are required to run actual RLS policy tests.',
+  );
+}
+
+async function getFreePort(): Promise<number> {
+  return new Promise((resolve, reject) => {
+    const srv = net.createServer();
+    srv.listen(0, '127.0.0.1', () => {
+      const addr = srv.address();
+      const port = typeof addr === 'object' && addr ? addr.port : 0;
+      srv.close((err) => (err ? reject(err) : resolve(port)));
+    });
+    srv.on('error', reject);
+  });
+}
+
+describe('Supabase migration schema & actual PostgreSQL RLS tests', () => {
   const sql0001 = fs.readFileSync(path.join(MIGRATIONS_DIR, '0001_initial_schema.sql'), 'utf8');
   const sql0002 = fs.readFileSync(
     path.join(MIGRATIONS_DIR, '0002_rls_and_progress_upsert.sql'),
     'utf8',
   );
 
-  it('enables RLS on all content and personal tables without storing religious identity or chat logs', () => {
+  it('enables RLS on all tables and stores no religious identity or chat transcript columns', () => {
     const tables = [
       'stages',
       'sources',
@@ -33,127 +85,311 @@ describe('Supabase migration schema & RLS checks', () => {
     expect(sql0001.toLowerCase()).not.toContain('religious_identity');
     expect(sql0001.toLowerCase()).not.toContain('chat_log');
     expect(sql0001.toLowerCase()).not.toContain('chat_transcript');
-  });
-
-  it('enforces owner-only auth.uid() policies, anon denial, and idempotent progress uniqueness', () => {
     expect(sql0001).toContain('unique (user_id, lesson_id, lesson_version)');
-    expect(sql0002).toContain('revoke all on public.profiles from anon;');
-    expect(sql0002).toContain('revoke all on public.user_progress from anon;');
-
-    for (const op of ['select', 'insert', 'update', 'delete']) {
-      expect(sql0002).toMatch(
-        new RegExp(
-          `create policy user_progress_owner_${op}[\\s\\S]*auth\\.uid\\(\\)\\s*=\\s*user_id`,
-        ),
-      );
-      expect(sql0002).toMatch(
-        new RegExp(`create policy profiles_owner_${op}[\\s\\S]*auth\\.uid\\(\\)\\s*=\\s*user_id`),
-      );
-    }
-
-    expect(sql0002).toContain('security invoker');
-    expect(sql0002).toContain('on conflict (user_id, lesson_id, lesson_version)');
-    expect(sql0002).toMatch(/lessons_public_read_published_only[\s\S]*status = 'published'/);
-    expect(sql0002).toMatch(/guides_public_read_published_only[\s\S]*status = 'published'/);
   });
 
-  it('verifies relational publication gate, cross-user isolation, and idempotent upsert in SQLite parity check', () => {
-    let hasSqlite = true;
+  it('applies 0001 + 0002 on local PostgreSQL and enforces non-recursive publication gate, anon denial, cross-user isolation, and idempotent upsert', async () => {
+    const pgBin = findPostgresBinDir();
+    const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'sabilo-pg-'));
+    const dataDir = path.join(tmpRoot, 'data');
+    const socketDir = path.join(tmpRoot, 'sock');
+    const logFile = path.join(tmpRoot, 'postgres.log');
+    fs.mkdirSync(socketDir, { recursive: true });
+
+    const port = await getFreePort();
+    const psql = (args: string[], input?: string) =>
+      execFileSync(
+        path.join(pgBin, 'psql'),
+        ['-q', '-h', socketDir, '-p', String(port), '-U', 'postgres', '-d', 'postgres', ...args],
+        { input, encoding: 'utf8' },
+      );
+
+    execFileSync(
+      path.join(pgBin, 'initdb'),
+      ['-D', dataDir, '-U', 'postgres', '--auth=trust', '--encoding=UTF8'],
+      { stdio: 'pipe' },
+    );
+    execFileSync(
+      path.join(pgBin, 'pg_ctl'),
+      [
+        '-D',
+        dataDir,
+        '-l',
+        logFile,
+        '-o',
+        `-k ${socketDir} -p ${port} -c listen_addresses=''`,
+        'start',
+      ],
+      { stdio: 'pipe' },
+    );
+
     try {
-      execFileSync('sqlite3', ['--version'], { stdio: 'ignore' });
-    } catch {
-      hasSqlite = false;
-    }
-    expect(hasSqlite).toBe(true);
-
-    const tmpDb = path.join(os.tmpdir(), `sabilo-migration-test-${Date.now()}.sqlite`);
-    try {
-      const sqlScript = `
-        PRAGMA foreign_keys = ON;
-        CREATE TABLE stages (id TEXT PRIMARY KEY, slug TEXT NOT NULL UNIQUE, sort_order INTEGER NOT NULL UNIQUE);
-        CREATE TABLE sources (
-          id TEXT PRIMARY KEY,
-          source_type TEXT NOT NULL,
-          verification_status TEXT NOT NULL,
-          verified_by TEXT,
-          verified_at TEXT
+      // 1. Create minimal Supabase auth schema, auth.uid(), and anon / authenticated roles
+      psql(
+        ['-v', 'ON_ERROR_STOP=1'],
+        `
+        create schema if not exists auth;
+        create table if not exists auth.users (
+          id uuid primary key
         );
-        CREATE TABLE lessons (
-          id TEXT PRIMARY KEY,
-          stage_id TEXT NOT NULL REFERENCES stages(id),
-          slug TEXT NOT NULL,
-          version INTEGER NOT NULL,
-          status TEXT NOT NULL,
-          review_decision TEXT NOT NULL,
-          reviewer_name TEXT,
-          reviewer_role TEXT,
-          reviewed_at TEXT,
-          approved_version INTEGER,
-          UNIQUE (slug, version)
-        );
-        CREATE TABLE lesson_sources (
-          lesson_id TEXT NOT NULL REFERENCES lessons(id),
-          source_id TEXT NOT NULL REFERENCES sources(id),
-          PRIMARY KEY (lesson_id, source_id)
-        );
-        CREATE TABLE user_progress (
-          user_id TEXT NOT NULL,
-          lesson_id TEXT NOT NULL,
-          lesson_version INTEGER NOT NULL,
-          status TEXT NOT NULL CHECK (status IN ('in_progress', 'completed')),
-          current_step_index INTEGER NOT NULL,
-          updated_at TEXT NOT NULL,
-          completed_at TEXT,
-          UNIQUE (user_id, lesson_id, lesson_version)
-        );
+        create or replace function auth.uid()
+        returns uuid
+        language sql
+        stable
+        as $$
+          select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid;
+        $$;
 
-        INSERT INTO stages VALUES ('stage-1', 'believe', 1);
-        INSERT INTO sources VALUES ('src-draft', 'editorial_placeholder', 'pending_verification', NULL, NULL);
-        INSERT INTO sources VALUES ('src-verified', 'scholarly', 'verified', 'Reviewer', '2026-12-10T00:00:00Z');
-        INSERT INTO lessons VALUES ('l-draft', 'stage-1', 'intro', 1, 'draft', 'pending', NULL, NULL, NULL, NULL);
-        INSERT INTO lessons VALUES ('l-withdrawn', 'stage-1', 'old', 1, 'withdrawn', 'withdrawn', 'Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1);
-        INSERT INTO lessons VALUES ('l-pub', 'stage-1', 'pub', 1, 'published', 'approved', 'Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1);
-        INSERT INTO lesson_sources VALUES ('l-draft', 'src-draft');
-        INSERT INTO lesson_sources VALUES ('l-pub', 'src-verified');
+        do $$
+        begin
+          if not exists (select 1 from pg_roles where rolname = 'anon') then
+            create role anon nologin;
+          end if;
+          if not exists (select 1 from pg_roles where rolname = 'authenticated') then
+            create role authenticated nologin;
+          end if;
+        end
+        $$;
 
-        -- Authoritative public query projection (must return only l-pub)
-        SELECT id FROM lessons
-        WHERE status = 'published'
-          AND review_decision = 'approved'
-          AND approved_version = version
-          AND reviewer_name IS NOT NULL
-          AND EXISTS (
-            SELECT 1 FROM lesson_sources ls JOIN sources s ON s.id = ls.source_id
-            WHERE ls.lesson_id = lessons.id AND s.verification_status = 'verified' AND s.source_type <> 'editorial_placeholder'
-          );
+        grant usage on schema auth to anon, authenticated;
+        grant execute on function auth.uid() to anon, authenticated;
+        grant usage on schema public to anon, authenticated;
+        grant select on all tables in schema public to anon, authenticated;
+        alter default privileges in schema public grant select on tables to anon, authenticated;
+      `,
+      );
 
-        -- Idempotent progress upsert for user-a, then retry with stale in_progress
-        INSERT INTO user_progress (user_id, lesson_id, lesson_version, status, current_step_index, updated_at, completed_at)
-        VALUES ('user-a', 'l-pub', 1, 'completed', 3, '2026-12-10T12:00:00Z', '2026-12-10T12:00:00Z')
-        ON CONFLICT(user_id, lesson_id, lesson_version) DO UPDATE SET
-          status = CASE WHEN user_progress.status = 'completed' OR excluded.status = 'completed' THEN 'completed' ELSE 'in_progress' END;
+      // 2. Apply actual migrations cleanly
+      psql(['-v', 'ON_ERROR_STOP=1', '-f', path.join(MIGRATIONS_DIR, '0001_initial_schema.sql')]);
+      psql([
+        '-v',
+        'ON_ERROR_STOP=1',
+        '-f',
+        path.join(MIGRATIONS_DIR, '0002_rls_and_progress_upsert.sql'),
+      ]);
 
-        INSERT INTO user_progress (user_id, lesson_id, lesson_version, status, current_step_index, updated_at, completed_at)
-        VALUES ('user-a', 'l-pub', 1, 'in_progress', 1, '2026-12-10T11:00:00Z', NULL)
-        ON CONFLICT(user_id, lesson_id, lesson_version) DO UPDATE SET
-          status = CASE WHEN user_progress.status = 'completed' OR excluded.status = 'completed' THEN 'completed' ELSE 'in_progress' END,
-          current_step_index = CASE WHEN excluded.updated_at >= user_progress.updated_at THEN excluded.current_step_index ELSE user_progress.current_step_index END;
+      // Grant table DML privileges as Supabase does before RLS evaluation
+      psql(
+        ['-v', 'ON_ERROR_STOP=1'],
+        `
+        grant select on public.stages, public.sources, public.lessons, public.exercises,
+          public.lesson_sources, public.exercise_sources, public.guides, public.guide_sources
+          to anon, authenticated;
+        grant select, insert, update, delete on public.profiles, public.user_progress to authenticated;
+        grant execute on function public.upsert_user_progress(
+          text, integer, text, integer, text, timestamptz, timestamptz, timestamptz
+        ) to authenticated;
+      `,
+      );
 
-        -- Insert user-b row and confirm owner-only query isolation
-        INSERT INTO user_progress (user_id, lesson_id, lesson_version, status, current_step_index, updated_at, completed_at)
-        VALUES ('user-b', 'l-pub', 1, 'in_progress', 1, '2026-12-10T12:30:00Z', NULL);
+      // 3. Seed mixed published, draft, withdrawn, and mixed-source fixtures + 2 users
+      psql(
+        ['-v', 'ON_ERROR_STOP=1'],
+        `
+        insert into auth.users (id) values
+          ('11111111-1111-1111-1111-111111111111'),
+          ('22222222-2222-2222-2222-222222222222');
 
-        SELECT user_id || ':' || status || ':' || current_step_index FROM user_progress WHERE user_id = 'user-a';
-        SELECT COUNT(*) FROM user_progress WHERE user_id = 'user-a';
-      `;
+        insert into public.stages (id, slug, sort_order, title, summary, module_titles)
+        values ('stage-believe', 'believe', 1, 'Believe', 'Foundations', '["Intro"]'::jsonb);
 
-      const output = execFileSync('sqlite3', [tmpDb], { input: sqlScript, encoding: 'utf8' })
+        insert into public.sources (
+          id, source_type, work, locator, translation_attribution, license, verification_status, verified_by, verified_at
+        ) values
+          ('src-draft', 'editorial_placeholder', 'Draft Slot', 'Pending', null, 'Draft', 'pending_verification', null, null),
+          ('src-verified-pub', 'scholarly', 'Verified Work', 'Sec 1.1', 'Verified Trans', 'CC BY 4.0', 'verified', 'Dr. Reviewer', '2026-12-10T00:00:00Z'),
+          ('src-verified-draft-only', 'scholarly', 'Unused Verified Work', 'Sec 9.9', 'Verified Trans', 'CC BY 4.0', 'verified', 'Dr. Reviewer', '2026-12-10T00:00:00Z');
+
+        insert into public.lessons (
+          id, stage_id, slug, version, status, title, objective, audience, locale, author, duration_minutes,
+          school_scope, body_json, review_decision, reviewer_name, reviewer_role, reviewed_at, approved_version
+        ) values
+          ('lesson-draft', 'stage-believe', 'draft-lesson', 1, 'draft', 'Draft', 'Obj', '["explorer"]'::jsonb, 'en', 'Author', 4,
+           'General', '[]'::jsonb, 'pending', null, null, null, null),
+          ('lesson-withdrawn', 'stage-believe', 'withdrawn-lesson', 1, 'withdrawn', 'Withdrawn', 'Obj', '["explorer"]'::jsonb, 'en', 'Author', 4,
+           'General', '[]'::jsonb, 'withdrawn', 'Dr. Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1),
+          ('lesson-published', 'stage-believe', 'published-lesson', 1, 'published', 'Published', 'Obj', '["explorer"]'::jsonb, 'en', 'Author', 4,
+           'General', '[]'::jsonb, 'approved', 'Dr. Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1),
+          ('lesson-mixed-unverified', 'stage-believe', 'mixed-lesson', 1, 'published', 'Mixed', 'Obj', '["explorer"]'::jsonb, 'en', 'Author', 4,
+           'General', '[]'::jsonb, 'approved', 'Dr. Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1);
+
+        insert into public.exercises (id, lesson_id, exercise_type, payload_json) values
+          ('ex-draft', 'lesson-draft', 'single_choice', '{}'::jsonb),
+          ('ex-pub', 'lesson-published', 'single_choice', '{}'::jsonb);
+
+        insert into public.lesson_sources (lesson_id, source_id) values
+          ('lesson-draft', 'src-verified-draft-only'),
+          ('lesson-published', 'src-verified-pub'),
+          ('lesson-mixed-unverified', 'src-verified-pub'),
+          ('lesson-mixed-unverified', 'src-draft');
+
+        insert into public.exercise_sources (exercise_id, source_id) values
+          ('ex-draft', 'src-draft'),
+          ('ex-pub', 'src-verified-pub');
+
+        insert into public.guides (
+          id, slug, category, version, status, title, objective, direct_access, school_scope, steps_json,
+          review_decision, reviewer_name, reviewer_role, reviewed_at, approved_version
+        ) values
+          ('guide-draft', 'wudu-draft', 'wudu', 1, 'draft', 'Draft Wudu', 'Obj', true, 'General', '[]'::jsonb,
+           'pending', null, null, null, null),
+          ('guide-pub', 'wudu-pub', 'wudu', 1, 'published', 'Published Wudu', 'Obj', true, 'General', '[]'::jsonb,
+           'approved', 'Dr. Reviewer', 'Scholar', '2026-12-10T00:00:00Z', 1);
+
+        insert into public.guide_sources (guide_id, source_id) values
+          ('guide-draft', 'src-draft'),
+          ('guide-pub', 'src-verified-pub');
+      `,
+      );
+
+      // 4. Verify ROLE anon queries (no infinite policy recursion, only published + verified rows visible)
+      const anonCatalogOut = psql(
+        ['-At', '-v', 'ON_ERROR_STOP=1'],
+        `
+        begin;
+        set local role anon;
+        select 'lessons:' || coalesce(string_agg(id, ',' order by id), '') from public.lessons;
+        select 'guides:' || coalesce(string_agg(id, ',' order by id), '') from public.guides;
+        select 'exercises:' || coalesce(string_agg(id, ',' order by id), '') from public.exercises;
+        select 'sources:' || coalesce(string_agg(id, ',' order by id), '') from public.sources;
+        select 'lesson_sources:' || coalesce(string_agg(lesson_id, ',' order by lesson_id), '') from public.lesson_sources;
+        select 'guide_sources:' || coalesce(string_agg(guide_id, ',' order by guide_id), '') from public.guide_sources;
+        select 'exercise_sources:' || coalesce(string_agg(exercise_id, ',' order by exercise_id), '') from public.exercise_sources;
+        commit;
+      `,
+      )
         .trim()
         .split('\n');
 
-      expect(output).toEqual(['l-pub', 'user-a:completed:3', '1']);
+      expect(anonCatalogOut).toEqual([
+        'lessons:lesson-published',
+        'guides:guide-pub',
+        'exercises:ex-pub',
+        'sources:src-verified-pub',
+        'lesson_sources:lesson-published',
+        'guide_sources:guide-pub',
+        'exercise_sources:ex-pub',
+      ]);
+
+      // Verify anon is denied on personal tables
+      expect(() =>
+        psql(
+          ['-At', '-v', 'ON_ERROR_STOP=1'],
+          `
+          begin;
+          set local role anon;
+          select * from public.user_progress;
+          commit;
+        `,
+        ),
+      ).toThrow(/permission denied/i);
+
+      expect(() =>
+        psql(
+          ['-At', '-v', 'ON_ERROR_STOP=1'],
+          `
+          begin;
+          set local role anon;
+          select * from public.profiles;
+          commit;
+        `,
+        ),
+      ).toThrow(/permission denied/i);
+
+      // 5. Verify ROLE authenticated userA: published reads + idempotent upsert + RLS rejects cross-user insert
+      const userAOut = psql(
+        ['-At', '-v', 'ON_ERROR_STOP=1'],
+        `
+        begin;
+        set local role authenticated;
+        select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+        select 'auth_lessons:' || coalesce(string_agg(id, ',' order by id), '') from public.lessons;
+        insert into public.profiles (user_id, starting_point)
+          values ('11111111-1111-1111-1111-111111111111', 'exploring');
+        select 'upsert1:' || status || ':' || current_step_index
+          from public.upsert_user_progress(
+            'lesson-published', 1, 'completed', 3, 'opt-a',
+            '2026-12-10T12:00:00Z'::timestamptz,
+            '2026-12-10T12:00:00Z'::timestamptz,
+            '2026-12-13T12:00:00Z'::timestamptz
+          );
+        select 'upsert2:' || status || ':' || current_step_index
+          from public.upsert_user_progress(
+            'lesson-published', 1, 'in_progress', 1, null,
+            '2026-12-10T11:00:00Z'::timestamptz,
+            null,
+            null
+          );
+        select 'userA_rows:' || count(*) from public.user_progress;
+        commit;
+      `,
+      )
+        .trim()
+        .split('\n')
+        .filter(
+          (line) =>
+            !line.startsWith('(') &&
+            line.length > 0 &&
+            line !== 'SET' &&
+            line !== 'BEGIN' &&
+            line !== 'COMMIT' &&
+            !line.startsWith('INSERT'),
+        );
+
+      expect(userAOut).toContain('auth_lessons:lesson-published');
+      expect(userAOut).toContain('upsert1:completed:3');
+      expect(userAOut).toContain('upsert2:completed:3');
+      expect(userAOut).toContain('userA_rows:1');
+
+      // Cross-user INSERT attempt by userA targeting userB must fail RLS
+      expect(() =>
+        psql(
+          ['-At', '-v', 'ON_ERROR_STOP=1'],
+          `
+          begin;
+          set local role authenticated;
+          select set_config('request.jwt.claim.sub', '11111111-1111-1111-1111-111111111111', true);
+          insert into public.user_progress (user_id, lesson_id, lesson_version, status, current_step_index)
+            values ('22222222-2222-2222-2222-222222222222', 'lesson-published', 1, 'in_progress', 0);
+          commit;
+        `,
+        ),
+      ).toThrow(/row-level security/i);
+
+      // 6. Verify ROLE authenticated userB cannot SELECT, UPDATE, or DELETE userA's rows
+      const userBOut = psql(
+        ['-At', '-v', 'ON_ERROR_STOP=1'],
+        `
+        begin;
+        set local role authenticated;
+        select set_config('request.jwt.claim.sub', '22222222-2222-2222-2222-222222222222', true);
+        select 'userB_progress_count:' || count(*) from public.user_progress;
+        select 'userB_profiles_count:' || count(*) from public.profiles;
+        with upd as (
+          update public.user_progress set status = 'in_progress' returning id
+        ) select 'userB_updated:' || count(*) from upd;
+        with del as (
+          delete from public.user_progress returning id
+        ) select 'userB_deleted:' || count(*) from del;
+        commit;
+      `,
+      )
+        .trim()
+        .split('\n');
+
+      expect(userBOut).toContain('userB_progress_count:0');
+      expect(userBOut).toContain('userB_profiles_count:0');
+      expect(userBOut).toContain('userB_updated:0');
+      expect(userBOut).toContain('userB_deleted:0');
     } finally {
-      if (fs.existsSync(tmpDb)) fs.unlinkSync(tmpDb);
+      try {
+        execFileSync(path.join(pgBin, 'pg_ctl'), ['-D', dataDir, 'stop', '-m', 'immediate'], {
+          stdio: 'pipe',
+        });
+      } catch {
+        // Ignore if not started
+      }
+      fs.rmSync(tmpRoot, { recursive: true, force: true });
     }
   });
 });
