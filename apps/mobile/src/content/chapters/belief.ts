@@ -650,6 +650,489 @@ const DRAFTS: Draft[] = [
     ],
     reviewerNote: 'Contains a statement on disbelief. Check the framing with particular care.',
   },
+  {
+    id: 'tahawi-seeing',
+    title: 'Seeing God in Paradise',
+    objective: 'Explain how the creed affirms this without likening God to anything.',
+    play: [
+      {
+        title: 'A promise',
+        body: ['The creed affirms this in one short line.'],
+        passage: quote('seeing'),
+      },
+      {
+        kind: 'gap',
+        id: 'seeing-gap',
+        prompt: 'Who will see Him?',
+        before: 'The people of',
+        after: 'will truly see Him.',
+        options: ['Paradise', 'Makkah', 'the past'],
+        answer: 'Paradise',
+        takeaway: 'This is spoken of for the next life.',
+      },
+      {
+        title: 'Seeing, but not as we see',
+        body: [
+          'What we see is in a place, in front of us, at some distance.',
+          'Al-Maydani explains that God is not a body, and is not in a place or a direction. So seeing Him is not like that.',
+        ],
+      },
+      {
+        kind: 'sort',
+        id: 'seeing-sort',
+        prompt: 'Which kind of seeing is this?',
+        bins: ['Seeing God', 'How we see now'],
+        items: [
+          { label: 'Without encompassing', bin: 0, why: 'The creed says this directly.' },
+          { label: 'From a distance', bin: 1, why: 'Distance belongs to bodies.' },
+          { label: 'Without how', bin: 0, why: 'The creed says this directly.' },
+          { label: 'Facing one direction', bin: 1, why: 'Direction belongs to bodies.' },
+        ],
+        takeaway: 'The seeing is affirmed. The likeness is not.',
+      },
+      choose(
+        'seeing-choose',
+        'Why does the creed add "without encompassing Him"?',
+        'God has no limits or edges to take in.',
+        [
+          [
+            'He has no limits or edges',
+            'Yes. Al-Maydani says God is far above having sides and boundaries.',
+          ],
+          ['Because it will be dark', 'No. The line has nothing to do with light.'],
+          ['Because it lasts a short time', 'No. The line does not speak about how long.'],
+        ],
+      ),
+    ],
+  },
+  {
+    id: 'tahawi-ascent',
+    title: 'The night journey',
+    objective: 'Explain what "in person" and "while awake" are answering.',
+    play: [
+      {
+        title: 'Two journeys in one night',
+        body: ['The creed picks its words with care here.'],
+        passage: quote('ascent'),
+      },
+      {
+        kind: 'order',
+        id: 'ascent-order',
+        prompt: 'Put the journey in order.',
+        items: ['The Sacred Mosque', 'The Furthest Mosque', 'The heavens', 'Wherever God willed'],
+        takeaway:
+          'Al-Maydani says the Quran itself mentions the first part, between the two mosques.',
+      },
+      {
+        title: 'Every phrase is an answer',
+        body: [
+          'Some said only his soul went. Some said it was a dream. Some said it stopped at Jerusalem. Al-Maydani shows how the line answers each of them.',
+        ],
+      },
+      {
+        kind: 'match',
+        id: 'ascent-match',
+        prompt: 'Match each phrase to the view it answers.',
+        pairs: [
+          { left: 'In person', right: 'Only his soul went' },
+          { left: 'While awake', right: 'It was a dream' },
+          { left: 'To the heavens', right: 'It stopped at Jerusalem' },
+        ],
+        takeaway: 'Short lines in this creed often answer a debate.',
+      },
+      choose(
+        'ascent-choose',
+        'Why does the creed say "in person"?',
+        'It says body and soul went together.',
+        [
+          [
+            'To say it was not only his soul',
+            'Yes. Al-Maydani says it was with body and soul together.',
+          ],
+          ['To say no one else saw it', 'No. The phrase is about how he went.'],
+          ['To say he went alone', 'No. The line does not speak about company.'],
+        ],
+      ),
+    ],
+  },
+  {
+    id: 'tahawi-basin',
+    title: 'The Basin and intercession',
+    objective: 'Explain two gifts the creed affirms for the Day of Judgement.',
+    play: [
+      {
+        title: 'Relief',
+        body: ['The first gift is for a day of great thirst.'],
+        passage: quote('basin'),
+      },
+      {
+        title: 'What it is like',
+        body: [
+          'Al-Maydani quotes a hadith from al-Bukhari and Muslim. Its water is whiter than milk, its scent is finer than musk, and whoever drinks from it never thirsts again.',
+        ],
+      },
+      {
+        kind: 'gap',
+        id: 'basin-gap',
+        prompt: 'Finish the description.',
+        before: 'Whoever drinks from it never',
+        after: 'again.',
+        options: ['thirsts', 'speaks', 'travels'],
+        answer: 'thirsts',
+        takeaway: 'That is why the creed calls it relief.',
+      },
+      {
+        title: 'Speaking up for others',
+        body: [
+          'Intercession means asking on behalf of someone else. Al-Maydani says the Prophet ﷺ will intercede for all creation, to relieve them from the long standing.',
+        ],
+        passage: quote('intercession'),
+      },
+      {
+        kind: 'match',
+        id: 'basin-match',
+        prompt: 'Match each one to its meaning.',
+        pairs: [
+          { left: 'The Basin', right: 'Water that ends thirst' },
+          { left: 'Intercession', right: 'Asking on behalf of others' },
+          { left: 'The long standing', right: 'The wait he asks relief from' },
+        ],
+        takeaway: 'Both gifts are about relief for other people.',
+      },
+      choose(
+        'basin-choose',
+        'Who is the great intercession for, in this explanation?',
+        'It is for all creation.',
+        [
+          [
+            'All creation',
+            'Yes. Al-Maydani says it is for everyone, to relieve them from the standing.',
+          ],
+          ['Only the prophets', 'No. He says it is for all creation.'],
+          ['Only those who ask for it', 'No. He does not set that condition here.'],
+        ],
+      ),
+    ],
+  },
+  {
+    id: 'tahawi-pen',
+    title: 'The Tablet and the Pen',
+    objective: 'Explain what was written, and what that does not mean.',
+    play: [
+      {
+        title: 'Already written',
+        body: ['The creed names two created things we have not seen.'],
+        passage: quote('pen'),
+      },
+      {
+        title: 'Who wrote what',
+        body: [
+          "Al-Maydani explains that the Pen wrote on the Tablet, by God's permission, what will be until the Day of Resurrection. Both are created, and both are real.",
+        ],
+      },
+      {
+        kind: 'spot',
+        id: 'pen-spot',
+        prompt: 'Which one matches the explanation?',
+        statements: [
+          {
+            text: 'The Tablet and the Pen are created.',
+            right: true,
+            why: 'Al-Maydani says both were created by God.',
+          },
+          {
+            text: 'The Tablet and the Pen have always existed.',
+            right: false,
+            why: 'Only God has no beginning.',
+          },
+        ],
+        takeaway: 'You met this rule in "No beginning, no end".',
+      },
+      {
+        title: 'What missed you, what met you',
+        body: [
+          "Al-Maydani adds a hadith from al-Nawawi's Forty. If everyone gathered to harm you, they could harm you only with what God had already written for you.",
+        ],
+        passage: quote('missed'),
+        note: 'This does not make effort pointless. The same creed says people are commanded to act.',
+      },
+      {
+        kind: 'gap',
+        id: 'pen-gap',
+        prompt: 'Finish the second half.',
+        before: 'What reached him was never going to',
+        after: 'him.',
+        options: ['miss', 'help', 'follow'],
+        answer: 'miss',
+        takeaway: 'It can ease the "if only" we carry about the past.',
+      },
+      choose(
+        'pen-choose',
+        '"It is all written, so I will not try." What does the creed answer?',
+        'We are commanded to act, and the decree does not cancel that.',
+        [
+          ['People are still commanded to act', 'Yes. It says He commanded them to obey Him.'],
+          ['Then trying is useless', 'No. The creed keeps the command and the decree together.'],
+          ['Then nothing was written', 'No. The creed affirms that it was.'],
+        ],
+      ),
+    ],
+  },
+  {
+    id: 'tahawi-faith',
+    title: 'What faith is',
+    objective: 'Explain the two parts of faith in this definition.',
+    play: [
+      {
+        title: 'One sentence',
+        body: ['Al-Tahawi defines faith with two parts of a person.'],
+        passage: quote('faith'),
+      },
+      {
+        kind: 'gap',
+        id: 'faith-gap',
+        prompt: 'Finish the definition.',
+        before: 'and accepting as true with the',
+        after: '.',
+        options: ['heart', 'hands', 'eyes'],
+        answer: 'heart',
+        takeaway: 'Tongue and heart: what is said, and what is held true.',
+      },
+      {
+        title: 'One can be excused',
+        body: [
+          'Al-Maydani says acceptance in the heart can never be missing. Saying it aloud can be excused, for someone who is forced or is not able to speak.',
+        ],
+      },
+      {
+        kind: 'sort',
+        id: 'faith-sort',
+        prompt: 'Can this part ever be excused?',
+        bins: ['Never', 'Sometimes'],
+        items: [
+          { label: 'Holding it true in the heart', bin: 0, why: 'This part can never be missing.' },
+          {
+            label: 'Saying it, for someone who cannot speak',
+            bin: 1,
+            why: 'Being unable is an excuse.',
+          },
+          {
+            label: 'Saying it, for someone under threat',
+            bin: 1,
+            why: 'Being forced is an excuse.',
+          },
+        ],
+        takeaway: 'The heart is the part that always remains.',
+      },
+      {
+        title: 'Where scholars differ',
+        body: [
+          "Al-Maydani notes that most Ash'aris define faith as acceptance in the heart alone. The two-part definition is reported from Abu Hanifa.",
+        ],
+      },
+      choose(
+        'faith-choose',
+        'Someone cannot speak. What does this explanation say about saying it aloud?',
+        'It is excused for them.',
+        [
+          ['It is excused for them', 'Yes. What matters is that they hold it true in the heart.'],
+          ['They cannot have faith', 'No. Inability is named as an excuse.'],
+          ['Someone else must say it for them', 'No. He does not say that.'],
+        ],
+      ),
+    ],
+    reviewerNote:
+      'Schools differ on the definition of faith. Check that the difference is stated fairly.',
+  },
+  {
+    id: 'tahawi-hope',
+    title: 'Between safety and despair',
+    objective: 'Explain how to speak about other people and about yourself.',
+    play: [
+      {
+        title: 'Hope for others',
+        body: ['This passage is about how we talk about people, good and bad.'],
+        passage: quote('hope'),
+      },
+      {
+        kind: 'sort',
+        id: 'hope-sort',
+        prompt: 'Does it keep to this passage?',
+        bins: ['Keeps to it', 'Goes too far'],
+        items: [
+          { label: "Hoping for someone's pardon", bin: 0, why: '"We hope that He pardons them."' },
+          {
+            label: 'Declaring someone is in Paradise',
+            bin: 1,
+            why: '"We do not testify that they are in Paradise."',
+          },
+          {
+            label: 'Praying for someone who did wrong',
+            bin: 0,
+            why: '"We ask forgiveness for those who do wrong."',
+          },
+          {
+            label: 'Telling someone to give up hope',
+            bin: 1,
+            why: '"We do not make them despair."',
+          },
+        ],
+        takeaway: 'We can hope and pray. The verdict is not ours.',
+      },
+      {
+        title: 'Two edges',
+        body: ['Then the creed turns to how we see ourselves.'],
+        passage: quote('between'),
+      },
+      {
+        title: 'What each one needs',
+        body: [
+          'Al-Maydani explains: someone who does wrong should not lose hope that God will help them repent. Someone who does well should not feel sure they will never slip.',
+        ],
+      },
+      {
+        kind: 'match',
+        id: 'hope-match',
+        prompt: 'What does each person need to remember?',
+        pairs: [
+          { left: 'Someone who slipped', right: 'Hope, and a way back' },
+          { left: 'Someone doing well', right: 'Care, because anyone can slip' },
+          { left: 'Someone judging others', right: 'The verdict is not theirs' },
+        ],
+        takeaway: 'Hope and care belong together.',
+      },
+      choose(
+        'hope-choose',
+        'You did something you regret. What does this explanation point you to?',
+        'Hope that God will help you repent.',
+        [
+          ['Hope that God helps you turn back', 'Yes. Losing hope is one of the two edges.'],
+          ['Deciding it is too late', 'No. That is the despair the creed warns about.'],
+          ['Deciding it does not matter', 'No. That is feeling too safe, the other edge.'],
+        ],
+      ),
+    ],
+    reviewerNote: 'Pastorally sensitive. Check the tone for someone in distress.',
+  },
+  {
+    id: 'tahawi-companions',
+    title: 'The Companions',
+    objective: 'Explain who counts as a Companion, and how the creed speaks of them.',
+    play: [
+      {
+        title: 'Love without extremes',
+        body: ['The creed sets a limit on both sides.'],
+        passage: quote('companions'),
+      },
+      {
+        kind: 'sort',
+        id: 'companions-sort',
+        prompt: 'Is this the way the creed describes?',
+        bins: ['Yes', 'No'],
+        items: [
+          { label: 'Loving all of them', bin: 0, why: '"We love the Companions."' },
+          { label: 'Disowning one of them', bin: 1, why: '"We do not disown any one of them."' },
+          {
+            label: 'Going to extremes over one',
+            bin: 1,
+            why: '"We do not go too far in loving any one of them."',
+          },
+        ],
+        takeaway: 'It rules out too little and too much.',
+      },
+      {
+        title: 'Who is a Companion?',
+        body: [
+          "Al-Maydani gives Ibn Hajar's definition: someone who met the Prophet ﷺ, believing in him, and died as a Muslim.",
+          'Others said "saw" in place of "met". He prefers "met", because some Companions were blind, such as Ibn Umm Maktum.',
+        ],
+      },
+      {
+        kind: 'gap',
+        id: 'companions-gap',
+        prompt: 'Which word does he prefer?',
+        before: 'Someone who',
+        after: 'the Prophet ﷺ, believing in him.',
+        options: ['met', 'saw', 'heard of'],
+        answer: 'met',
+        takeaway: 'One careful word keeps a blind Companion in the definition.',
+      },
+      choose(
+        'companions-choose',
+        'Why is "met" better than "saw"?',
+        'It includes Companions who were blind.',
+        [
+          ['It includes blind Companions', 'Yes. Ibn Umm Maktum is the example he gives.'],
+          ['It sounds more polite', 'No. The reason is who would be left out.'],
+          [
+            'It includes everyone who lived then',
+            'No. They also had to believe in him and die as Muslims.',
+          ],
+        ],
+      ),
+    ],
+  },
+  {
+    id: 'tahawi-balance',
+    title: 'The middle way',
+    objective: 'Use the last line as a summary of the whole chapter.',
+    play: [
+      {
+        title: 'Between, between, between',
+        body: ['Near the end, the creed describes Islam by what lies on each side of it.'],
+        passage: quote('balance'),
+      },
+      {
+        kind: 'match',
+        id: 'balance-match',
+        prompt: 'Match each extreme to its opposite.',
+        pairs: [
+          { left: 'Excess', right: 'Neglect' },
+          { left: 'Likening God to creation', right: 'Denying His attributes' },
+          { left: 'Saying we are forced', right: 'Denying the decree' },
+          { left: 'Feeling safe', right: 'Giving up hope' },
+        ],
+        takeaway: 'The truth stands between each pair.',
+      },
+      {
+        title: 'Below and above',
+        body: [
+          "Al-Maydani quotes al-Hasan: God's religion was set below excess and above neglect.",
+        ],
+      },
+      {
+        kind: 'spot',
+        id: 'balance-spot',
+        prompt: 'Which one stands in the middle?',
+        statements: [
+          {
+            text: 'God has attributes, and they are not like ours.',
+            right: true,
+            why: 'It avoids both likening and denying.',
+          },
+          {
+            text: 'To keep God unlike us, say He has no attributes.',
+            right: false,
+            why: 'That runs from one extreme into the other.',
+          },
+        ],
+        takeaway: 'You have been walking this line since the first lesson.',
+      },
+      choose(
+        'balance-choose',
+        'What ties the four pairs together?',
+        'Each names two ways of leaving the middle.',
+        [
+          ['Each pair has too much and too little', 'Yes. The middle avoids both.'],
+          [
+            'Each pair has a right side and a wrong side',
+            'No. Both sides of each pair are extremes.',
+          ],
+          ['Each pair is about prayer', 'No. They cover belief, effort and hope.'],
+        ],
+      ),
+    ],
+  },
 ];
 
 const built = buildChapter(DRAFTS, {
