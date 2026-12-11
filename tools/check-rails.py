@@ -6,7 +6,7 @@ root = Path(__file__).resolve().parents[1]
 required = [
     "AGENTS.md", "README.md", "docs/PRODUCT.md", "docs/ARCHITECTURE.md",
     "docs/CURRICULUM.md", "docs/CONTENT_POLICY.md", "docs/DESIGN.md",
-    "docs/API.md", "docs/TESTING.md", "docs/TASKS.md", ".env.example",
+    "docs/API.md", "docs/TESTING.md", "docs/TASKS.md", "docs/WORKSTREAMS.md", ".env.example",
     ".dev.vars.example", ".gitignore",
 ]
 for name in required:
