@@ -34,7 +34,7 @@ export function checkHumanApproval(
   status: ContentStatus,
   review: ReviewMetadata,
   sourceIds: string[],
-  sourceMap: Map<string, SourceRecord>,
+  sourceMap: ReadonlyMap<string, SourceRecord>,
 ): PublicationCheckResult {
   const reasons: string[] = [];
 

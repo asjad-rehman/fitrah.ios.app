@@ -286,7 +286,7 @@ export async function validateContentTransition(
           (!item.correctionNote || !item.correctionNote.toLowerCase().includes('scope'))
         ) {
           reasons.push(
-            `Replacement v${replacement.version} alters schoolScope ("${item.schoolScope}" -> "${replacement.schoolScope}"); preserve schoolScope or document the scope change in correctionNote.`,
+            `Replacement v${replacement.version} alters schoolScope ("${item.schoolScope}" -> "${replacement.schoolScope}"); preserve schoolScope or record the scope change in correctionNote.`,
           );
         }
       }

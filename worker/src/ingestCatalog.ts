@@ -118,15 +118,11 @@ export async function ingestCatalogBundle(
   };
 
   const readiness = await buildLifecycleReadinessReport(catalog);
-  const readinessByKey = new Map(
-    readiness.map(
-      (entry) => [`${entry.contentType}:${entry.id}::v${entry.version}`, entry] as const,
-    ),
+  const readinessByKey = new Map<string, (typeof readiness)[number]>(
+    readiness.map((entry) => [`${entry.contentType}:${entry.id}::v${entry.version}`, entry]),
   );
-  const excludedByKey = new Map(
-    excluded.map(
-      (entry) => [`${entry.contentType}:${entry.id}::v${entry.version}`, entry] as const,
-    ),
+  const excludedByKey = new Map<string, (typeof excluded)[number]>(
+    excluded.map((entry) => [`${entry.contentType}:${entry.id}::v${entry.version}`, entry]),
   );
 
   const items: IngestionItemReport[] = [
