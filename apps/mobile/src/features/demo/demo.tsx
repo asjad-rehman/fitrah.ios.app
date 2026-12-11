@@ -112,7 +112,10 @@ export function Demo({
     <View style={[styles.card, { width, height: width * 0.75 }]}>
       <View accessible accessibilityRole="image" accessibilityLabel={label}>
         <Backdrop scene={scene} width={width} />
+        {/* A new drawing for each scene. Reused shapes keep the last scene's transform on
+            the phone when the next one does not set its own, and land in the wrong place. */}
         <Svg
+          key={scene}
           width={width}
           height={width * 0.75}
           viewBox={`0 0 ${STAGE.width} ${STAGE.height}`}

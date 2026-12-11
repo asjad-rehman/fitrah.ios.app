@@ -7,6 +7,7 @@ import {
   testRouter,
   waitFor,
 } from 'expo-router/testing-library';
+import { isValidElement, type ReactNode } from 'react';
 import { AccessibilityInfo, Animated } from 'react-native';
 import type { Activity } from '../../content/activities';
 import { WRITTEN_BEATS, mobileContentAdapter } from '../../content/adapter';
@@ -188,16 +189,35 @@ describe('practice guides', () => {
 describe('animated demonstrations', () => {
   const schools = ['hanafi', 'maliki', 'shafii', 'hanbali'] as const;
 
+  /** Every shape in a drawing. Its parts are plain functions, so they can just be called. */
+  function shapes(node: ReactNode): Record<string, unknown>[] {
+    if (Array.isArray(node)) return node.flatMap(shapes);
+    if (!isValidElement<Record<string, unknown>>(node)) return [];
+    const { type, props } = node;
+    if (typeof type === 'function' && !type.prototype?.isReactComponent)
+      return shapes((type as (p: unknown) => ReactNode)(props));
+    return [props, ...shapes(props.children as ReactNode)];
+  }
+
   it('draw every step, for every school and figure, from start to finish', () => {
     const steps = [...WUDU_STEPS, ...PRAYER_STEPS];
     expect(steps).toHaveLength(21);
-    for (const { scene } of steps)
+    for (const { scene } of steps) {
+      const { back, draw, loops } = SCENES[scene]!;
+      expect(shapes(back).length).toBeGreaterThan(2);
       for (const school of schools)
         for (const wear of ['cap', 'scarf'] as const)
-          for (const t of [0, 0.25, 0.5, 0.75, 0.99]) {
-            const drawing = JSON.stringify(SCENES[scene]!.draw({ t, loop: 1, school, wear }));
-            expect(drawing).not.toMatch(/NaN|undefined|Infinity/);
-          }
+          for (const loop of [0, loops - 1])
+            for (const t of [0, 0.25, 0.5, 0.75, 0.99]) {
+              const drawn = shapes(draw({ t, loop, school, wear }));
+              expect(drawn.length).toBeGreaterThan(10);
+              for (const { children: _, ...props } of drawn) {
+                expect(Object.values(props).join()).not.toMatch(/NaN|undefined|Infinity/);
+                // The phone keeps an old transform when a new one is left out.
+                if ('transform' in props) expect(props.transform).toBeTruthy();
+              }
+            }
+    }
   });
 
   it('move through the steps and show one school at a time', async () => {

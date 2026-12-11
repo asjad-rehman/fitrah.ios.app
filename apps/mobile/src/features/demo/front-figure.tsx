@@ -173,7 +173,7 @@ export function BackSitting({
           ))}
         </G>
       )}
-      <G transform={seat === 'floor' ? 'translate(4 0)' : undefined}>
+      <G transform={seat === 'floor' ? 'translate(4 0)' : 'translate(0 0)'}>
         <Ellipse cx={206} cy={187} rx={10} ry={19} fill={SKIN} />
         <Path d="M198 206 H214" stroke={SKIN} strokeWidth={8} strokeLinecap="round" />
         <Path d="M199 178 Q206 172 213 178" stroke={SKIN_DARK} strokeWidth={1.6} fill="none" />

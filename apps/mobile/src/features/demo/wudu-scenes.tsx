@@ -464,7 +464,7 @@ const arms: Scene = {
     const x = lerp(72, 232, slide);
     return (
       <G>
-        <G transform={first ? undefined : 'translate(320 0) scale(-1 1)'}>
+        <G transform={first ? 'scale(1 1)' : 'translate(320 0) scale(-1 1)'}>
           <Stream x={lerp(66, 206, slide)} from={-4} to={112} width={10} t={t} />
           <Path d="M236 128 L336 44" stroke={look.cloth} strokeWidth={56} strokeLinecap="round" />
           <Path
@@ -651,7 +651,7 @@ const ears: Scene = {
           />
         </G>
         <Tag x={78} y={120} text="Finger inside" />
-        <Tag x={262} y={38} text="Thumb behind" />
+        <Tag x={252} y={222} text="Thumb behind" />
       </G>
     );
   },
@@ -683,7 +683,7 @@ const feet: Scene = {
     const poke = toes ? Math.sin((s - 0.7) * 60) * 5 : 0;
     return (
       <G>
-        <G transform={first ? undefined : 'translate(320 0) scale(-1 1)'}>
+        <G transform={first ? 'scale(1 1)' : 'translate(320 0) scale(-1 1)'}>
           <Stream x={lerp(96, 206, slide)} from={-4} to={lerp(138, 104, slide)} width={10} t={t} />
           <Path d="M204 -10 H262 V60 H204 Z" fill={look.cloth} />
           <Path
