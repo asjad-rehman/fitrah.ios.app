@@ -7,6 +7,7 @@ import { BUKHARI } from '../content/chapters/bukhariText.ts';
 import { everydayBeats, everydayLessons } from '../content/chapters/everyday.ts';
 import { moralsBeats, moralsLessons } from '../content/chapters/morals.ts';
 import { obligationsBeats, obligationsLessons } from '../content/chapters/obligations.ts';
+import { MUSLIM } from '../content/chapters/muslimText.ts';
 import { prophetBeats, prophetLessons } from '../content/chapters/prophet.ts';
 import { quranBeats, quranLessons } from '../content/chapters/quran.ts';
 import { QURAN, SCHOLARS } from '../content/chapters/quranText.ts';
@@ -53,6 +54,7 @@ const QUOTED: [source: string, texts: Record<string, { arabic: string }>][] = [
   ['src-tahawi-text', TAHAWI],
   [BOOK, RIYAD],
   ['src-bukhari', BUKHARI],
+  ['src-muslim', MUSLIM],
   ['src-quran-text', QURAN],
 ];
 const WRITTEN = [

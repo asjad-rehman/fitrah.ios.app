@@ -1,6 +1,6 @@
 # Sabilo Mobile — Reproducible iOS & Android Device Verification Checklist
 
-> **Current status (71 draft lessons, places that change, Amiri for Arabic):** Checked on 11 December 2026 on an iPhone 17 Pro simulator and an Android 15 emulator, debug builds.
+> **Current status (73 draft lessons, places that change, Amiri for Arabic):** Checked on 11 December 2026 on an iPhone 17 Pro simulator and an Android 15 emulator, debug builds.
 >
 > - Android: the scripted walkthrough passed 20 of 20 with no crash or JavaScript error. Two new chapters and three new lesson cards were viewed.
 > - iPhone: all seven places with everything built, the map, a chest opening, eight new lesson steps and `accessibility-large` text were viewed one by one.
@@ -10,6 +10,9 @@
 >
 > - iPhone simulator: eight steps viewed, and the prostration step recorded and checked frame by frame.
 > - Android emulator: opened from links, school and figure switched, a step marked as practised and saved, no errors. About 20 frames a second on a busy emulator; not measured on a real phone.
+> - Hanbali prayer and the Maliki and Hanafi corrections: seven checks passed on Android, covering text and drawing in three schools and both figures. One Hanbali step was viewed on iPhone.
+> - No water, illness and travel: all 17 steps opened on Android in the Hanafi school, then 12 checks in the Shafi'i school as a woman and the Hanbali school as a man. No errors. Six steps and the Practice list were viewed on iPhone. The Maliki text was not opened on a device.
+> - The lessons on illness and travel: both played to the end on Android, the chest opened and the link to a guide followed. Their first cards and the chapter scene were viewed on iPhone.
 > - Every step, school and figure is drawn in an automated test. Not every combination has been viewed on a device.
 >
 > **Not yet verified for this design:**

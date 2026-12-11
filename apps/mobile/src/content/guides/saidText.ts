@@ -55,4 +55,19 @@ export const SAID = {
     translation:
       'Blessed greetings, prayers and good things are for God. Peace be upon you, Prophet, and the mercy and blessings of God. Peace be upon us and upon the righteous servants of God. I testify that there is no god but God, and that Muhammad is the Messenger of God.',
   },
+  riseMaliki: {
+    arabic: 'سمع الله لمن حمده اللهم ربنا ولك الحمد',
+    transliteration: 'Sami Allahu liman hamidah. Allahumma rabbana wa lakal-hamd',
+    translation: 'God hears whoever praises Him. O God, our Lord, praise is Yours',
+  },
+  forgive: {
+    arabic: 'رب اغفر لي',
+    transliteration: 'Rabbi ighfir li',
+    translation: 'My Lord, forgive me',
+  },
+  salamMaliki: {
+    arabic: 'السلام عليكم',
+    transliteration: 'As-salamu alaykum',
+    translation: 'Peace be upon you',
+  },
 } as const;

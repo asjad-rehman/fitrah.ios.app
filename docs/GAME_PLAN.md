@@ -6,34 +6,39 @@ Founder direction, 2026-12-11: a deeply gamified app with real characters, chapt
 
 Built: the four characters with six moods, seven illustrated places, the map, winding unit paths, the lesson player with six exercise types, review rounds, sparks, levels, learning days, daily and weekly quests, chests, ten outfits, a lasting change to the place for every finished unit, Support Sabilo with payments off, and new Practice, Ask and Profile screens.
 
-Written as drafts, 71 lessons in all. No lesson is published.
+Written as drafts, 73 lessons in all. No lesson is published.
 
-| Chapter            | Lessons | Sources opened                                                                                    |
-| ------------------ | ------- | ------------------------------------------------------------------------------------------------- |
-| Belief             | 17      | Al-Tahawi's creed, explained from al-Maydani's commentary                                         |
-| Obligations        | 6       | Riyad al-Salihin. What each pillar means, not how to perform it                                   |
-| Morals             | 11      | Riyad al-Salihin                                                                                  |
-| The Prophet's life | 13      | Sahih al-Bukhari and Riyad al-Salihin                                                             |
-| The Quran          | 12      | The Quran (Tanzil text), al-Qurtubi's commentary, al-Ghazali's Ihya, al-Bukhari, Riyad al-Salihin |
-| Everyday life      | 11      | Riyad al-Salihin and Sahih al-Bukhari                                                             |
-| Base camp          | 1       | The original sample lesson                                                                        |
+| Chapter            | Lessons | Sources opened                                                                                                               |
+| ------------------ | ------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Belief             | 17      | Al-Tahawi's creed, explained from al-Maydani's commentary                                                                    |
+| Obligations        | 8       | Riyad al-Salihin, with al-Bukhari, Muslim and the Quran on illness and travel. What each pillar means, not how to perform it |
+| Morals             | 11      | Riyad al-Salihin                                                                                                             |
+| The Prophet's life | 13      | Sahih al-Bukhari and Riyad al-Salihin                                                                                        |
+| The Quran          | 12      | The Quran (Tanzil text), al-Qurtubi's commentary, al-Ghazali's Ihya, al-Bukhari, Riyad al-Salihin                            |
+| Everyday life      | 11      | Riyad al-Salihin and Sahih al-Bukhari                                                                                        |
+| Base camp          | 1       | The original sample lesson                                                                                                   |
 
 ## Practice: wudu and prayer
 
 Every step has an animated demonstration, drawn in code in `apps/mobile/src/features/demo`: 10 for wudu and 11 for a two-unit prayer. The words and rules are in `apps/mobile/src/content/guides/practice.ts`.
 
-- **One school at a time.** Hanafi, Maliki, Shafi'i and Hanbali for wudu; the first three for prayer. The drawing changes with the school: how high the hands go, where they rest, how the feet are placed, how much of the head is wiped. Never blend them.
-- **A man or a woman**, with women's positions where a manual describes them.
-- **Sources:** Ibn Rushd's Bidayat al-Mujtahid, al-Sarakhsi's Mabsut, al-Ghazali's Wasit, Ibn Qudamah's Mughni, al-Bukhari and Riyad al-Salihin.
+Three more guides sit under "When things change", with 17 animated steps in `apps/mobile/src/content/guides/hardship.ts`: no water or a bandage, praying when ill, and praying when travelling. Every step tells people to ask a doctor or a scholar about their own case. They give no modern distance for travel, because none of the books opened gives one.
+
+- **One school at a time.** Hanafi, Maliki, Shafi'i and Hanbali. The drawing changes with the school: how high the hands go, where they rest, how the feet are placed, how much of the head is wiped. Never blend them.
+- **A man or a woman.** Where women do something differently, only their rule is shown.
+- **Sources:** Ibn Rushd's Bidayat al-Mujtahid, al-Sarakhsi's Mabsut, al-Ghazali's Wasit, Ibn Qudamah's Mughni, al-Hajjawi's Zad, al-Khiraqi, Nur al-Idah, al-Hidayah, the Risalah with al-Thamar al-Dani and al-Fawakih al-Dawani, the Mudawwanah, al-Nawawi's Majmu', al-Bukhari and Riyad al-Salihin. Read at least two manuals from a school before stating its rule: reading only one has led to mistakes more than once.
+- **Every rule has its words and page in print**, in `tools/rulings.json`. `tools/rulings.py` cuts them from the books through Qaf, and a test fails if a rule has none. Where Qaf does not mark the exact page, the range is given.
 - The figure has no face. It is nobody in particular, and never a prophet or a companion.
 - The chosen school is kept only while the app is open and is never saved.
 - Practice still earns nothing.
+- **Lessons lead to guides.** Four Obligations lessons end with a link to the guide that shows how it is done. Set them in `GUIDES_FOR_LESSON`.
 
 A reviewer must check the movements as well as the words, once for each school and figure.
 
 Not built yet:
 
-- Wudu and prayer while ill or travelling, and Hanbali prayer. No Hanbali manual for prayer has been opened.
+- What a Maliki says when praying behind an imam.
+- Wiping over socks, a full bath replaced by tayammum, praying on a chair, on a plane or in a car, and making up missed prayers.
 - Character stories.
 - The new exercise types in `packages/contracts`. They live in the app for now, in `apps/mobile/src/content/activities.ts`.
 - Sound.
@@ -41,7 +46,7 @@ Not built yet:
 Before any lesson can be published:
 
 - A qualified scholar reviews it. Each lesson carries review notes in its `review.notes`. `npm run review-pack` in `apps/mobile` writes every lesson, quote, answer and source into one printable page with room for the reviewer's decision.
-- The Arabic is compared with a printed edition. The creed was compared with a scan of a second edition, where the scan garbled some words. The Quran text agrees letter for letter between two online services. The hadith, al-Qurtubi and al-Ghazali have each been read in one digital text only.
+- The Arabic is compared with a printed edition. The Quran text agrees letter for letter between two online services. Every other passage was compared word for word with a printed edition through Qaf on 11 December 2026, and so are the words said in the guides. Four were corrected from print, and five small differences are flagged for the reviewer. `tools/qaf.py` repeats the comparison, and `apps/mobile/tools/printed.json` holds the volumes and pages.
 
 ## Characters
 

@@ -1,9 +1,10 @@
 import { beliefExercises, beliefLessons, beliefSources } from '../chapters/belief';
 import { everydayExercises, everydayLessons } from '../chapters/everyday';
 import { moralsExercises, moralsLessons, riyadSources } from '../chapters/morals';
-import { obligationsExercises, obligationsLessons } from '../chapters/obligations';
+import { muslimSources, obligationsExercises, obligationsLessons } from '../chapters/obligations';
 import { bukhariSources, prophetExercises, prophetLessons } from '../chapters/prophet';
 import { quranExercises, quranLessons, quranSources } from '../chapters/quran';
+import { hardshipGuides } from '../guides/hardship';
 import { practiceGuides, practiceSources } from '../guides/practice';
 import { SAMPLE_DRAFT_CATALOG, parseContentCatalog, type ContentCatalog } from '../contracts';
 
@@ -31,12 +32,16 @@ export const rawDraftCatalog: ContentCatalog = {
     ...quranExercises,
     ...everydayExercises,
   ],
-  guides: SAMPLE_DRAFT_CATALOG.guides.map((g) => practiceGuides.find((p) => p.id === g.id) ?? g),
+  guides: [
+    ...SAMPLE_DRAFT_CATALOG.guides.map((g) => practiceGuides.find((p) => p.id === g.id) ?? g),
+    ...hardshipGuides,
+  ],
   sources: [
     ...SAMPLE_DRAFT_CATALOG.sources,
     ...beliefSources,
     ...riyadSources,
     ...bukhariSources,
+    ...muslimSources,
     ...quranSources,
     ...practiceSources,
   ],

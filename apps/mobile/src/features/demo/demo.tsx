@@ -4,12 +4,17 @@ import Svg, { Path, Rect } from 'react-native-svg';
 import { Title } from '../../design/text';
 import { colors } from '../../design/tokens';
 import { useGuest } from '../../state/guest-context';
+import { HARDSHIP_SCENES } from './hardship-scenes';
 import type { Wear } from './look';
 import { PRAYER_SCENES } from './prayer-scenes';
 import { STAGE, type Scene, type School } from './scene';
 import { WUDU_SCENES } from './wudu-scenes';
 
-export const SCENES: Record<string, Scene> = { ...WUDU_SCENES, ...PRAYER_SCENES };
+export const SCENES: Record<string, Scene> = {
+  ...WUDU_SCENES,
+  ...PRAYER_SCENES,
+  ...HARDSHIP_SCENES,
+};
 
 const FRAME_MS = 33;
 

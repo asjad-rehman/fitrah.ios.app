@@ -166,9 +166,10 @@ export const CHAPTERS: Chapter[] = [
       {
         id: 'obligations-3',
         title: 'When things change',
-        mastery: '',
-        lessonIds: [],
-        planned: ['When you are ill', 'When you are travelling'],
+        mastery: 'You can explain why prayer gets easier when you are ill or on a journey.',
+        lessonIds: ['duty-ill', 'duty-travel'],
+        planned: [],
+        chest: { sparks: 40, adds: 'A tent with its lamp lit' },
       },
     ],
   },

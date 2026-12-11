@@ -185,3 +185,31 @@ export const PLANNED_PRACTICE_PATHWAYS = [
     sectionCount: 3,
   },
 ] as const;
+
+/** The same worship, when water, health or a journey changes it. */
+export const CHANGED_PRACTICE_PATHWAYS = [
+  {
+    slug: 'when-you-cannot-use-water',
+    cover: 'earth' as const,
+    category: 'wudu' as const,
+    title: 'When You Cannot Use Water',
+    summary: 'Tayammum with clean earth, and wiping over a cast or bandage.',
+    sectionCount: 6,
+  },
+  {
+    slug: 'praying-when-ill',
+    cover: 'bed' as const,
+    category: 'salah' as const,
+    title: 'Praying When You Are Ill',
+    summary: 'Sitting, leaning or lying down, shown for the school you choose.',
+    sectionCount: 6,
+  },
+  {
+    slug: 'praying-when-travelling',
+    cover: 'road' as const,
+    category: 'salah' as const,
+    title: 'Praying When You Travel',
+    summary: 'Which prayers get shorter, when it starts and when it ends.',
+    sectionCount: 5,
+  },
+] as const;

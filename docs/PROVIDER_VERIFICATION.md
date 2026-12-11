@@ -23,8 +23,8 @@ Sources: [search](https://docs.qaf.ai/reference/passages/search-passages), [rate
 
 `POST /api/ask` returns `503 unavailable` today. A future adapter plugs into `AskRetriever` in `worker/src/app.ts`, which already applies a hard timeout (5 seconds by default), checks every citation against published, verified `SourceRecord`s, and abstains when one does not match. The adapter still needs:
 
-1. **A reviewed link from Qaf to Sabilo sources.** Hits carry Qaf's own IDs, so nothing matches a `SourceRecord` by itself. A person must record which passage or book corresponds to which source. Never infer the link from titles, and never treat an unlinked hit as a citation.
-2. **An answer step.** `AskRetriever` returns an answer with its citations, and no model provider is selected. Matching a source shows the passage is relevant, not that an answer built on it is correct.
+1. **A reviewed link from Qaf to Sabilo sources.** Hits carry Qaf's own IDs, so nothing matches a `SourceRecord` by itself. A person must record which edition and passage correspond to each reviewed source locator. A book match can narrow the search. Never infer a passage link from titles, and never treat an unlinked hit as a citation.
+2. **An answer step.** `AskRetriever` returns an answer with its citations, and no model provider is selected. A source match verifies citation metadata. Evaluate whether the exact passage supports each claim in the answer.
 3. **Tests that use the documented response shape**, including `429` with each `reason`, a malformed body, and a stalled body.
 
 ### Open questions
@@ -53,7 +53,7 @@ Sources: [limits](https://developers.cloudflare.com/workers/platform/limits/), [
 - **Free plan:** 100,000 requests a day, 10 ms CPU per request, 128 MB memory, 50 subrequests per request, 100 MB request body. Time spent waiting on `fetch()` does not count as CPU time.
 - **Paid plan:** from $5 a month, with 10 million requests and 30 million CPU ms included.
 
-The Worker rebuilds and re-hashes the published catalog on every request that needs it, including Ask and health checks. Its CPU time has not been measured against the 10 ms limit; measure it with a realistic number of published lessons before choosing the Free plan.
+The Worker builds the published projection and verifies content seals on routes that need the catalog, including Ask and health checks. Only the catalog route hashes the response for its ETag. Measure CPU time with a realistic number of published lessons before choosing the Free plan.
 
 ## 4. Answer model
 

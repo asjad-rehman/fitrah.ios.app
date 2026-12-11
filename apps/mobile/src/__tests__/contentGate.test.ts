@@ -10,8 +10,8 @@ import {
 describe('mobile content schema and publication gate', () => {
   it('validates the built-in draft curriculum fixture cleanly', () => {
     assert.equal(draftCatalog.stages.length, 6);
-    assert.equal(draftCatalog.lessons.length, 71);
-    assert.equal(draftCatalog.guides.length, 3);
+    assert.equal(draftCatalog.lessons.length, 73);
+    assert.equal(draftCatalog.guides.length, 6);
   });
 
   it('strictly excludes all draft lessons, guides, exercises, and sources from public views', () => {
@@ -25,8 +25,8 @@ describe('mobile content schema and publication gate', () => {
 
   it('exposes draft fixtures only via the explicit opt-in sandbox projection', () => {
     const sandbox = getDraftSandboxCatalog(draftCatalog);
-    assert.equal(sandbox.lessons.length, 71);
-    assert.equal(sandbox.guides.length, 3);
+    assert.equal(sandbox.lessons.length, 73);
+    assert.equal(sandbox.guides.length, 6);
     assert.equal(
       sandbox.guides.every((g) => g.directAccess === true),
       true,

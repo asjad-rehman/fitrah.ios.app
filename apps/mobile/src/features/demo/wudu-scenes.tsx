@@ -551,7 +551,11 @@ const head: Scene = {
     const a = (angle * Math.PI) / 180;
     const hx = 258 + Math.cos(a) * 60;
     const hy = 96 + Math.sin(a) * 62;
-    const part = HEAD_PART[school];
+    // Ibn Qudamah: for a woman, the front of the head is enough.
+    const part =
+      school === 'hanbali' && wear === 'scarf'
+        ? { d: HEAD_PART.hanafi.d, label: 'The front at least' }
+        : HEAD_PART[school];
     return (
       <G>
         <G transform="translate(-76 18)">
