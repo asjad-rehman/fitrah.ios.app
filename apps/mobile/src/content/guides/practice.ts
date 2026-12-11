@@ -19,8 +19,10 @@ export interface PracticeStep {
   sayBySchool?: Partial<Record<School, Words>>;
   /** What each school's book says. Shown one school at a time, never blended. */
   schools?: Partial<Record<School, string>>;
-  /** Shown when the figure wears a scarf, where a book describes women separately. */
+  /** Added when a woman is shown, where a book describes something more for women. */
   women?: Partial<Record<School, string>>;
+  /** Shown in place of the rule when a woman is shown, where women do it differently. */
+  womenInstead?: Partial<Record<School, string>>;
 }
 
 const IBN_RUSHD = 'src-ibn-rushd-bidayah';
@@ -204,9 +206,9 @@ export const WUDU_STEPS: PracticeStep[] = [
       shafii: 'Any part is enough to count. Wiping all of it is better.',
       hanbali: 'The whole head must be wiped, in the stronger report from Ahmad.',
     },
-    women: {
+    womenInstead: {
       hanbali:
-        'For a woman, wiping the front of the head is enough, in the report followed in the school.',
+        'For a woman, wiping the front of the head is enough, in the report followed in the school. For a man, the whole head.',
     },
   },
   {
@@ -270,7 +272,7 @@ export const PRAYER_STEPS: PracticeStep[] = [
         "Raise them level with the shoulders. Al-Shafi'i liked the fingertips to reach the ears as the palms reach the shoulders.",
       hanbali: 'Raise them level with the shoulders, fingers together.',
     },
-    women: { hanafi: 'Raise your hands level with the shoulders instead.' },
+    womenInstead: { hanafi: 'Raise them level with the shoulders.' },
   },
   {
     id: 'prayer-standing',
@@ -286,8 +288,8 @@ export const PRAYER_STEPS: PracticeStep[] = [
       shafii: 'Right hand over the left wrist, below the chest.',
       hanbali: 'Right hand holding the left wrist, below the navel.',
     },
-    women: {
-      hanafi: 'Place your hands on your chest, right over left, without circling the wrist.',
+    womenInstead: {
+      hanafi: 'Right hand over left on the chest, without circling the wrist.',
     },
   },
   {
@@ -399,10 +401,12 @@ export const PRAYER_STEPS: PracticeStep[] = [
       hanbali:
         'In a two-unit prayer, sit on your left foot with the right foot upright. Fold the last two fingers, circle the thumb and middle finger, and point with the first.',
     },
-    women: {
-      hanafi: 'Sit on the floor, with the left foot out to the right.',
-      maliki: 'Sit the same way, keeping yourself drawn in.',
-      hanbali: 'Sit on the floor, with both feet out to the right.',
+    women: { maliki: 'Keep yourself drawn in.' },
+    womenInstead: {
+      hanafi:
+        'Sit on the floor, with the left foot out to the right. Raise the finger at "la ilaha" and lower it at "illa Allah".',
+      hanbali:
+        'Sit on the floor, with both feet out to the right. Fold the last two fingers, circle the thumb and middle finger, and point with the first.',
     },
   },
   {

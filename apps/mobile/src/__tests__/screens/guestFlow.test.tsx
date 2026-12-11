@@ -241,6 +241,17 @@ describe('animated demonstrations', () => {
     expect(await screen.findByText(/Raise your hands to your shoulders as you bow/)).toBeTruthy();
   });
 
+  it('show only the rule for women where it differs, and never the one it replaces', async () => {
+    await saveGuest();
+    await open('/practice/two-rakah-rehearsal?step=3');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Hanafi' }));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Show a woman' }));
+    expect(await screen.findByText(/on the chest/)).toBeTruthy();
+    expect(screen.queryByText(/below the navel/)).toBeNull();
+    await fireEvent.press(screen.getByRole('radio', { name: 'Show a man' }));
+    expect(await screen.findByText(/below the navel/)).toBeTruthy();
+  });
+
   it('never save which school was chosen', async () => {
     await saveGuest();
     await open('/practice/guided-wudu?step=7');

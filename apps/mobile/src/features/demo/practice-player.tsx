@@ -83,8 +83,9 @@ export function PracticePlayer({
   const done = state.rehearsedGuideSteps[guide.id] ?? [];
   const practised = done.includes(step.id);
   const say = step.sayBySchool?.[school] ?? step.say;
-  const rule = step.schools?.[school];
-  const women = wear === 'scarf' ? step.women?.[school] : undefined;
+  const woman = wear === 'scarf';
+  const rule = (woman && step.womenInstead?.[school]) || step.schools?.[school];
+  const women = woman ? step.women?.[school] : undefined;
   // Leaves room to read beneath it on small phones.
   const stage = Math.round(Math.min(width - 24, (height * 0.31) / 0.75, 560));
 
@@ -95,6 +96,7 @@ export function PracticePlayer({
   // A link to another step of the guide that is already open.
   useEffect(() => {
     setIndex(linked);
+    scroll.current?.scrollTo({ y: 0, animated: false });
   }, [linked]);
   useEffect(() => {
     strip.current?.scrollTo({ x: Math.max(0, index * (THUMB + 10) - width / 3), animated: true });
@@ -175,7 +177,19 @@ export function PracticePlayer({
 
         {rule || women ? (
           <View style={[styles.rule, { backgroundColor: tone.soft }]}>
-            <Title size={17} color={tone.edge}>{`In the ${SCHOOLS[school]} school`}</Title>
+            <View style={styles.ruleHead}>
+              <Title size={17} color={tone.edge}>{`In the ${SCHOOLS[school]} school`}</Title>
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Change school"
+                onPress={() => scroll.current?.scrollToEnd({ animated: true })}
+                style={styles.change}
+              >
+                <Title size={16} color={tone.edge}>
+                  Change
+                </Title>
+              </Pressable>
+            </View>
             {rule ? (
               <Text style={styles.ruleText} maxFontSizeMultiplier={1.6}>
                 {rule}
@@ -236,7 +250,7 @@ export function PracticePlayer({
           </Title>
           <Text style={styles.small} maxFontSizeMultiplier={1.6}>
             The schools differ in small ways, and each has its reasons. Follow the one your local
-            mosque follows. {guide.schoolScope}
+            mosque follows.
           </Text>
           <View style={styles.row} accessibilityRole="radiogroup" accessibilityLabel="School">
             {SCHOOL_ORDER.map((s) => (
@@ -332,6 +346,15 @@ const styles = StyleSheet.create({
   kicker: { color: colors.muted, fontSize: 15 },
   body: { color: colors.ink },
   rule: { borderRadius: 20, padding: 16, gap: 4 },
+  ruleHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  change: {
+    minHeight: 48,
+    minWidth: 48,
+    marginVertical: -10,
+    paddingLeft: 12,
+    alignItems: 'flex-end',
+    justifyContent: 'center',
+  },
   ruleText: { color: colors.ink, fontSize: 17, lineHeight: 25 },
   check: { flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 52 },
   box: {
@@ -345,10 +368,10 @@ const styles = StyleSheet.create({
   },
   settings: { gap: 12, paddingTop: 6 },
   small: { color: colors.muted, fontSize: 16, lineHeight: 23 },
-  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  row: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   choice: {
     minHeight: 48,
-    paddingHorizontal: 18,
+    paddingHorizontal: 13,
     borderRadius: 24,
     borderWidth: 2,
     borderColor: colors.borderStrong,

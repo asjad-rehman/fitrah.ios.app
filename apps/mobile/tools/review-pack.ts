@@ -132,7 +132,7 @@ ${guide.steps
     const rules = Object.entries(step.schools ?? {}).map(
       ([k, v]) => `<b>${NAMES[k as School]}:</b> ${esc(v)}`,
     );
-    const women = Object.entries(step.women ?? {}).map(
+    const women = Object.entries({ ...step.women, ...step.womenInstead }).map(
       ([k, v]) => `<b>${NAMES[k as School]}, for women:</b> ${esc(v)}`,
     );
     const said = Object.entries(step.sayBySchool ?? {})

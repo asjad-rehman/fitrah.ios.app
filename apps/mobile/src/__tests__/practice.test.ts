@@ -21,6 +21,15 @@ describe('wudu and prayer guides', () => {
       }
   });
 
+  it('state nothing different for women without its words in print', () => {
+    for (const step of [...WUDU_STEPS, ...PRAYER_STEPS])
+      for (const school of Object.keys(step.womenInstead ?? {}))
+        assert.ok(
+          rulings.some((r) => r.step === step.id && r.school === school && r.who === 'women'),
+          `${step.id}, ${school}`,
+        );
+  });
+
   it('cover all four schools wherever the positions differ', () => {
     for (const id of [
       'opening',
