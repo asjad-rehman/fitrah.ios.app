@@ -35,7 +35,9 @@ export default function PracticeScreen() {
           const guide = mobileContentAdapter.getGuideBySlug(pathway.slug, {
             includeDraftSandbox: sandbox,
           });
-          const done = guide ? (state.rehearsedGuideSteps[guide.id]?.length ?? 0) : 0;
+          // Steps saved from an earlier version of a guide are not counted.
+          const saved = guide ? (state.rehearsedGuideSteps[guide.id] ?? []) : [];
+          const done = guide ? guide.steps.filter((s) => saved.includes(s.id)).length : 0;
           const total = guide ? guide.steps.length : pathway.sectionCount;
           const review = !guide
             ? 'Pending scholarly review'

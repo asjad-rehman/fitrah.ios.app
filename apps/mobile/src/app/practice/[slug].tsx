@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { mobileContentAdapter, PLANNED_PRACTICE_PATHWAYS } from '../../content/adapter';
+import { PRACTICE_STEPS } from '../../content/guides/practice';
 import { PRACTICE_COLORS, PracticeArt } from '../../design/practice-art';
 import { Title } from '../../design/text';
 import { colors, spacing } from '../../design/tokens';
@@ -17,6 +18,7 @@ import {
   Screen,
   SourceCitationCard,
 } from '../../design/ui';
+import { PracticePlayer } from '../../features/demo/practice-player';
 import { useGuest } from '../../state/guest-context';
 
 export default function PracticeGuideScreen() {
@@ -75,16 +77,22 @@ export default function PracticeGuideScreen() {
     includeDraftSandbox: sandboxEnabled,
   });
 
+  const banner =
+    guide.status !== 'published' ? (
+      <SandboxBanner
+        onExit={() => {
+          void updatePreferences({ reviewSandboxEnabled: false });
+          router.replace('/practice');
+        }}
+      />
+    ) : null;
+
+  if (guide.steps.every((s) => PRACTICE_STEPS.has(s.id)))
+    return <PracticePlayer key={guide.id} guide={guide} sources={sources} banner={banner} />;
+
   return (
     <View style={{ flex: 1 }}>
-      {guide.status !== 'published' ? (
-        <SandboxBanner
-          onExit={() => {
-            void updatePreferences({ reviewSandboxEnabled: false });
-            router.replace('/practice');
-          }}
-        />
-      ) : null}
+      {banner}
       <Screen key="guide">
         <View style={[styles.hero, { backgroundColor: tone.fill, borderColor: tone.edge }]}>
           <PracticeArt kind={kind} height={150} />

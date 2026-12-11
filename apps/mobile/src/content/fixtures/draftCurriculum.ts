@@ -4,6 +4,7 @@ import { moralsExercises, moralsLessons, riyadSources } from '../chapters/morals
 import { obligationsExercises, obligationsLessons } from '../chapters/obligations';
 import { bukhariSources, prophetExercises, prophetLessons } from '../chapters/prophet';
 import { quranExercises, quranLessons, quranSources } from '../chapters/quran';
+import { practiceGuides, practiceSources } from '../guides/practice';
 import { SAMPLE_DRAFT_CATALOG, parseContentCatalog, type ContentCatalog } from '../contracts';
 
 /**
@@ -30,12 +31,14 @@ export const rawDraftCatalog: ContentCatalog = {
     ...quranExercises,
     ...everydayExercises,
   ],
+  guides: SAMPLE_DRAFT_CATALOG.guides.map((g) => practiceGuides.find((p) => p.id === g.id) ?? g),
   sources: [
     ...SAMPLE_DRAFT_CATALOG.sources,
     ...beliefSources,
     ...riyadSources,
     ...bukhariSources,
     ...quranSources,
+    ...practiceSources,
   ],
 };
 export const draftCatalog: ContentCatalog = parseContentCatalog(rawDraftCatalog);

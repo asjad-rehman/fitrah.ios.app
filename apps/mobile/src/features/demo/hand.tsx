@@ -47,7 +47,14 @@ export function OpenHand({
       <Rect x={-11.5} y={-9} width={23} height={22} rx={8} fill={skin} />
       {fingers.map(([fx, length, lean]) => (
         <G key={fx} transform={`rotate(${lean * spread * 11} ${fx} -4)`}>
-          <Rect x={fx - 2.65} y={-6 - length} width={5.3} height={length + 6} rx={2.65} fill={skin} />
+          <Rect
+            x={fx - 2.65}
+            y={-6 - length}
+            width={5.3}
+            height={length + 6}
+            rx={2.65}
+            fill={skin}
+          />
         </G>
       ))}
       {lines ? (
@@ -151,7 +158,13 @@ export function PointingHand({
         strokeLinecap="round"
         fill="none"
       />
-      <Path d="M-12 6 Q-2 16 10 11" stroke={SKIN} strokeWidth={8} strokeLinecap="round" fill="none" />
+      <Path
+        d="M-12 6 Q-2 16 10 11"
+        stroke={SKIN}
+        strokeWidth={8}
+        strokeLinecap="round"
+        fill="none"
+      />
     </G>
   );
 }

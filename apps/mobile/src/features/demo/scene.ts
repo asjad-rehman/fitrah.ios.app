@@ -1,13 +1,14 @@
 import type { ReactNode } from 'react';
+import type { School } from '../../content/guides/practice';
 import type { Wear } from './look';
 
-export const SCHOOLS = {
+export type { School };
+export const SCHOOLS: Record<School, string> = {
   hanafi: 'Hanafi',
   maliki: 'Maliki',
   shafii: "Shafi'i",
   hanbali: 'Hanbali',
-} as const;
-export type School = keyof typeof SCHOOLS;
+};
 
 export const STAGE = { width: 320, height: 240, floor: 212 };
 
@@ -25,7 +26,7 @@ export interface Scene {
   loops: number;
   /** A moment that explains the step on its own, for still pictures and reduced motion. */
   still: number;
-  /** Shows a count of repeats, such as the three washes. */
-  counted?: boolean;
+  /** Counts the repeats on screen, such as the three washes of each arm. */
+  counted?: number;
   draw: (props: SceneProps) => ReactNode;
 }

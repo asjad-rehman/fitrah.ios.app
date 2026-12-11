@@ -43,7 +43,11 @@ export function SideFigure({
 
   const arm = (elbow: XY, hand: XY, cloth: string, skin: string, edge = false) => {
     const cuff = between(elbow, hand, 0.84);
-    const tip = along(hand, (Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]) * 180) / Math.PI, 5);
+    const tip = along(
+      hand,
+      (Math.atan2(hand[1] - elbow[1], hand[0] - elbow[0]) * 180) / Math.PI,
+      5,
+    );
     return (
       <G>
         {limb(line(cuff, hand, tip), 8.5, skin)}

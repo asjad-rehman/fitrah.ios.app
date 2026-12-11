@@ -423,7 +423,10 @@ const finalSitting: Scene = {
           <BackSitting wear={wear} turn={0} seat={seat} />
         </G>
         <Rect x={172} y={14} width={140} height={212} rx={22} fill="#FFFFFF" />
-        <Path d="M172 152 Q206 140 240 150 Q286 160 312 190 V204 Q312 226 290 226 H194 Q172 226 172 204 Z" fill={LOOKS[wear].cloth} />
+        <Path
+          d="M172 152 Q206 140 240 150 Q286 160 312 190 V204 Q312 226 290 226 H194 Q172 226 172 204 Z"
+          fill={LOOKS[wear].cloth}
+        />
         <PointingHand x={246} y={138} point={point} sleeve={LOOKS[wear].cloth} />
       </G>
     );
@@ -451,7 +454,14 @@ const greeting: Scene = {
     const label = (on: number, x: number, text: string) => (
       <G opacity={clamp(on * 1.6 - 0.4)}>
         <Rect x={x - 38} y={58} width={76} height={26} rx={13} fill="#FFF3D1" />
-        <SvgText x={x} y={76} fontSize={14} fontFamily={fonts.display} fill="#3D2A00" textAnchor="middle">
+        <SvgText
+          x={x}
+          y={76}
+          fontSize={14}
+          fontFamily={fonts.display}
+          fill="#3D2A00"
+          textAnchor="middle"
+        >
           {text}
         </SvgText>
       </G>

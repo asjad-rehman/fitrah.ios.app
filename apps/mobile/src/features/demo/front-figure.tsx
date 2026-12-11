@@ -64,8 +64,22 @@ export function FrontFigure({ hands, wear }: { hands: Hands; wear: Wear }) {
     const d = `M${shoulder[0]} ${shoulder[1]} L${elbow[0]} ${elbow[1]} L${wrist[0]} ${wrist[1]}`;
     return (
       <G>
-        <Path d={d} stroke={look.clothDark} strokeWidth={29} strokeLinecap="round" strokeLinejoin="round" fill="none" />
-        <Path d={d} stroke={look.cloth} strokeWidth={24} strokeLinecap="round" strokeLinejoin="round" fill="none" />
+        <Path
+          d={d}
+          stroke={look.clothDark}
+          strokeWidth={29}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
+        <Path
+          d={d}
+          stroke={look.cloth}
+          strokeWidth={24}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          fill="none"
+        />
       </G>
     );
   };
@@ -98,7 +112,12 @@ export function FrontFigure({ hands, wear }: { hands: Hands; wear: Wear }) {
       {scarf ? null : (
         <G>
           <Rect x={150} y={84} width={20} height={24} rx={8} fill={SKIN_DARK} />
-          <Path d="M146 103 L160 124 L174 103" stroke={look.clothDark} strokeWidth={4} fill="none" />
+          <Path
+            d="M146 103 L160 124 L174 103"
+            stroke={look.clothDark}
+            strokeWidth={4}
+            fill="none"
+          />
         </G>
       )}
       {open ? head : null}
@@ -174,9 +193,27 @@ export function BackSitting({
         <G>
           <Rect x={x - 10} y={y + 14} width={20} height={20} rx={7} fill={SKIN_DARK} />
           <Circle cx={x} cy={y} r={r} fill={SKIN} />
-          <Ellipse cx={x + side * r * (1 - amount * 0.85)} cy={y + 4} rx={3.6} ry={6} fill={SKIN_DARK} />
-          <Ellipse cx={x - side * r * (1 - amount * 0.1)} cy={y + 4} rx={3.6 * (1 - amount)} ry={6} fill={SKIN_DARK} />
-          <Ellipse cx={x + side * (r - 2 + amount * 4)} cy={y + 4} rx={amount * 5.4} ry={3.8} fill={SKIN} />
+          <Ellipse
+            cx={x + side * r * (1 - amount * 0.85)}
+            cy={y + 4}
+            rx={3.6}
+            ry={6}
+            fill={SKIN_DARK}
+          />
+          <Ellipse
+            cx={x - side * r * (1 - amount * 0.1)}
+            cy={y + 4}
+            rx={3.6 * (1 - amount)}
+            ry={6}
+            fill={SKIN_DARK}
+          />
+          <Ellipse
+            cx={x + side * (r - 2 + amount * 4)}
+            cy={y + 4}
+            rx={amount * 5.4}
+            ry={3.8}
+            fill={SKIN}
+          />
           <Path
             d={`M${x - r - 1} ${y - 3} Q${x - r} ${y - 30} ${x} ${y - 30} Q${x + r} ${y - 30} ${x + r + 1} ${y - 3} Q${x} ${y + 5} ${x - r - 1} ${y - 3} Z`}
             fill={look.head}
@@ -198,7 +235,13 @@ export function BackSitting({
             ry={18}
             fill={SKIN}
           />
-          <Ellipse cx={x + side * (r + 5) * amount} cy={y + 5} rx={amount * 5} ry={3.6} fill={SKIN} />
+          <Ellipse
+            cx={x + side * (r + 5) * amount}
+            cy={y + 5}
+            rx={amount * 5}
+            ry={3.6}
+            fill={SKIN}
+          />
           <Path
             d={`M${x} ${y - 32} Q${x + 31} ${y - 30} ${x + 29 - side * amount * (side > 0 ? 7 : 0)} ${y} Q${x + 30} ${y + 24} ${x + 42} ${y + 44} Q${x} ${y + 66} ${x - 42} ${y + 44} Q${x - 30} ${y + 24} ${x - 29 + amount * (side < 0 ? 7 : 0)} ${y} Q${x - 31} ${y - 30} ${x} ${y - 32} Z`}
             fill={look.head}
