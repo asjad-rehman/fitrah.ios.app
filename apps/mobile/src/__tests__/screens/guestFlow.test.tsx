@@ -211,7 +211,10 @@ describe('animated demonstrations', () => {
             for (const t of [0, 0.25, 0.5, 0.75, 0.99]) {
               const drawn = shapes(draw({ t, loop, school, wear }));
               expect(drawn.length).toBeGreaterThan(10);
-              for (const { children: _, ...props } of drawn) {
+              for (const shape of drawn) {
+                const props = Object.fromEntries(
+                  Object.entries(shape).filter(([name]) => name !== 'children'),
+                );
                 expect(Object.values(props).join()).not.toMatch(/NaN|undefined|Infinity/);
                 // The phone keeps an old transform when a new one is left out.
                 if ('transform' in props) expect(props.transform).toBeTruthy();
