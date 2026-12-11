@@ -153,6 +153,9 @@ describe('Editorial Ingestion Pipeline & Strict Failure Matrix (Section 4)', () 
     const outDir = path.join(tmpDir, 'out-should-not-exist');
     fs.writeFileSync(inputPath, JSON.stringify(sealed), 'utf8');
 
+    const childEnv = { ...process.env };
+    delete childEnv.VITEST;
+
     try {
       const stdout = execFileSync(
         'npx',
@@ -166,7 +169,7 @@ describe('Editorial Ingestion Pipeline & Strict Failure Matrix (Section 4)', () 
           outDir,
           '--dry-run',
         ],
-        { cwd: process.cwd(), encoding: 'utf8' },
+        { cwd: process.cwd(), encoding: 'utf8', env: childEnv },
       );
       const parsed = JSON.parse(stdout) as {
         dryRun: boolean;
@@ -183,7 +186,7 @@ describe('Editorial Ingestion Pipeline & Strict Failure Matrix (Section 4)', () 
         execFileSync(
           'npx',
           ['vite-node', '--script', 'worker/src/ingestCatalog.ts', '--input', badJsonPath],
-          { cwd: process.cwd(), stdio: 'pipe' },
+          { cwd: process.cwd(), stdio: 'pipe', env: childEnv },
         ),
       ).toThrow();
     } finally {

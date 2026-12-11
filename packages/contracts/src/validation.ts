@@ -170,7 +170,8 @@ function validateSourceRecord(
     if (raw.type === 'editorial_placeholder') {
       issues.push({
         path: `${path}.type`,
-        message: 'editorial_placeholder sources cannot be marked verificationStatus="verified".',
+        message:
+          'editorial_placeholder sources are not human-verified and cannot be marked verified.',
       });
     }
     if (!isNonEmptyString(raw.verifiedBy)) {
