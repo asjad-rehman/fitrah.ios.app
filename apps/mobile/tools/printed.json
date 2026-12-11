@@ -608,5 +608,20 @@
     "pages": [138],
     "url": "https://app.turath.io/book/21739?print_page=1%2C138",
     "result": "same words"
+  },
+  "said/riseMaliki": {
+    "book": "الرسالة لابن أبي زيد القيرواني",
+    "vol": "1",
+    "pages": [26],
+    "url": "https://app.turath.io/book/11373?print_page=1%2C26",
+    "result": "nearly",
+    "bookOnly": ["ثم", "تقول"]
+  },
+  "said/forgive": {
+    "book": "زاد المستقنع في اختصار المقنع",
+    "vol": "1",
+    "pages": [44],
+    "url": "https://app.turath.io/book/11230?print_page=1%2C44",
+    "result": "same words"
   }
 }

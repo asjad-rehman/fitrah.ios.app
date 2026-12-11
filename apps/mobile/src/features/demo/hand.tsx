@@ -119,11 +119,14 @@ export function PointingHand({
   y,
   point,
   sleeve,
+  ring = false,
 }: {
   x: number;
   y: number;
   point: number;
   sleeve: string;
+  /** The thumb and middle finger make a circle. */
+  ring?: boolean;
 }) {
   return (
     <G transform={`translate(${x} ${y})`}>
@@ -165,6 +168,24 @@ export function PointingHand({
         strokeLinecap="round"
         fill="none"
       />
+      {ring ? (
+        <G>
+          <Path
+            d="M14 4 Q34 -2 34 12 Q33 25 18 23 Q6 21 4 12"
+            stroke={SKIN_DARK}
+            strokeWidth={11.5}
+            strokeLinecap="round"
+            fill="none"
+          />
+          <Path
+            d="M14 4 Q34 -2 34 12 Q33 25 18 23 Q6 21 4 12"
+            stroke={SKIN}
+            strokeWidth={9}
+            strokeLinecap="round"
+            fill="none"
+          />
+        </G>
+      ) : null}
     </G>
   );
 }

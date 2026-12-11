@@ -19,14 +19,22 @@ export interface PracticeStep {
   sayBySchool?: Partial<Record<School, Words>>;
   /** What each school's book says. Shown one school at a time, never blended. */
   schools?: Partial<Record<School, string>>;
-  /** Shown when the figure wears a scarf, where a book describes women separately. */
+  /** Added when a woman is shown, where a book describes something more for women. */
   women?: Partial<Record<School, string>>;
+  /** Shown in place of the rule when a woman is shown, where women do it differently. */
+  womenInstead?: Partial<Record<School, string>>;
 }
 
 const IBN_RUSHD = 'src-ibn-rushd-bidayah';
 const SARAKHSI = 'src-sarakhsi-mabsut';
 const WASIT = 'src-ghazali-wasit';
 const MUGHNI = 'src-ibn-qudamah-mughni';
+const ZAD = 'src-hajjawi-zad';
+const KHIRAQI = 'src-khiraqi';
+const NUR = 'src-shurunbulali-nur';
+const HIDAYAH = 'src-marghinani-hidayah';
+const RISALAH = 'src-qayrawani-risalah';
+const THAMAR = 'src-azhari-thamar';
 
 const classical = (id: string, work: string, locator: string, page: string): SourceRecord => ({
   id,
@@ -65,6 +73,50 @@ export const practiceSources: SourceRecord[] = [
     'المغني_-_كتاب_الطهارة_1',
   ),
 ];
+
+/** Read in print through Qaf. The page for each rule is in tools/rulings.json. */
+const inPrint = (id: string, work: string, url: string): SourceRecord => ({
+  id,
+  type: 'scholarly',
+  work,
+  locator: 'Description of the prayer. Printed edition read through Qaf, 11 December 2026.',
+  translationAttribution: 'Sabilo draft English. Not reviewed.',
+  license: 'Classical text, public domain',
+  url,
+  verificationStatus: 'pending_verification',
+});
+practiceSources.push(
+  inPrint(
+    ZAD,
+    "Zad al-Mustaqni', by al-Hajjawi (d. 968 AH), Hanbali",
+    'https://app.turath.io/book/11230',
+  ),
+  inPrint(
+    KHIRAQI,
+    'The Mukhtasar of al-Khiraqi (d. 334 AH), Hanbali',
+    'https://app.turath.io/book/2977',
+  ),
+  inPrint(
+    NUR,
+    'Nur al-Idah, by al-Shurunbulali (d. 1069 AH), Hanafi',
+    'https://app.turath.io/book/12117',
+  ),
+  inPrint(
+    HIDAYAH,
+    'Al-Hidayah, by al-Marghinani (d. 593 AH), Hanafi',
+    'https://app.turath.io/book/11820',
+  ),
+  inPrint(
+    RISALAH,
+    'The Risalah of Ibn Abi Zayd al-Qayrawani (d. 386 AH), Maliki',
+    'https://app.turath.io/book/11373',
+  ),
+  inPrint(
+    THAMAR,
+    'Al-Thamar al-Dani, on the Risalah, by Salih al-Azhari, Maliki',
+    'https://app.turath.io/book/7441',
+  ),
+);
 
 const fixture = (guide: string, step: string): Words => {
   const found = SAMPLE_DRAFT_CATALOG.guides
@@ -154,9 +206,9 @@ export const WUDU_STEPS: PracticeStep[] = [
       shafii: 'Any part is enough to count. Wiping all of it is better.',
       hanbali: 'The whole head must be wiped, in the stronger report from Ahmad.',
     },
-    women: {
+    womenInstead: {
       hanbali:
-        'For a woman, wiping the front of the head is enough, in the report followed in the school.',
+        'For a woman, wiping the front of the head is enough, in the report followed in the school. For a man, the whole head.',
     },
   },
   {
@@ -194,6 +246,7 @@ export const WUDU_STEPS: PracticeStep[] = [
   },
 ];
 
+const CLOSE_BOW = 'Keep your elbows close to your sides.';
 const CLOSE =
   'Keep your body close together as you bow your head to the floor: belly near the thighs, arms near your sides.';
 
@@ -214,10 +267,12 @@ export const PRAYER_STEPS: PracticeStep[] = [
     say: TAKBIR,
     schools: {
       hanafi: 'Raise them until the thumbs are level with the earlobes.',
-      maliki: 'Raise them level with the shoulders.',
+      maliki: 'Raise them level with the shoulders, or a little lower.',
       shafii:
         "Raise them level with the shoulders. Al-Shafi'i liked the fingertips to reach the ears as the palms reach the shoulders.",
+      hanbali: 'Raise them level with the shoulders, fingers together.',
     },
+    womenInstead: { hanafi: 'Raise them level with the shoulders.' },
   },
   {
     id: 'prayer-standing',
@@ -231,10 +286,10 @@ export const PRAYER_STEPS: PracticeStep[] = [
       maliki:
         'Arms at your sides. Malik disliked folding the hands in the required prayers and allowed it in the voluntary ones.',
       shafii: 'Right hand over the left wrist, below the chest.',
+      hanbali: 'Right hand holding the left wrist, below the navel.',
     },
-    women: {
-      hanafi:
-        'The passage we opened does not describe women separately here. Ask a teacher in the school how women stand.',
+    womenInstead: {
+      hanafi: 'Right hand over left on the chest, without circling the wrist.',
     },
   },
   {
@@ -247,10 +302,15 @@ export const PRAYER_STEPS: PracticeStep[] = [
     schools: {
       hanafi: 'Do not raise your hands again here. Say the words three times.',
       maliki:
-        'Malik set no fixed words for bowing. In one report he raises the hands here, in another he does not.',
+        'You may say these words. Malik set no fixed words and no number. In one report he raises the hands here, in another he does not.',
       shafii: 'Raise your hands to your shoulders before you bow. Say the words three times.',
+      hanbali: 'Raise your hands to your shoulders as you bow. Say the words three times.',
     },
-    women: { shafii: 'Keep your elbows close to your sides.' },
+    women: {
+      maliki: CLOSE_BOW,
+      shafii: CLOSE_BOW,
+      hanbali: CLOSE_BOW,
+    },
   },
   {
     id: 'prayer-rising',
@@ -262,21 +322,29 @@ export const PRAYER_STEPS: PracticeStep[] = [
       hanafi: 'Do not raise your hands. Behind an imam, say only the second sentence.',
       maliki: 'Behind an imam, say only the second sentence.',
       shafii: 'Raise your hands to your shoulders as you rise. Everyone says both sentences.',
+      hanbali:
+        'Raise your hands to your shoulders as you rise. Behind an imam, say only the second sentence.',
     },
+    sayBySchool: { maliki: SAID.riseMaliki },
   },
   {
     id: 'prayer-prostrating',
     title: 'Go down to the floor',
     instruction:
-      'Say "Allahu Akbar" and go down, knees first. Seven parts rest on the floor: forehead with the nose, both hands, both knees and the toes of both feet. Lift your elbows. Be still.',
+      'Say "Allahu Akbar" and go down. Seven parts rest on the floor: forehead with the nose, both hands, both knees and the toes of both feet. Lift your elbows. Be still.',
     scene: 'prayer-prostrating',
     say: SAID.prostrate,
     schools: {
-      hanafi: 'Hands beside the ears. Say the words three times.',
-      maliki: 'Malik set no fixed words here.',
-      shafii: 'Hands level with the shoulders. Say the words three times.',
+      hanafi:
+        'Knees first, then hands, then face. Hands beside the ears. Say the words three times.',
+      maliki:
+        'Hands first, then knees. Hands level with the ears or lower. You may say these words: Malik set no fixed ones.',
+      shafii:
+        'Knees first, then hands, then face. Hands level with the shoulders. Say the words three times.',
+      hanbali:
+        'Knees first, then hands, then face. Keep your arms away from your sides. Say the words three times.',
     },
-    women: { hanafi: CLOSE, shafii: CLOSE },
+    women: { hanafi: CLOSE, maliki: CLOSE, shafii: CLOSE, hanbali: CLOSE },
   },
   {
     id: 'prayer-between',
@@ -286,8 +354,10 @@ export const PRAYER_STEPS: PracticeStep[] = [
     scene: 'prayer-between',
     schools: {
       shafii: 'Sit on the left foot with the right foot upright, and say the words below.',
+      hanbali:
+        'Sit on the left foot with the right foot upright, and say the words below three times.',
     },
-    sayBySchool: { shafii: SAID.between },
+    sayBySchool: { shafii: SAID.between, hanbali: SAID.forgive },
   },
   {
     id: 'prayer-second',
@@ -305,8 +375,9 @@ export const PRAYER_STEPS: PracticeStep[] = [
     scene: 'prayer-again',
     schools: {
       hanafi: 'Go straight up, without sitting first.',
-      maliki: 'Go straight up, without sitting first.',
+      maliki: 'Go straight up, without sitting first. Lean on your hands and lift them last.',
       shafii: 'Sit for a moment first, then stand.',
+      hanbali: 'Go straight up, without sitting first, leaning on your knees if you can.',
     },
   },
   {
@@ -319,29 +390,41 @@ export const PRAYER_STEPS: PracticeStep[] = [
       hanafi: SAID.tashahhudMasud,
       maliki: SAID.tashahhudUmar,
       shafii: SAID.tashahhudAbbas,
+      hanbali: SAID.tashahhudMasud,
     },
     schools: {
-      hanafi: 'Sit on your left foot, with the right foot upright.',
+      hanafi:
+        'Sit on your left foot, with the right foot upright. Raise the finger at "la ilaha" and lower it at "illa Allah".',
       maliki: 'Sit on the floor, with the left foot out to the right and the right foot upright.',
       shafii:
         'Sit on the floor, with the left foot out to the right. Raise the finger at the words "illa Allah".',
+      hanbali:
+        'In a two-unit prayer, sit on your left foot with the right foot upright. Fold the last two fingers, circle the thumb and middle finger, and point with the first.',
     },
-    women: {
-      hanafi: 'Sit on the floor, with the left foot out to the right.',
-      maliki: 'Women sit the same way as men.',
+    women: { maliki: 'Keep yourself drawn in.' },
+    womenInstead: {
+      hanafi:
+        'Sit on the floor, with the left foot out to the right. Raise the finger at "la ilaha" and lower it at "illa Allah".',
+      hanbali:
+        'Sit on the floor, with both feet out to the right. Fold the last two fingers, circle the thumb and middle finger, and point with the first.',
     },
   },
   {
     id: 'prayer-greeting',
     title: 'End with peace',
-    instruction:
-      'Turn your head to the right and say the greeting. Then turn to the left and say it again.',
+    instruction: 'Finish with the greeting of peace, turning your head as you say it.',
     scene: 'prayer-greeting',
     say: SALAM,
     schools: {
-      hanafi: 'Turn far enough that someone behind you could see your cheek.',
-      maliki: 'Malik chose one greeting for an imam, and two for someone praying behind him.',
+      hanafi:
+        'Say it to the right, then to the left. Turn far enough that your cheek could be seen.',
+      maliki:
+        'Praying alone or as imam, say it once: start facing forward and turn your head slightly to the right. Behind an imam there is more to say. Ask your teacher.',
+      shafii:
+        'Say it to the right, then to the left. Turn far enough that your cheek could be seen.',
+      hanbali: 'Say it to the right, then the same to the left.',
     },
+    sayBySchool: { maliki: SAID.salamMaliki },
   },
 ];
 
@@ -385,20 +468,29 @@ export const practiceGuides: Guide[] = [
     version: 2,
     title: 'Two-Rakah Prayer Rehearsal',
     objective: 'Rehearse each position of a two-unit prayer.',
-    schoolScope:
-      "Hanafi, Maliki and Shafi'i, shown one at a time. Hanbali is not here yet: we have not opened a Hanbali manual for prayer.",
+    schoolScope: 'Shown for one school at a time. Choose the one your local mosque follows.',
     steps: guideSteps(PRAYER_STEPS),
-    sourceIds: [IBN_RUSHD, SARAKHSI, WASIT, 'src-bukhari', 'src-nawawi-riyad', 'src-quran-text'],
+    sourceIds: [
+      ZAD,
+      KHIRAQI,
+      MUGHNI,
+      NUR,
+      HIDAYAH,
+      SARAKHSI,
+      RISALAH,
+      THAMAR,
+      WASIT,
+      IBN_RUSHD,
+      'src-bukhari',
+      'src-nawawi-riyad',
+      'src-quran-text',
+    ],
     review: review(
-      'All three schools are drawn going down knees first. Ibn Rushd reports that for Malik, but other Maliki books may say hands first. The opening prayer, saying amin, the qunut, and the words that ask for blessings on the Prophet are not shown. Praying while ill, seated or travelling is not covered.',
+      'Two points where books differ. Ibn Rushd reports that Malikis go down knees first, but two Maliki manuals say hands first, citing Khalil, and the guide follows them. Al-Kasani mentions a report that Hanafi women raise their hands to the ears; the guide follows al-Hidayah, which calls the shoulders the sound view. The opening prayer, saying amin, the qunut, the words that ask for blessings on the Prophet, and what a Maliki says when praying behind an imam are not shown. Praying while ill, seated or travelling is not covered.',
     ),
   },
 ];
 
 export const PRACTICE_STEPS = new Map([...WUDU_STEPS, ...PRAYER_STEPS].map((s) => [s.id, s]));
 
-/** Schools this guide can show. Hanbali prayer waits for a manual we can open. */
-export const schoolsFor = (guideId: string): School[] =>
-  guideId === 'guide-wudu-basics'
-    ? ['hanafi', 'maliki', 'shafii', 'hanbali']
-    : ['hanafi', 'maliki', 'shafii'];
+export const SCHOOL_ORDER: School[] = ['hanafi', 'maliki', 'shafii', 'hanbali'];

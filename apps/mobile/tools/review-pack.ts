@@ -90,6 +90,29 @@ const citations = (ids: string[]) =>
     }),
   );
 
+/** The words behind each rule and the page they are on, recorded by tools/rulings.py. */
+const rulings: {
+  step: string;
+  school: School;
+  who: string;
+  book: string;
+  author: string;
+  vol: string;
+  pages: number[];
+  url: string;
+  arabic: string;
+}[] = JSON.parse(readFileSync(new URL('../../../tools/rulings.json', import.meta.url), 'utf8'));
+const behind = (step: string): string => {
+  const rows = rulings.filter((r) => r.step === step);
+  if (!rows.length) return '';
+  return `<p class="note"><b>Where the rules come from</b></p>${list(
+    rows.map(
+      (r) =>
+        `${NAMES[r.school]}${r.who ? `, ${esc(r.who)}` : ''}: <span class="ar small" lang="ar" dir="rtl">${esc(r.arabic)}</span> <a href="${esc(r.url)}"><span lang="ar" dir="rtl">${esc(r.book)}، ${esc(r.author)}</span>, vol. ${esc(r.vol)}, p. ${r.pages.join('–')}</a>`,
+    ),
+  )}`;
+};
+
 const NAMES: Record<School, string> = {
   hanafi: 'Hanafi',
   maliki: 'Maliki',
@@ -109,13 +132,13 @@ ${guide.steps
     const rules = Object.entries(step.schools ?? {}).map(
       ([k, v]) => `<b>${NAMES[k as School]}:</b> ${esc(v)}`,
     );
-    const women = Object.entries(step.women ?? {}).map(
+    const women = Object.entries({ ...step.women, ...step.womenInstead }).map(
       ([k, v]) => `<b>${NAMES[k as School]}, for women:</b> ${esc(v)}`,
     );
     const said = Object.entries(step.sayBySchool ?? {})
       .map(([k, w]) => words(w, `, ${NAMES[k as School]}`))
       .join('');
-    return `<div class="card"><h4>${i + 1}. ${esc(step.title)}</h4><p>${esc(step.instruction)}</p>${step.say ? words(step.say) : ''}${said}${rules.length + women.length ? list([...rules, ...women]) : ''}</div>`;
+    return `<div class="card"><h4>${i + 1}. ${esc(step.title)}</h4><p>${esc(step.instruction)}</p>${step.say ? words(step.say) : ''}${said}${rules.length + women.length ? list([...rules, ...women]) : ''}${behind(g.id)}</div>`;
   })
   .join('')}
 <details open><summary>Sources</summary>${citations(guide.sourceIds)}</details>
@@ -159,7 +182,7 @@ h3{font-size:1.3rem;margin:0}h4{font-size:1rem;margin:0 0 .35rem}p{margin:.4rem 
 article{margin:2rem 0;padding-top:1.25rem;border-top:1px solid #a9c4bc}.meta{color:#4b635c;font-size:.875rem}
 .card,.exercise{margin:1.1rem 0;break-inside:avoid}.exercise{padding-left:1rem;border-left:3px solid #ffc233}
 figure{margin:.75rem 0;padding:.75rem 1rem;background:#f0f8f6}figcaption{font-size:.875rem;color:#4b635c}
-.ar{font:1.75rem/2.1 Amiri,serif;text-align:right}.right{color:#075445}.ask{background:#fff3d1;padding:.6rem .8rem}.note{font-size:.94rem}
+.ar{font:1.75rem/2.1 Amiri,serif;text-align:right}[lang=ar]{font-family:Amiri,serif}a [lang=ar]{font-size:1.1rem}.ar.small{font-size:1.2rem;line-height:1.8}.right{color:#075445}.ask{background:#fff3d1;padding:.6rem .8rem}.note{font-size:.94rem}
 .verdict{break-inside:avoid;margin-top:1.25rem}.line{border-bottom:1px solid #7d948d;min-height:1.9rem;color:#4b635c;font-size:.875rem}
 .box{display:inline-block;width:.9rem;height:.9rem;border:1.5px solid #17342e;margin:0 .3rem 0 1rem;vertical-align:-.1rem}.box:first-child{margin-left:0}
 ul,ol{margin:.3rem 0;padding-left:1.3rem}li{margin:.3rem 0}summary{font-weight:600}

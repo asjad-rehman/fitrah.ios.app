@@ -48,21 +48,27 @@ const side = (pose: Pose, wear: Wear) => (
 );
 const play = (keys: readonly (readonly [number, Pose])[], t: number) => keyed(keys, t, mixPose);
 
-/** What each manual describes. See content/guides/prayer.ts for the passages. */
-const resting = (school: School): Pose =>
-  school === 'maliki' ? POSES.sides : school === 'shafii' ? POSES.belowChest : POSES.belowNavel;
-const down = (school: School, wear: Wear): Pose =>
-  wear === 'scarf' && school !== 'maliki'
-    ? POSES.prostrateClose
-    : school === 'hanafi'
-      ? POSES.prostrateEars
-      : POSES.prostrateShoulders;
-/** Hands go up again when bowing and rising in the Shafi'i school only. */
-const raisesAgain = (school: School) => school === 'shafii';
+/** What each manual describes. See content/guides/practice.ts and tools/rulings.json. */
+const resting = (school: School, wear: Wear): Pose => {
+  if (school === 'maliki') return POSES.sides;
+  if (school === 'shafii') return POSES.belowChest;
+  return school === 'hanafi' && wear === 'scarf' ? POSES.onChest : POSES.belowNavel;
+};
+const down = (school: School, wear: Wear): Pose => {
+  if (wear === 'scarf') return POSES.prostrateClose;
+  return school === 'hanafi' ? POSES.prostrateEars : POSES.prostrateShoulders;
+};
+/** Ears for Hanafi men. Everyone else raises to the shoulders. */
+const toEars = (school: School, wear: Wear) => school === 'hanafi' && wear === 'cap';
+/** Whether the hands go up again when bowing and rising. */
+const raisesAgain = (school: School) => school === 'shafii' || school === 'hanbali';
 
-/** Al-Sarakhsi has women sit on the floor, where he has men sit on the left foot. */
+/**
+ * The last sitting of a two-unit prayer. Hanafi and Hanbali men sit on the left foot.
+ * Both schools have women sit on the floor with the legs out to the right.
+ */
 const seatOf = (school: School, wear: Wear) =>
-  school === 'hanafi' && wear === 'cap' ? 'foot' : 'floor';
+  (school === 'hanafi' || school === 'hanbali') && wear === 'cap' ? 'foot' : 'floor';
 
 const ring = ([x, y]: XY, on: number, key: string) =>
   on > 0.02 ? (
@@ -138,7 +144,7 @@ const opening: Scene = {
   loops: 3,
   still: 0.45,
   draw: ({ t, school, wear }) => {
-    const ears = school === 'hanafi';
+    const ears = toEars(school, wear);
     const top = ears ? 86 : 112;
     const out = ears ? 50 : 62;
     const up = track(
@@ -191,7 +197,8 @@ const standing: Scene = {
           />
         </G>
       );
-    const y = (school === 'shafii' ? 164 : 206) + breath;
+    const chest = school === 'hanafi' && wear === 'scarf';
+    const y = (chest ? 150 : school === 'shafii' ? 164 : 206) + breath;
     return (
       <G>
         <FrontFigure
@@ -214,7 +221,7 @@ const bowing: Scene = {
   loops: 2,
   still: 0.65,
   draw: ({ t, school, wear }) => {
-    const rest = resting(school);
+    const rest = resting(school, wear);
     const lift: (readonly [number, Pose])[] = raisesAgain(school)
       ? [
           [0.04, rest],
@@ -312,7 +319,7 @@ const prostrating: Scene = {
     const pose = play(
       [
         [0.06, POSES.sides],
-        [0.28, POSES.kneel],
+        [0.28, school === 'maliki' ? POSES.handsFirst : POSES.kneel],
         [0.52, floor],
         [1, floor],
       ],
@@ -321,7 +328,10 @@ const prostrating: Scene = {
     return (
       <G>
         {side(pose, wear)}
-        {points(floor).map(([p, name], i) => ring(p, clamp((t - 0.56 - i * 0.07) * 10), name))}
+        {points(floor).map(([p, name], i) => {
+          const order = school === 'maliki' ? [1, 0, 2, 3][i]! : i;
+          return ring(p, clamp((t - 0.56 - order * 0.07) * 10), name);
+        })}
       </G>
     );
   },
@@ -390,12 +400,12 @@ const standingUp: Scene = {
                 [0.28, POSES.sit],
                 [0.4, POSES.sit],
                 [0.6, POSES.kneel],
-                [0.84, resting(school)],
+                [0.84, resting(school, wear)],
               ]
             : [
                 [0.1, down(school, wear)],
-                [0.42, POSES.kneel],
-                [0.74, resting(school)],
+                [0.42, school === 'maliki' ? POSES.handsFirst : POSES.kneel],
+                [0.74, resting(school, wear)],
               ],
           t,
         ),
@@ -415,15 +425,23 @@ const finalSitting: Scene = {
   ),
   seconds: 6,
   loops: 3,
-  still: 0.7,
+  still: 0.55,
   draw: ({ t, school, wear }) => {
     const seat = seatOf(school, wear);
+    // Hanafis raise the finger at "there is no god" and lower it at "but God".
     const point = track(
-      [
-        [0.3, 0],
-        [0.45, 1],
-        [1, 1],
-      ],
+      school === 'hanafi'
+        ? [
+            [0.3, 0],
+            [0.45, 1],
+            [0.62, 1],
+            [0.78, 0],
+          ]
+        : [
+            [0.3, 0],
+            [0.45, 1],
+            [1, 1],
+          ],
       t,
     );
     return (
@@ -436,7 +454,13 @@ const finalSitting: Scene = {
           d="M172 152 Q206 140 240 150 Q286 160 312 190 V204 Q312 226 290 226 H194 Q172 226 172 204 Z"
           fill={LOOKS[wear].cloth}
         />
-        <PointingHand x={246} y={138} point={point} sleeve={LOOKS[wear].cloth} />
+        <PointingHand
+          x={246}
+          y={138}
+          point={point}
+          sleeve={LOOKS[wear].cloth}
+          ring={school === 'hanbali'}
+        />
       </G>
     );
   },
@@ -454,17 +478,26 @@ const greeting: Scene = {
   loops: 2,
   still: 0.32,
   draw: ({ t, school, wear }) => {
+    // Praying alone, a Maliki greets once, with the head only slightly to the right.
+    const once = school === 'maliki';
     const turn = track(
-      [
-        [0.08, 0],
-        [0.26, 1],
-        [0.42, 1],
-        [0.56, 0],
-        [0.6, 0],
-        [0.76, -1],
-        [0.9, -1],
-        [1, 0],
-      ],
+      once
+        ? [
+            [0.15, 0],
+            [0.38, 0.45],
+            [0.7, 0.45],
+            [0.9, 0],
+          ]
+        : [
+            [0.08, 0],
+            [0.26, 1],
+            [0.42, 1],
+            [0.56, 0],
+            [0.6, 0],
+            [0.76, -1],
+            [0.9, -1],
+            [1, 0],
+          ],
       t,
     );
     const label = (on: number, x: number, text: string) => (
@@ -485,7 +518,7 @@ const greeting: Scene = {
     return (
       <G>
         <BackSitting wear={wear} turn={turn} seat={seatOf(school, wear)} />
-        {label(Math.max(0, turn), 258, 'Right first')}
+        {label(once ? turn * 2.2 : Math.max(0, turn), 258, once ? 'Once' : 'Right first')}
         {label(Math.max(0, -turn), 62, 'Then left')}
       </G>
     );
@@ -499,9 +532,10 @@ const wholeUnit: Scene = {
   loops: 2,
   still: 0.22,
   draw: ({ t, school, wear }) => {
-    const rest = resting(school);
+    const rest = resting(school, wear);
     const floor = down(school, wear);
-    const raised = school === 'hanafi' ? POSES.raisedEars : POSES.raisedShoulders;
+    const raised = toEars(school, wear) ? POSES.raisedEars : POSES.raisedShoulders;
+    const between = school === 'maliki' ? POSES.handsFirst : POSES.kneel;
     return (
       <G>
         {side(
@@ -516,14 +550,14 @@ const wholeUnit: Scene = {
               [0.36, POSES.bow],
               [0.43, POSES.sides],
               [0.46, POSES.sides],
-              [0.51, POSES.kneel],
+              [0.51, between],
               [0.57, floor],
               [0.64, floor],
               [0.7, POSES.sit],
               [0.75, POSES.sit],
               [0.81, floor],
               [0.88, floor],
-              [0.93, POSES.kneel],
+              [0.93, between],
               [0.99, POSES.sides],
             ],
             t,

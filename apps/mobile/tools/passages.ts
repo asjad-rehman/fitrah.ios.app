@@ -26,18 +26,25 @@ const BOOK: Record<string, string> = {
   'said/prostrate': 'riyad',
   'said/shahadah': 'riyad',
   'said/between': 'wasit',
+  'said/riseMaliki': 'risalah',
+  'said/forgive': 'zad',
   'said/tashahhudMasud': 'ibn-rushd',
   'said/tashahhudUmar': 'ibn-rushd',
   'said/tashahhudAbbas': 'ibn-rushd',
 };
-export const passages = Object.entries(groups).flatMap(([group, texts]) =>
-  Object.entries(texts).map(([key, p]) => ({
-    id: `${group}/${key}`,
-    group,
-    book: BOOK[`${group}/${key}`] ?? group,
-    label: p.label ?? '',
-    arabic: p.arabic,
-  })),
-);
+/** Too common to place by its words alone. Its page is in tools/rulings.json. */
+const SKIP = new Set(['said/salamMaliki']);
+
+export const passages = Object.entries(groups)
+  .flatMap(([group, texts]) =>
+    Object.entries(texts).map(([key, p]) => ({
+      id: `${group}/${key}`,
+      group,
+      book: BOOK[`${group}/${key}`] ?? group,
+      label: p.label ?? '',
+      arabic: p.arabic,
+    })),
+  )
+  .filter((p) => !SKIP.has(p.id));
 
 if (process.argv[1]?.endsWith('passages.ts')) console.log(JSON.stringify(passages));
