@@ -164,6 +164,9 @@ function Spot({ activity, locked, onResult }: Props<Of<'spot'>>) {
 function Gap({ activity, locked, onResult }: Props<Of<'gap'>>) {
   const [picked, setPicked] = useState<string | null>(null);
   const tight = /^[.,;:!?]/.test(activity.after);
+  // Punctuation straight after the blank stays against it, as it would in print.
+  const mark = tight ? activity.after[0] : '';
+  const rest = tight ? activity.after.slice(1).trim() : activity.after;
   return (
     <View style={{ gap: 22 }}>
       <View
@@ -172,12 +175,15 @@ function Gap({ activity, locked, onResult }: Props<Of<'gap'>>) {
         style={styles.sentence}
       >
         <Title size={23}>{activity.before}</Title>
-        <View style={[styles.blank, picked ? { borderColor: colors.forest } : null]}>
-          <Title size={23} color={colors.forestDark}>
-            {picked ?? '        '}
-          </Title>
+        <View style={styles.blankWithMark}>
+          <View style={[styles.blank, picked ? styles.blankFilled : null]}>
+            <Title size={23} color={colors.forestDark}>
+              {picked ?? '        '}
+            </Title>
+          </View>
+          {mark ? <Title size={23}>{mark}</Title> : null}
         </View>
-        <Title size={23}>{activity.after}</Title>
+        {rest ? <Title size={23}>{rest}</Title> : null}
       </View>
       <View style={styles.stack} accessibilityRole="radiogroup">
         {shuffled(activity.options, activity.id).map((o) => (
@@ -423,12 +429,15 @@ const styles = StyleSheet.create({
   },
   numberText: { fontFamily: fonts.display, fontSize: 16, lineHeight: 22, color: colors.ink },
   sentence: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'flex-end', gap: 8 },
+  blankWithMark: { flexDirection: 'row', alignItems: 'flex-end' },
   blank: {
     minWidth: 96,
     borderBottomWidth: 4,
     borderColor: colors.borderStrong,
     alignItems: 'center',
   },
+  // Once filled, the blank hugs the words, so what follows sits where it would in print.
+  blankFilled: { minWidth: 0, paddingHorizontal: 2, borderColor: colors.forest },
   card: {
     minHeight: 132,
     backgroundColor: colors.goldSoft,
