@@ -11,3 +11,5 @@ Data proposal: stages(id,slug,order), lessons(id,stage_id,slug,version,status,bo
 The local `POST /api/ask` contract is in `docs/API.md`. Qaf and model credentials stay server-side. Verify actual provider docs and response shapes before live integration. No invented citations; show unavailable when retrieval fails. Core lessons must work without AI.
 
 Environment templates contain placeholders only. Never place service-role or model keys in mobile bundles. Audit offline content caching and withdrawn-content behavior before release.
+
+The mobile app as built is described in [MOBILE_ARCHITECTURE.md](MOBILE_ARCHITECTURE.md) (screens, state, content, sources, Ask, builds) and [UI_GRAPHICS.md](UI_GRAPHICS.md) (visual system, characters, scenes, animated guides).
