@@ -1,4 +1,4 @@
-import { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
+import { Circle, ClipPath, Defs, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { fonts } from '../../design/tokens';
 import { BackSitting, FrontFigure } from './front-figure';
 import { PointingHand } from './hand';
@@ -419,8 +419,8 @@ const finalSitting: Scene = {
   back: (
     <G>
       <Rect width={320} height={240} fill="#E3F3EE" />
-      <Path d="M0 208 H164 V240 H0 Z" fill="#C8442E" />
-      <Path d="M0 214 H164" stroke={GLOW} strokeWidth={2} />
+      <Path d="M0 208 H320 V240 H0 Z" fill="#C8442E" />
+      <Path d="M0 214 H320" stroke={GLOW} strokeWidth={2} />
     </G>
   ),
   seconds: 6,
@@ -449,17 +449,35 @@ const finalSitting: Scene = {
         <G transform="translate(-72 14)">
           <BackSitting wear={wear} turn={0} seat={seat} />
         </G>
+        {/* A close-up of the right hand, kept inside its own frame. */}
+        <Defs>
+          <ClipPath id="finger-close-up">
+            <Rect x={172} y={14} width={140} height={212} rx={22} />
+          </ClipPath>
+        </Defs>
         <Rect x={172} y={14} width={140} height={212} rx={22} fill="#FFFFFF" />
-        <Path
-          d="M172 152 Q206 140 240 150 Q286 160 312 190 V204 Q312 226 290 226 H194 Q172 226 172 204 Z"
-          fill={LOOKS[wear].cloth}
-        />
-        <PointingHand
-          x={246}
-          y={138}
-          point={point}
-          sleeve={LOOKS[wear].cloth}
-          ring={school === 'hanbali'}
+        <G clipPath="url(#finger-close-up)">
+          <Path
+            d="M172 152 Q206 140 240 150 Q286 160 312 190 V204 Q312 226 290 226 H194 Q172 226 172 204 Z"
+            fill={LOOKS[wear].cloth}
+          />
+          <PointingHand
+            x={246}
+            y={138}
+            point={point}
+            sleeve={LOOKS[wear].cloth}
+            ring={school === 'hanbali'}
+          />
+        </G>
+        <Rect
+          x={172}
+          y={14}
+          width={140}
+          height={212}
+          rx={22}
+          fill="none"
+          stroke="#C9E3DA"
+          strokeWidth={3}
         />
       </G>
     );

@@ -231,6 +231,9 @@ const dustFace: Scene = {
     const cloth = LOOKS[wear].cloth;
     return (
       <G>
+        {wear === 'cap' ? (
+          <Rect x={140} y={150} width={40} height={66} rx={12} fill={SKIN_DARK} />
+        ) : null}
         <Path d="M92 250 Q94 214 130 204 H190 Q226 214 228 250 Z" fill={cloth} />
         <FrontHead x={160} y={108} r={62} wear={wear} />
         <Defs>

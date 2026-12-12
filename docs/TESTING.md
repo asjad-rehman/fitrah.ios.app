@@ -13,3 +13,5 @@ A task is complete when its acceptance checks pass locally and in CI where avail
 ## Mobile P0 verification
 
 The web checks above verify the prototype only. Add iOS and Android mobile CI when the Expo app exists: TypeScript, lint, content/publication tests, component tests, and platform bundle checks. Run guest onboarding, lesson/resume, direct Practice, draft exclusion, and Ask unavailable flows on an iOS simulator and Android emulator or physical device. Check VoiceOver/TalkBack labels, dynamic text, reduced motion, safe areas, touch targets, Arabic/RTL, offline behavior, and on-device persistence. Record OS/device and results. Do not claim mobile P0 complete from Playwright or PWA build output.
+
+Development builds include three picture sheets for checking art by eye: `dev-scenes` (every chapter, bare and fully built, at three widths), `dev-cast` (every character in every mood) and `dev-guides` (every practice-guide picture at five moments; open `/dev-guides?g=wudu`, `prayer`, `nw`, `ill` or `trip`, and add `&wear=scarf` for the second figure). They redirect home in release builds.

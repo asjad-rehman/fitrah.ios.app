@@ -23,7 +23,7 @@ export async function searchSources(
       res.status === 401
         ? 'Check the private beta access code.'
         : res.status === 429
-          ? 'Search is at its limit. Please try again later.'
+          ? 'Search is busy. Wait a minute, then try again.'
           : 'Source search is unavailable. Your lessons still work offline.',
     );
   const links = parseReadingLinks(await res.json());
