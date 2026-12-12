@@ -186,7 +186,7 @@ export const PLANNED_PRACTICE_PATHWAYS = [
   },
 ] as const;
 
-/** The same worship, when water, health or a journey changes it. */
+/** The same worship, when water, health, a journey or socks change it. */
 export const CHANGED_PRACTICE_PATHWAYS = [
   {
     slug: 'when-you-cannot-use-water',
@@ -210,6 +210,14 @@ export const CHANGED_PRACTICE_PATHWAYS = [
     category: 'salah' as const,
     title: 'Praying When You Travel',
     summary: 'Which prayers get shorter, when it starts and when it ends.',
+    sectionCount: 5,
+  },
+  {
+    slug: 'wiping-over-socks',
+    cover: 'socks' as const,
+    category: 'wudu' as const,
+    title: 'Wiping Over Socks',
+    summary: 'Wipe over leather socks instead of washing your feet, and know when it ends.',
     sectionCount: 5,
   },
 ] as const;

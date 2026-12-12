@@ -1,7 +1,7 @@
 import type { Guide } from '../contracts';
 import type { PracticeStep } from './practice';
 
-/** Wudu and prayer when you are ill, travelling or without water. General rules only. */
+/** Wudu and prayer when you are ill, travelling or without water, and wiping over socks. General rules only. */
 export const NO_WATER_STEPS: PracticeStep[] = [
   {
     id: 'nw-when',
@@ -213,6 +213,83 @@ export const TRAVEL_STEPS: PracticeStep[] = [
   },
 ];
 
+/** Wiping over leather socks (khuffs) instead of washing the feet. */
+export const SOCK_STEPS: PracticeStep[] = [
+  {
+    id: 'sock-on',
+    title: 'Put them on after wudu',
+    instruction:
+      'Do wudu, washing your feet, then put on leather socks, called khuffs. After that, when your wudu breaks, you can wipe over them instead of washing your feet. It is a concession that makes wudu lighter.',
+    scene: 'sock-on',
+    schools: {
+      hanafi:
+        'Your feet must be washed before they go in. You can finish the rest of the wudu afterwards, as long as it is complete before anything breaks it.',
+      maliki: 'Put them on after washing your feet in a complete wudu.',
+      shafii:
+        'Finish the whole wudu first. Putting the right foot in before the left is washed does not count.',
+      hanbali: 'Finish the whole wudu first.',
+    },
+  },
+  {
+    id: 'sock-which',
+    title: 'Which socks count',
+    instruction:
+      'Leather socks that cover your ankles count. Ordinary cloth socks are where the schools differ, so check yours before relying on them.',
+    scene: 'sock-which',
+    schools: {
+      hanafi:
+        'Thick socks that are not leather count too, if they cover the ankles, you can walk in them, and they stay up without being tied.',
+      maliki:
+        'Only leather socks. Malik once allowed cloth socks with leather sewn on top and underneath, then changed his view.',
+      shafii: 'Cloth socks do not count. They must be strong enough to walk around in on errands.',
+      hanbali: 'Thick socks count too, if they cover the whole foot and stay up on their own.',
+    },
+  },
+  {
+    id: 'sock-wipe',
+    title: 'Wipe over the top',
+    instruction:
+      'Wet your hand and wipe over the top of each sock, from the toes towards the shin. Do not wash the socks.',
+    scene: 'sock-wipe',
+    schools: {
+      hanafi:
+        "Wipe at least three fingers' width on the front of each foot. Spread your fingers and draw them from the toes to the shin.",
+      maliki:
+        'Put one hand on top at the toes and the other underneath, and draw both to the ankle.',
+      shafii: 'Any wipe over the top is enough. Wiping only the underside is not.',
+      hanbali: 'Wipe the top, from the toes to the shin. Not the underside or the heel.',
+    },
+  },
+  {
+    id: 'sock-time',
+    title: 'How long it lasts',
+    instruction:
+      'Three of the four schools set a time limit, counted from the first time your wudu breaks after you put the socks on.',
+    scene: 'sock-time',
+    schools: {
+      hanafi: 'A day and a night at home. Three days and nights when travelling.',
+      maliki: 'No time limit. You can wipe until you take them off, or until you need a full bath.',
+      shafii: 'A day and a night at home. Three days and nights when travelling.',
+      hanbali: 'A day and a night at home. Three days and nights when travelling.',
+    },
+  },
+  {
+    id: 'sock-off',
+    title: 'When it ends',
+    instruction:
+      'Anything that breaks wudu breaks the wipe too. A full bath (ghusl) always means taking them off.',
+    scene: 'sock-off',
+    schools: {
+      hanafi:
+        'If you take one off, water soaks most of a foot inside it, or the time runs out, wash just your feet.',
+      maliki:
+        'If you take them off, wash your feet straight away. If you wait, do the whole wudu again.',
+      shafii: 'If you take them off, wash your feet.',
+      hanbali: 'If part of your foot shows, or the time runs out, do the whole wudu again.',
+    },
+  },
+];
+
 /** Shown on every step of these guides, because someone's own case may differ. */
 const HEALTH =
   'These are general rules. Ask your doctor what is safe for you, and a scholar about your own case.';
@@ -221,14 +298,16 @@ export const CAUTIONS: Record<string, string> = {
   'guide-prayer-ill': HEALTH,
   'guide-prayer-travel':
     'These are general rules. Ask a scholar or your local mosque about your own journey.',
+  'guide-socks':
+    'These are general rules. Ask a scholar or your local mosque about your own socks.',
 };
 
 /** Where to go from a lesson on what something means to the guide on how it is done. */
 export const GUIDES_FOR_LESSON: Record<string, string[]> = {
-  'duty-purity': ['guided-wudu'],
+  'duty-purity': ['guided-wudu', 'wiping-over-socks'],
   'duty-prayer': ['two-rakah-rehearsal'],
   'duty-ill': ['praying-when-ill', 'when-you-cannot-use-water'],
-  'duty-travel': ['praying-when-travelling'],
+  'duty-travel': ['praying-when-travelling', 'wiping-over-socks'],
 };
 
 const draft = (
@@ -291,7 +370,7 @@ export const hardshipGuides: Guide[] = [
     'Get ready for prayer with clean earth, or wipe over a cast.',
     NO_WATER_STEPS,
     [HANAFI, HIDAYAH, MALIKI, FAWAKIH, MUDAWWANAH, SHAFII, MAJMU, HANBALI, KHIRAQI, COMPARED],
-    'Not covered: wiping over socks, a full bath (ghusl) replaced by tayammum, and having neither water nor earth. Ibn Rushd says the best-known Maliki view requires wiping to the elbows; the guide follows al-Nafrawi, who makes it a sunnah. Al-Ghazali keeps the fingers together for the first strike; the guide follows al-Nawawi, who spreads them.',
+    'Not covered: a full bath (ghusl) replaced by tayammum, and having neither water nor earth. Wiping over socks has its own guide. Ibn Rushd says the best-known Maliki view requires wiping to the elbows; the guide follows al-Nafrawi, who makes it a sunnah. Al-Ghazali keeps the fingers together for the first strike; the guide follows al-Nawawi, who spreads them.',
   ),
   draft(
     'guide-prayer-ill',
@@ -312,5 +391,15 @@ export const hardshipGuides: Guide[] = [
     TRAVEL_STEPS,
     [HANAFI, HIDAYAH, SARAKHSI, MALIKI, THAMAR, SHAFII, MAJMU, HANBALI, KHIRAQI, COMPARED],
     'No modern distance is given, because none of the books opened gives one. Not covered: praying on a plane or in a car, finding the qiblah, and prayers missed on a journey.',
+  ),
+  draft(
+    'guide-socks',
+    'wiping-over-socks',
+    'wudu',
+    'Wiping Over Socks',
+    'Wipe over leather socks instead of washing your feet, and know when it ends.',
+    SOCK_STEPS,
+    [HANAFI, MALIKI, MUDAWWANAH, SHAFII, HANBALI, COMPARED],
+    "Al-Shurunbulali (Nur al-Idah, vol. 1, pp. 35 to 36), Ibn Abi Zayd (al-Risalah, vol. 1, pp. 22 to 23), al-Mudawwanah (vol. 1, p. 143), al-Ghazali (al-Wasit, vol. 1, pp. 396 to 406), al-Hajjawi (Zad al-Mustaqni, vol. 1, pp. 30 to 31) and Ibn Rushd (Bidayat al-Mujtahid, vol. 1, pp. 27 and 29). The Maliki time limit and the Maliki and Shafi'i rule on taking the socks off come from Ibn Rushd, who compares the schools; a Maliki and a Shafi'i manual should confirm them. Not covered: socks worn over socks, torn socks, and someone who starts or ends a journey part way through.",
   ),
 ];

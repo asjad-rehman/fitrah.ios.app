@@ -9,7 +9,11 @@ export const PRACTICE_COLORS = {
   ramadan: { fill: '#6544C4', edge: '#472D92', soft: '#EBE5FC' },
 } as const;
 
-export type PracticeCover = 'earth' | 'bed' | 'road';
+export type PracticeCover = 'earth' | 'bed' | 'road' | 'socks';
+
+/** The leather sock from the wiping guide, toes on the left. */
+const KHUFF =
+  'M198 34 H268 V120 Q280 148 274 168 Q268 186 240 186 H82 Q54 186 54 166 Q56 146 82 140 Q146 132 180 104 Q196 86 198 34 Z';
 
 const COVERS: Record<PracticeCover, ReactNode> = {
   earth: (
@@ -49,6 +53,46 @@ const COVERS: Record<PracticeCover, ReactNode> = {
       <Path d="M52 74 H66" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" />
       <Rect x={70} y={85} width={13} height={7} rx={1.5} fill="#C8442E" />
       <Rect x={71} y={82} width={11} height={4} rx={1.5} fill="#FFC233" />
+    </G>
+  ),
+  socks: (
+    <G>
+      <Path d="M0 112 H340 V130 H0 Z" fill="#0E4F7E" />
+      <G transform="translate(92 38) scale(0.42)">
+        <Path d={KHUFF} fill="#6B4123" />
+        <Rect x={194} y={28} width={78} height={13} rx={5} fill="#4F2F18" />
+      </G>
+      <G transform="translate(138 42) scale(0.42)">
+        <Path d={KHUFF} fill="#8C5A32" />
+        <Path
+          d="M92 148 Q150 140 186 112 Q204 92 206 46"
+          stroke="#E2BE92"
+          strokeWidth={4}
+          strokeDasharray="8 8"
+          fill="none"
+        />
+        <Path
+          d="M84 144 Q150 134 184 106 Q200 88 204 52"
+          stroke="#A9DCFF"
+          strokeWidth={16}
+          strokeLinecap="round"
+          fill="none"
+          opacity={0.7}
+        />
+        <Rect x={194} y={28} width={78} height={13} rx={5} fill="#6B4123" />
+      </G>
+      {[
+        [56, 52, 1],
+        [80, 78, 0.7],
+        [274, 54, 0.9],
+        [296, 82, 0.6],
+      ].map(([x, y, k]) => (
+        <Path
+          key={x}
+          d={`M${x} ${y - 14 * k} C${x + 4 * k} ${y - 4 * k} ${x + 9 * k} ${y} ${x + 9 * k} ${y + 6 * k} A${9 * k} ${8 * k} 0 0 1 ${x - 9 * k} ${y + 6 * k} C${x - 9 * k} ${y} ${x - 4 * k} ${y - 4 * k} ${x} ${y - 14 * k} Z`}
+          fill="#A9DCFF"
+        />
+      ))}
     </G>
   ),
   road: (

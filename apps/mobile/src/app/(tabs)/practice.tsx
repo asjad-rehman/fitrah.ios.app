@@ -110,7 +110,8 @@ export default function PracticeScreen() {
             When things change
           </Title>
           <Text style={styles.small} maxFontSizeMultiplier={1.5}>
-            No water, an illness or a journey. Prayer makes room for it.
+            No water, an illness, a journey, or socks you would rather keep on. Wudu and prayer make
+            room for it.
           </Text>
         </View>
         {CHANGED_PRACTICE_PATHWAYS.map(card)}

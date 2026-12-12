@@ -14,7 +14,7 @@ import { WRITTEN_BEATS, mobileContentAdapter } from '../../content/adapter';
 import { PRAYER_STEPS, WUDU_STEPS } from '../../content/guides/practice';
 import { CHAPTERS } from '../../content/world';
 import { ADDITIONS } from '../../design/additions';
-import { ILL_STEPS, NO_WATER_STEPS, TRAVEL_STEPS } from '../../content/guides/hardship';
+import { ILL_STEPS, NO_WATER_STEPS, SOCK_STEPS, TRAVEL_STEPS } from '../../content/guides/hardship';
 import { SCENES } from '../../features/demo/demo';
 import { GAME_STORAGE_KEY, emptyGame, type GameState } from '../../state/game';
 import { PROGRESS_STORAGE_KEY, createEmptyGuestStore } from '../../state/storage';
@@ -177,6 +177,7 @@ describe('practice guides', () => {
     'when-you-cannot-use-water',
     'praying-when-ill',
     'praying-when-travelling',
+    'wiping-over-socks',
   ])('keeps %s unpublished until the Sandbox is enabled', async (slug) => {
     await saveGuest({ preferences: { reviewSandboxEnabled: false } as never });
     await open(`/practice/${slug}`);
@@ -231,8 +232,9 @@ describe('animated demonstrations', () => {
       ...NO_WATER_STEPS,
       ...ILL_STEPS,
       ...TRAVEL_STEPS,
+      ...SOCK_STEPS,
     ];
-    expect(steps).toHaveLength(38);
+    expect(steps).toHaveLength(43);
     for (const { scene } of steps) {
       const { back, draw, loops } = SCENES[scene]!;
       const behind = shapes(back).length;
@@ -282,6 +284,21 @@ describe('animated demonstrations', () => {
     expect(screen.queryByText(/below the navel/)).toBeNull();
     await fireEvent.press(screen.getByRole('radio', { name: 'Show a man' }));
     expect(await screen.findByText(/below the navel/)).toBeTruthy();
+  });
+
+  it('show the time limit for socks one school at a time', async () => {
+    await saveGuest();
+    await open('/practice/wiping-over-socks?step=4');
+    await fireEvent.press(await screen.findByRole('radio', { name: 'Maliki' }));
+    expect(await screen.findByText(/No time limit/)).toBeTruthy();
+    expect(screen.queryByText(/Three days and nights when travelling/)).toBeNull();
+    expect(
+      screen.getByText(/Ask a scholar or your local mosque about your own socks/),
+    ).toBeTruthy();
+
+    await fireEvent.press(screen.getByRole('radio', { name: 'Hanbali' }));
+    expect(await screen.findByText(/Three days and nights when travelling/)).toBeTruthy();
+    expect(screen.queryByText(/No time limit/)).toBeNull();
   });
 
   it('say in every step for illness or travel to ask about your own case', async () => {
@@ -342,7 +359,7 @@ describe('screen reader labels', () => {
     await open('/practice');
     expect(
       await screen.findAllByRole('button', { name: /^Open .*Pending scholarly review/ }),
-    ).toHaveLength(6);
+    ).toHaveLength(7);
   });
 
   it('says when a practice guide is a draft, and how far along it is', async () => {

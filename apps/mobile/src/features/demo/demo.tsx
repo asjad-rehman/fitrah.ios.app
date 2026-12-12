@@ -5,6 +5,7 @@ import { Title } from '../../design/text';
 import { colors } from '../../design/tokens';
 import { useGuest } from '../../state/guest-context';
 import { HARDSHIP_SCENES } from './hardship-scenes';
+import { SOCK_SCENES } from './sock-scenes';
 import type { Wear } from './look';
 import { PRAYER_SCENES } from './prayer-scenes';
 import { STAGE, type Scene, type School } from './scene';
@@ -14,6 +15,7 @@ export const SCENES: Record<string, Scene> = {
   ...WUDU_SCENES,
   ...PRAYER_SCENES,
   ...HARDSHIP_SCENES,
+  ...SOCK_SCENES,
 };
 
 const FRAME_MS = 33;
