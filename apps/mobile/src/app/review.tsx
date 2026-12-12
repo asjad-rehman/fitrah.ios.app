@@ -72,9 +72,13 @@ export default function ReviewScreen() {
 
   return (
     <PlayerFrame
-      current={Math.min(at + 1, Math.max(1, round.length))}
-      total={Math.max(1, round.length)}
-      label={`Question ${Math.min(at + 1, round.length)} of ${round.length}`}
+      current={Math.min(at + 1, round.length)}
+      total={round.length}
+      label={
+        round.length
+          ? `Question ${Math.min(at + 1, round.length)} of ${round.length}`
+          : 'No questions yet'
+      }
       color={colors.gold}
       onClose={close}
       banner={banner}
