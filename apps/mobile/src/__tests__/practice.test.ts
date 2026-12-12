@@ -5,6 +5,7 @@ import {
   CAUTIONS,
   ILL_STEPS,
   NO_WATER_STEPS,
+  SOCK_STEPS,
   TRAVEL_STEPS,
   hardshipGuides,
 } from '../content/guides/hardship.ts';
@@ -19,7 +20,7 @@ import {
 const rulings: { step: string; school: string; who: string; arabic: string; url: string }[] =
   JSON.parse(readFileSync(new URL('../../../../tools/rulings.json', import.meta.url), 'utf8'));
 
-const HARDSHIP = [...NO_WATER_STEPS, ...ILL_STEPS, ...TRAVEL_STEPS];
+const HARDSHIP = [...NO_WATER_STEPS, ...ILL_STEPS, ...TRAVEL_STEPS, ...SOCK_STEPS];
 
 describe('wudu and prayer guides', () => {
   it('state no rule for a school without its words and page in print', () => {
@@ -56,7 +57,7 @@ describe('wudu and prayer guides', () => {
       );
   });
 
-  it('never give a rule for illness or travel to some schools and not others', () => {
+  it('never give a rule for illness, travel or socks to some schools and not others', () => {
     for (const step of HARDSHIP)
       if (step.schools)
         assert.deepEqual(Object.keys(step.schools).sort(), [...SCHOOL_ORDER].sort(), step.id);
@@ -65,7 +66,8 @@ describe('wudu and prayer guides', () => {
   it('send people to a doctor and a scholar about their own case', () => {
     for (const guide of hardshipGuides) {
       assert.match(CAUTIONS[guide.id]!, /Ask a scholar|and a scholar/);
-      if (guide.id !== 'guide-prayer-travel') assert.match(CAUTIONS[guide.id]!, /doctor/);
+      if (!['guide-prayer-travel', 'guide-socks'].includes(guide.id))
+        assert.match(CAUTIONS[guide.id]!, /doctor/);
     }
   });
 

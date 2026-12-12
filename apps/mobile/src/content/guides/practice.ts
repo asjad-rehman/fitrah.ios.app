@@ -1,7 +1,7 @@
 import type { Guide, SourceRecord } from '../contracts';
 import { SAMPLE_DRAFT_CATALOG } from '../contracts';
 import { QURAN } from '../chapters/quranText';
-import { ILL_STEPS, NO_WATER_STEPS, TRAVEL_STEPS } from './hardship';
+import { ILL_STEPS, NO_WATER_STEPS, SOCK_STEPS, TRAVEL_STEPS } from './hardship';
 import { SAID } from './saidText';
 
 export type School = 'hanafi' | 'maliki' | 'shafii' | 'hanbali';
@@ -508,10 +508,14 @@ export const practiceGuides: Guide[] = [
 ];
 
 export const PRACTICE_STEPS = new Map(
-  [...WUDU_STEPS, ...PRAYER_STEPS, ...NO_WATER_STEPS, ...ILL_STEPS, ...TRAVEL_STEPS].map((s) => [
-    s.id,
-    s,
-  ]),
+  [
+    ...WUDU_STEPS,
+    ...PRAYER_STEPS,
+    ...NO_WATER_STEPS,
+    ...ILL_STEPS,
+    ...TRAVEL_STEPS,
+    ...SOCK_STEPS,
+  ].map((s) => [s.id, s]),
 );
 
 export const SCHOOL_ORDER: School[] = ['hanafi', 'maliki', 'shafii', 'hanbali'];
