@@ -5,7 +5,7 @@ import Svg, { Circle, ClipPath, Defs, Ellipse, G, Line, Path, Rect } from 'react
 import { useOutfit } from '../state/game-context';
 import { useGuest } from '../state/guest-context';
 
-export type CharacterName = 'fanoos' | 'jamal' | 'mishmish' | 'nahla';
+export type CharacterName = 'fanoos' | 'jamal' | 'mishmish' | 'nahla' | 'nuqta';
 export type Mood = 'idle' | 'happy' | 'thinking' | 'encouraging' | 'celebrating' | 'resting';
 
 export const CHARACTERS: Record<CharacterName, { name: string; about: string }> = {
@@ -13,6 +13,10 @@ export const CHARACTERS: Record<CharacterName, { name: string; about: string }> 
   jamal: { name: 'Jamal', about: 'A patient camel who always packs one thing too many.' },
   mishmish: { name: 'Mishmish', about: 'A nosy, kind cat who falls asleep on the map.' },
   nahla: { name: 'Nahla', about: 'A very exact bee. She has counted everything here.' },
+  nuqta: {
+    name: 'Nuqta',
+    about: 'A small, brave ladybug. She lands on the hard questions and stays a while.',
+  },
 };
 
 const INK = '#23302C';
@@ -431,11 +435,96 @@ const Nahla: Drawing = ({ mood, blink, trim }) => (
   </G>
 );
 
+const SHELL = '#E8453C';
+const SHELL_DARK = '#B8302A';
+const CHAR = '#2E2826';
+/** Nuqta ("dot"): a ladybug. Her flower takes an outfit's colours. */
+const Nuqta: Drawing = ({ mood, blink, trim }) => (
+  <G>
+    {mood === 'celebrating' ? (
+      <G>
+        <Ellipse
+          cx={20}
+          cy={84}
+          rx={21}
+          ry={11}
+          fill="#E3F4FF"
+          stroke="#8CC8EE"
+          strokeWidth={2.2}
+          transform="rotate(28 20 84)"
+        />
+        <Ellipse
+          cx={100}
+          cy={84}
+          rx={21}
+          ry={11}
+          fill="#E3F4FF"
+          stroke="#8CC8EE"
+          strokeWidth={2.2}
+          transform="rotate(-28 100 84)"
+        />
+      </G>
+    ) : null}
+    <Path
+      d="M51 26 Q46 12 36 10 M69 26 Q74 12 84 10"
+      stroke={CHAR}
+      strokeWidth={3.6}
+      strokeLinecap="round"
+      fill="none"
+    />
+    <Circle cx={35} cy={10} r={4.6} fill={CHAR} />
+    <Circle cx={85} cy={10} r={4.6} fill={CHAR} />
+    <Rect x={38} y={116} width={12} height={10} rx={5} fill={CHAR} />
+    <Rect x={70} y={116} width={12} height={10} rx={5} fill={CHAR} />
+    <Ellipse cx={60} cy={92} rx={38} ry={32} fill={SHELL} />
+    {/* Everything sits inside the shell, so no clip mask is needed (masks fail on some devices). */}
+    <G>
+      <Path d="M22 92 A38 32 0 0 0 98 92 A38 20 0 0 1 22 92 Z" fill={SHELL_DARK} opacity={0.35} />
+      {[
+        [38, 86, 6.5],
+        [82, 86, 6.5],
+        [31, 104, 5],
+        [89, 104, 5],
+        [47, 114, 5.5],
+        [73, 114, 5.5],
+      ].map(([x, y, r]) => (
+        <Circle key={`${x}-${y}`} cx={x} cy={y} r={r} fill={CHAR} />
+      ))}
+      <Path d="M60 64 V123" stroke={CHAR} strokeWidth={2.6} strokeLinecap="round" />
+    </G>
+    <Path
+      d="M31 84 Q34 72 46 67"
+      stroke="#FFFFFF"
+      strokeWidth={4}
+      strokeLinecap="round"
+      opacity={0.4}
+      fill="none"
+    />
+    {arms(mood, 36, 92, 10, CHAR)}
+    <Circle cx={60} cy={47} r={28} fill={CHAR} />
+    <Ellipse cx={60} cy={52} rx={22} ry={20} fill="#FFF0DD" />
+    <G>
+      {[0, 72, 144, 216, 288].map((a) => (
+        <Circle
+          key={a}
+          cx={80 + 4.4 * Math.cos((a * Math.PI) / 180)}
+          cy={27 + 4.4 * Math.sin((a * Math.PI) / 180)}
+          r={3.7}
+          fill={trim?.fill ?? '#FFC233'}
+        />
+      ))}
+      <Circle cx={80} cy={27} r={2.7} fill={trim?.edge ?? '#E5742B'} />
+    </G>
+    <Face mood={mood} blink={blink} x={60} y={50} gap={20} r={5.4} mouthY={11} mouth={9} />
+  </G>
+);
+
 const DRAWINGS: Record<CharacterName, Drawing> = {
   fanoos: Fanoos,
   jamal: Jamal,
   mishmish: Mishmish,
   nahla: Nahla,
+  nuqta: Nuqta,
 };
 
 /**

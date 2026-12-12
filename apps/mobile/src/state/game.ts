@@ -20,6 +20,8 @@ export interface GameState {
   openedChests: string[];
   reviewedOn: Record<string, string>;
   outfits: Partial<Record<HostName, string>>;
+  /** Who walks with the learner. Takes Fanoos's place wherever he guides. Fanoos if unset. */
+  guide?: HostName;
 }
 
 export type Counter = 'lesson' | 'right' | 'review' | 'source' | 'card';
@@ -248,6 +250,16 @@ export function ownedOutfits(state: GameState): Outfit[] {
   return OUTFITS.filter((o) => won.includes(o.id));
 }
 
+export const GUIDES: HostName[] = ['fanoos', 'jamal', 'mishmish', 'nahla', 'nuqta'];
+export const guideOf = (state: GameState): HostName => state.guide ?? 'fanoos';
+/** Fanoos is the default guide; whoever the learner picks stands in for him. */
+export const hostFor = (state: GameState, host: HostName): HostName =>
+  host === 'fanoos' ? guideOf(state) : host;
+export function chooseGuide(state: GameState, guide: HostName): GameState {
+  if (!GUIDES.includes(guide) || guideOf(state) === guide) return state;
+  return { ...state, guide };
+}
+
 /** Wears an outfit, or takes it off when it is already on. */
 export function wear(state: GameState, outfitId: string): GameState {
   const outfit = ownedOutfits(state).find((o) => o.id === outfitId);
@@ -313,6 +325,7 @@ export function parseGame(raw: string | null, now: Date): GameState {
         openedChests: strings(v.openedChests),
         reviewedOn: v.reviewedOn && typeof v.reviewedOn === 'object' ? v.reviewedOn : {},
         outfits: v.outfits && typeof v.outfits === 'object' ? v.outfits : {},
+        ...(GUIDES.includes(v.guide as HostName) ? { guide: v.guide } : {}),
       },
       now,
     );

@@ -13,7 +13,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mobileContentAdapter } from '../../content/adapter';
 import { CHAPTERS, chapterById, type Chapter, type Unit } from '../../content/world';
-import { Character } from '../../design/characters';
+import { CHARACTERS, Character } from '../../design/characters';
 import { haptic } from '../../design/feedback';
 import { SparkReward, StarBurst, Stat } from '../../design/game-ui';
 import { Chest, MapFold, Spark, Sunrise } from '../../design/icons';
@@ -79,6 +79,7 @@ export default function JourneyScreen() {
 function Onboarding() {
   const insets = useSafeAreaInsets();
   const { choose, recoveryNotice } = useGuest();
+  const { guide } = useGame();
   const pick = async (point: StartingPoint) => {
     haptic.select();
     await choose(point);
@@ -88,10 +89,8 @@ function Onboarding() {
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: 32 }}>
       <Scene chapter={CHAPTERS[0]!} height={insets.top + 236}>
-        <View
-          style={{ flex: 1, alignItems: 'center', justifyContent: 'flex-end', paddingBottom: 8 }}
-        >
-          <Character name="fanoos" mood="encouraging" size={150} />
+        <View style={styles.welcomeHost}>
+          <Character name={guide} mood="encouraging" size={138} />
         </View>
       </Scene>
       <View style={styles.askWrap}>
@@ -99,8 +98,7 @@ function Onboarding() {
           Where would you like to start?
         </Title>
         <Text style={styles.askSub} maxFontSizeMultiplier={1.5}>
-          I&apos;m Fanoos. Pick one and I&apos;ll light the way. You can change it later, and you
-          don&apos;t need an account.
+          {`I'm ${CHARACTERS[guide].name}. Pick one and I'll ${guide === 'fanoos' ? 'light' : 'show you'} the way. You can change it later, and you don't need an account.`}
         </Text>
         {recoveryNotice ? (
           <Notice tone="review" title="Saved progress recovered">
@@ -149,7 +147,7 @@ function Journey() {
   const { chapter: asked } = useLocalSearchParams<{ chapter?: string }>();
   const { state, recoveryNotice, dismissRecovery, updatePreferences, getLessonProgress } =
     useGuest();
-  const { game, sparks, open } = useGame();
+  const { game, sparks, open, hostFor } = useGame();
   const [opened, setOpened] = useState<Unit | null>(null);
 
   const sandbox = state.preferences.reviewSandboxEnabled;
@@ -231,7 +229,7 @@ function Journey() {
           </View>
           <View style={styles.host}>
             <Character
-              name={chapter.host}
+              name={hostFor(chapter.host)}
               mood={next ? 'idle' : ids.length > 0 ? 'happy' : 'resting'}
               size={118}
             />
@@ -383,7 +381,7 @@ function Postcard({ chapter, unit }: { chapter: Chapter; unit: Unit }) {
 }
 
 function ChestReveal({ unit, onClose }: { unit: Unit | null; onClose: () => void }) {
-  const { toggleOutfit } = useGame();
+  const { toggleOutfit, hostFor } = useGame();
   const { effectiveReduceMotion } = useGuest();
   const chapter = CHAPTERS.find((c) => c.units.some((u) => u.id === unit?.id));
   const chest = unit?.chest;
@@ -407,7 +405,7 @@ function ChestReveal({ unit, onClose }: { unit: Unit | null; onClose: () => void
               <View style={styles.revealHost}>
                 <StarBurst scale={0.7} />
                 <Character
-                  name={outfit?.character ?? chapter.host}
+                  name={outfit?.character ?? hostFor(chapter.host)}
                   mood="celebrating"
                   size={118}
                   trim={outfit}
@@ -458,6 +456,7 @@ const styles = StyleSheet.create({
   },
   place: { paddingHorizontal: 20, paddingTop: 14, maxWidth: '86%' },
   host: { position: 'absolute', right: 18, bottom: 22 },
+  welcomeHost: { position: 'absolute', right: 18, bottom: 10 },
   panel: {
     marginTop: -26,
     marginHorizontal: 12,

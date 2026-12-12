@@ -14,7 +14,10 @@ import {
   GAME_STORAGE_KEY,
   OUTFITS,
   applyEvent,
+  chooseGuide,
   emptyGame,
+  guideOf,
+  hostFor,
   levelFor,
   openChest,
   ownedOutfits,
@@ -40,6 +43,10 @@ interface GameContextValue {
   send: (event: GameEvent) => void;
   open: (unit: Unit) => void;
   toggleOutfit: (id: string) => void;
+  /** The learner's guide, and who hosts a place once the guide stands in for Fanoos. */
+  guide: HostName;
+  hostFor: (host: HostName) => HostName;
+  chooseGuide: (guide: HostName) => void;
   resetGame: () => void;
 }
 
@@ -93,7 +100,12 @@ export function GameProvider({ children }: PropsWithChildren) {
       send: (event) => save(applyEvent(current.current, event, new Date())),
       open: (unit) => save(openChest(current.current, unit, guest)),
       toggleOutfit: (id) => save(wear(current.current, id)),
-      resetGame: () => save(emptyGame(new Date())),
+      guide: guideOf(game),
+      hostFor: (host) => hostFor(game, host),
+      chooseGuide: (guide) => save(chooseGuide(current.current, guide)),
+      // The guide is a choice, not progress, so a reset keeps it.
+      resetGame: () =>
+        save({ ...emptyGame(new Date()), ...(game.guide ? { guide: game.guide } : {}) }),
     };
   }, [game, guest, ready, save]);
 

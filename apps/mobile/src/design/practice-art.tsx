@@ -34,8 +34,8 @@ const COVERS: Record<PracticeCover, ReactNode> = {
   ),
   bed: (
     <G>
-      <Rect x={24} y={14} width={72} height={58} rx={12} fill="#075445" />
-      <Path d="M62 28 A16 16 0 1 0 76 54 A13 13 0 1 1 62 28 Z" fill="#FFE08A" />
+      <Rect x={24} y={12} width={72} height={52} rx={12} fill="#075445" />
+      <Path d="M62 24 A15 15 0 1 0 75 48 A12 12 0 1 1 62 24 Z" fill="#FFE08A" />
       <Path d="M0 118 H340 V130 H0 Z" fill="#075445" />
       <Path d="M112 120 V48 M302 120 V78" stroke="#8A5A00" strokeWidth={9} strokeLinecap="round" />
       <Rect x={112} y={84} width={190} height={26} rx={10} fill="#FFFFFF" />
@@ -43,7 +43,12 @@ const COVERS: Record<PracticeCover, ReactNode> = {
       <Path d="M168 110 V82 Q172 70 190 70 H296 Q306 72 306 84 V110 Z" fill="#FF9A1F" />
       <Path d="M168 92 H306" stroke="#FFC233" strokeWidth={7} />
       <Rect x={40} y={92} width={46} height={26} rx={6} fill="#8A5A00" />
-      <Path d="M54 72 H72 L69 92 H57 Z" fill="#A9DCFF" />
+      {/* A glass of water and a book on the bedside table. */}
+      <Path d="M52 74 H66 L64 92 H54 Z" fill="#DDF0FC" opacity={0.7} />
+      <Path d="M53 81 H65 L64 92 H54 Z" fill="#A9DCFF" />
+      <Path d="M52 74 H66" stroke="#FFFFFF" strokeWidth={1.6} strokeLinecap="round" />
+      <Rect x={70} y={85} width={13} height={7} rx={1.5} fill="#C8442E" />
+      <Rect x={71} y={82} width={11} height={4} rx={1.5} fill="#FFC233" />
     </G>
   ),
   road: (

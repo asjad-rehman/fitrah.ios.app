@@ -126,7 +126,7 @@ export const ADDITIONS: Record<string, () => ReactNode> = {
       {lampPost(26, 192)}
       {lampPost(62, 186)}
       {lampPost(162, 190)}
-      {lampPost(244, 188)}
+      {lampPost(98, 190)}
     </G>
   ),
   'belief-4': () => (
@@ -188,8 +188,9 @@ export const ADDITIONS: Record<string, () => ReactNode> = {
   ),
   'obligations-1': () => well(128, 184, '#C8442E'),
   // Between the road and where the camel stands, so it is never hidden.
+  // Pitched where the caravan road ends, clear of the host on the right.
   'obligations-3': () => (
-    <G>
+    <G transform="translate(-40 -2)">
       <Circle cx={234} cy={154} r={27} fill={GLOW} opacity={0.28} />
       <Path d="M210 172 L234 134 L258 172 Z" fill="#F4EBDC" />
       <Path d="M219 158 L234 134 L249 158 L243 172 H225 Z" fill="#0B7A63" />
@@ -199,19 +200,20 @@ export const ADDITIONS: Record<string, () => ReactNode> = {
     </G>
   ),
 
+  // Climbing the right pillar of the gate, clear of the host.
   'morals-3': () => (
     <G>
       <Path
-        d="M228 178 Q222 158 236 146 Q246 138 240 126 M246 178 Q254 160 246 148 M18 178 Q26 160 16 146 Q10 138 18 126"
+        d="M214 178 Q208 158 222 146 Q232 138 226 126 M232 178 Q240 160 232 148 M18 178 Q26 160 16 146 Q10 138 18 126"
         stroke="#2C7F4D"
         strokeWidth={4}
         strokeLinecap="round"
         fill="none"
       />
-      {rose(230, 164, 6)}
-      {rose(238, 148, 5.5)}
-      {rose(241, 130, 6)}
-      {rose(250, 164, 5)}
+      {rose(216, 164, 6)}
+      {rose(224, 148, 5.5)}
+      {rose(227, 130, 6)}
+      {rose(236, 164, 5)}
       {rose(22, 164, 6)}
       {rose(15, 146, 5.5)}
       {rose(18, 130, 5)}
@@ -293,9 +295,8 @@ export const ADDITIONS: Record<string, () => ReactNode> = {
   ),
   'prophet-2': () => (
     <G>
-      {palm(26, 197, 0.8, WOOD, '#2C7F4D')}
-      {palm(82, 199, 0.7, WOOD, '#3B9560')}
-      {palm(236, 199, 0.8, WOOD, '#2C7F4D')}
+      {palm(24, 197, 0.8, WOOD, '#2C7F4D')}
+      {palm(70, 199, 0.7, WOOD, '#3B9560')}
     </G>
   ),
   'prophet-3': () => well(188, 194, '#0B7A63'),

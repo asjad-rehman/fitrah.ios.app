@@ -12,7 +12,7 @@ import { useGuest } from '../../state/guest-context';
 
 export default function QuestsScreen() {
   const { state } = useGuest();
-  const { game, sparks, level, quests } = useGame();
+  const { game, sparks, level, quests, hostFor } = useGame();
   const finished = state.records.some((r) => r.status === 'completed');
   const left = quests.filter((q) => q.done < q.target).length;
   const days = game.days.count;
@@ -35,7 +35,7 @@ export default function QuestsScreen() {
           const done = q.done >= q.target;
           return (
             <View key={q.id} style={styles.quest}>
-              <Character name={q.host} size={58} mood={done ? 'happy' : 'idle'} still />
+              <Character name={hostFor(q.host)} size={58} mood={done ? 'happy' : 'idle'} still />
               <View style={{ flex: 1, gap: 7 }}>
                 <Title size={18}>{q.title}</Title>
                 <View style={{ flexDirection: 'row' }}>
