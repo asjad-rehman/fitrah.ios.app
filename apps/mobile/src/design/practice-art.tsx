@@ -170,8 +170,8 @@ export function PracticeArt({
             ].map(([x, y]) => (
               <Circle key={x} cx={x} cy={y} r={2.6} fill="#FFFFFF" />
             ))}
-            {/* Smaller and higher, so the moon clears the plate of dates. */}
-            <G transform="translate(36 0) scale(0.8)">
+            {/* Smaller, so the moon clears both the plate of dates and the top edge, which short cards crop. */}
+            <G transform="translate(50 10) scale(0.72)">
               <Path d="M180 12 A38 38 0 1 0 216 70 A31 31 0 1 1 180 12 Z" fill="#FFE08A" />
             </G>
             <Path d="M0 108 Q90 92 180 106 T340 100 V130 H0 Z" fill="#472D92" />

@@ -58,14 +58,17 @@ export function PlayerFrame({
           <Close />
         </Pressable>
         <Meter value={current} total={total} color={color} label={label} />
-        <Text
-          style={styles.count}
-          maxFontSizeMultiplier={1.2}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-        >
-          {`${current}/${total}`}
-        </Text>
+        {/* With nothing to count, such as an empty review, the bar stays empty and unlabelled. */}
+        {total > 0 ? (
+          <Text
+            style={styles.count}
+            maxFontSizeMultiplier={1.2}
+            accessibilityElementsHidden
+            importantForAccessibility="no"
+          >
+            {`${current}/${total}`}
+          </Text>
+        ) : null}
       </View>
       {banner}
       <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.body}>
