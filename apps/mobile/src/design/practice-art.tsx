@@ -25,8 +25,8 @@ const COVERS: Record<PracticeCover, ReactNode> = {
         strokeLinecap="round"
         fill="none"
       />
-      <Path d="M30 30 H62 Q72 30 72 41 V50" stroke="#A9DCFF" strokeWidth={11} fill="none" />
-      <Path d="M34 14 H50" stroke="#A9DCFF" strokeWidth={7} strokeLinecap="round" />
+      <Path d="M30 36 H62 Q72 36 72 47 V56" stroke="#A9DCFF" strokeWidth={11} fill="none" />
+      <Path d="M34 20 H50" stroke="#A9DCFF" strokeWidth={7} strokeLinecap="round" />
       {[92, 248, 282, 40].map((x, i) => (
         <Circle key={x} cx={x} cy={114 + (i % 2) * 7} r={4} fill="#9C6430" />
       ))}
@@ -170,7 +170,10 @@ export function PracticeArt({
             ].map(([x, y]) => (
               <Circle key={x} cx={x} cy={y} r={2.6} fill="#FFFFFF" />
             ))}
-            <Path d="M180 12 A38 38 0 1 0 216 70 A31 31 0 1 1 180 12 Z" fill="#FFE08A" />
+            {/* Smaller and higher, so the moon clears the plate of dates. */}
+            <G transform="translate(36 0) scale(0.8)">
+              <Path d="M180 12 A38 38 0 1 0 216 70 A31 31 0 1 1 180 12 Z" fill="#FFE08A" />
+            </G>
             <Path d="M0 108 Q90 92 180 106 T340 100 V130 H0 Z" fill="#472D92" />
             <Path d="M52 0 V34 M262 0 V24" stroke="#FFC233" strokeWidth={2.5} />
             {[
