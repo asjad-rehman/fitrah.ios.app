@@ -20,7 +20,7 @@ import { useGuest } from '../../state/guest-context';
 
 export default function AnswerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, school, chooseSchool, updatePreferences, textMultiplier } = useGuest();
+  const { state, school, chooseSchool, textMultiplier } = useGuest();
   const sandbox = state.preferences.reviewSandboxEnabled;
   const answer = id ? answerById(id) : undefined;
 
@@ -53,10 +53,10 @@ export default function AnswerScreen() {
   return (
     <Screen>
       <View style={styles.head}>
-        <Eyebrow>{topic} · Draft, not reviewed by a scholar</Eyebrow>
         <Title size={28} header>
           {answer.question}
         </Title>
+        <Eyebrow>{topic} · Draft, not reviewed by a scholar</Eyebrow>
       </View>
 
       <Card>
