@@ -7,7 +7,7 @@ import { Character } from '../design/characters';
 import { StarBurst } from '../design/game-ui';
 import { Title } from '../design/text';
 import { colors } from '../design/tokens';
-import { Action, SandboxBanner } from '../design/ui';
+import { Action, DraftStatus } from '../design/ui';
 import { Footer, PlayerFrame, useExercise } from '../features/player/player';
 import { useGame } from '../state/game-context';
 import { useGuest } from '../state/guest-context';
@@ -62,7 +62,7 @@ export default function ReviewScreen() {
     },
   );
   const banner = sandbox ? (
-    <SandboxBanner
+    <DraftStatus
       onExit={() => {
         void updatePreferences({ reviewSandboxEnabled: false });
         router.replace('/');

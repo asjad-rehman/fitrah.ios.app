@@ -70,10 +70,10 @@ export function PlayerFrame({
           </Text>
         ) : null}
       </View>
-      {banner}
       <ScrollView ref={scrollRef} style={{ flex: 1 }} contentContainerStyle={styles.body}>
         {children}
       </ScrollView>
+      {banner}
       {footer}
     </View>
   );

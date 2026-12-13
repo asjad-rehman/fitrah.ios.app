@@ -10,7 +10,7 @@ import { Bubble, Meter } from '../../design/game-ui';
 import { PRACTICE_COLORS, PracticeArt } from '../../design/practice-art';
 import { Title } from '../../design/text';
 import { colors } from '../../design/tokens';
-import { Action, SandboxBanner } from '../../design/ui';
+import { Action } from '../../design/ui';
 import { useGuest } from '../../state/guest-context';
 
 type Pathway =
@@ -87,9 +87,6 @@ export default function PracticeScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.canvas }}>
-      {sandbox ? (
-        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
-      ) : null}
       <ScrollView contentContainerStyle={styles.page}>
         <View style={styles.host}>
           <Character name="nahla" mood="encouraging" size={100} />

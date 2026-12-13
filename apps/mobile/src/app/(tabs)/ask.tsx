@@ -1,7 +1,5 @@
-import { router } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { ComponentRef } from 'react';
+import { useCallback, useEffect, useRef, useState, type ComponentRef } from 'react';
 import {
   AccessibilityInfo,
   Keyboard,
@@ -12,12 +10,10 @@ import {
   TextInput,
   View,
 } from 'react-native';
-import { mobileContentAdapter } from '../../content/adapter';
-import { Character } from '../../design/characters';
-import { ReadingRoom } from '../../design/reading-room';
-import { searchSources, workerOrigin } from '../../features/assistant/source-search';
 import type { ReadingLink } from '../../content/contracts';
+import { Character } from '../../design/characters';
 import { Bubble } from '../../design/game-ui';
+import { ReadingRoom } from '../../design/reading-room';
 import { Title } from '../../design/text';
 import { colors, radii, spacing } from '../../design/tokens';
 import {
@@ -26,57 +22,48 @@ import {
   Card,
   Notice,
   Screen,
-  SandboxBanner,
-  type ScreenScrollRef,
   Subheading,
+  type ScreenScrollRef,
 } from '../../design/ui';
 import {
   AnswerBrowser,
   AnswerSuggestions,
   ElsewhereCard,
+  SafetyNotice,
 } from '../../features/assistant/answer-finder';
-import {
-  submitAskOfflineUnavailable,
-  type AskErrorResponse,
-} from '../../features/assistant/contract';
+import { soundsUnsafe } from '../../features/assistant/match';
+import { searchSources, workerOrigin } from '../../features/assistant/source-search';
 import { useGame } from '../../state/game-context';
 import { useGuest } from '../../state/guest-context';
 
-/** Written answers, shown only in the Draft Review Sandbox until a scholar approves them. */
-const WRITTEN_EXAMPLES = [
+const EXAMPLES = [
   'Does bleeding break wudu?',
-  'Can I pray anywhere?',
   'What do Muslims believe?',
-] as const;
-
-const EXAMPLE_QUESTIONS = [
-  'What is the difference between wudu and ghusl?',
-  'How do I prepare calmly for my first Ramadan?',
   'What does Bismillah mean?',
-] as const;
+];
 
 export default function AskScreen() {
-  const { effectiveReduceMotion, textMultiplier, state, updatePreferences } = useGuest();
+  const { effectiveReduceMotion, textMultiplier, state } = useGuest();
   const { guide } = useGame();
   const sandbox = state.preferences.reviewSandboxEnabled;
+  const configuredOrigin = workerOrigin(process.env.EXPO_PUBLIC_ASK_ORIGIN ?? '');
+  const allowManualOrigin = __DEV__ && !configuredOrigin;
+  const [origin, setOrigin] = useState(configuredOrigin ?? '');
   const [question, setQuestion] = useState('');
-  const [lastError, setLastError] = useState<AskErrorResponse | null>(null);
-
-  const [setup, setSetup] = useState(false),
-    [origin, setOrigin] = useState(process.env.EXPO_PUBLIC_ASK_ORIGIN ?? ''),
-    [code, setCode] = useState('');
-  const [links, setLinks] = useState<ReadingLink[] | null>(null),
-    [message, setMessage] = useState(''),
-    [busy, setBusy] = useState(false);
-  const controller = useRef<AbortController | null>(null);
-  useEffect(() => () => controller.current?.abort(), []);
-  const connected = Boolean(setup && workerOrigin(origin) && code.trim());
+  const [code, setCode] = useState('');
+  const [isEditingCode, setEditingCode] = useState(false);
+  const [links, setLinks] = useState<ReadingLink[] | null>(null);
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  const search = useRef<AbortController | null>(null);
   const scrollRef = useRef<ScreenScrollRef | null>(null);
   const inputRef = useRef<ComponentRef<typeof TextInput> | null>(null);
+  const resultsRef = useRef<ComponentRef<typeof View> | null>(null);
   const headerHeight = useHeaderHeight();
+  const unsafe = soundsUnsafe(question);
 
-  // Left alone, the keyboard leaves only the first line visible. Lift the whole
-  // field above it, and again as a longer question wraps onto new lines.
+  useEffect(() => () => search.current?.abort(), []);
+
   const revealInput = useCallback(() => {
     if (!inputRef.current?.isFocused() || !Keyboard.isVisible()) return;
     scrollRef.current?.scrollResponderScrollNativeHandleToKeyboard(
@@ -91,156 +78,95 @@ export default function AskScreen() {
     return () => subscription.remove();
   }, [revealInput]);
 
-  // The reply appears under the Send button, below the fold on most phones. Bring
-  // the question to the top so it and its reply are read together.
   useEffect(() => {
     const content = scrollRef.current?.getInnerViewRef();
-    if (!lastError || !content) return;
-    inputRef.current?.measureLayout(content, (_x, y) => {
-      scrollRef.current?.scrollTo({ y: y - spacing.lg, animated: !effectiveReduceMotion });
+    if (!content || (!links && !message && !isEditingCode)) return;
+    resultsRef.current?.measureLayout(content, (_x, y) => {
+      scrollRef.current?.scrollTo({
+        y: Math.max(0, y - spacing.md),
+        animated: !effectiveReduceMotion,
+      });
     });
-  }, [lastError, effectiveReduceMotion]);
+  }, [links, message, isEditingCode, effectiveReduceMotion]);
 
-  const publishedCatalog = mobileContentAdapter.getCatalog({ includeDraftSandbox: false });
-  const publishedLessonIds = new Set(publishedCatalog.lessons.map((l) => l.id));
-
-  const handleSubmit = async () => {
-    if (controller.current) return;
-    const result = submitAskOfflineUnavailable({ question }, publishedLessonIds);
+  const changeQuestion = (text: string) => {
+    setQuestion(text);
     setLinks(null);
     setMessage('');
-    if (result.status === 400 || !connected) {
-      setLastError(result.error);
-      AccessibilityInfo.announceForAccessibility(result.error.error.message);
+  };
+
+  const submit = async () => {
+    if (search.current || unsafe) return;
+    setMessage('');
+    setLinks(null);
+    if (!question.trim()) {
+      inputRef.current?.focus();
+      setMessage('Enter a question or choose an example.');
       return;
     }
-    setLastError(null);
-    setBusy(true);
+    if (!configuredOrigin && !allowManualOrigin) {
+      setMessage('Source search is unavailable in this build.');
+      return;
+    }
+    if (!workerOrigin(origin) || !code.trim()) {
+      setEditingCode(true);
+      return;
+    }
+
     Keyboard.dismiss();
+    setEditingCode(false);
+    setBusy(true);
     const active = new AbortController();
-    controller.current = active;
+    search.current = active;
     const timer = setTimeout(() => active.abort(), 16000);
     try {
-      const found = await searchSources(origin, code, question.trim(), active.signal);
-      setLinks(found);
-      AccessibilityInfo.announceForAccessibility(found.length + ' reading links found.');
-    } catch (e) {
-      setMessage(
-        e instanceof Error && e.name !== 'AbortError'
-          ? e.message
-          : 'The search timed out. Please try again.',
+      const result = await searchSources(origin, code, question.trim(), active.signal);
+      setLinks(result);
+      AccessibilityInfo.announceForAccessibility(
+        result.length === 0 ? 'No passages found.' : `${result.length} reading links found.`,
       );
+    } catch (error) {
+      const detail = active.signal.aborted
+        ? 'The search timed out. Please try again.'
+        : error instanceof Error
+          ? error.message
+          : 'Source search is unavailable. Please try again.';
+      setMessage(detail);
+      AccessibilityInfo.announceForAccessibility(detail);
     } finally {
       clearTimeout(timer);
-      controller.current = null;
+      search.current = null;
       setBusy(false);
     }
   };
 
   return (
     <Screen scrollRef={scrollRef}>
-      {sandbox ? (
-        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
-      ) : null}
-      <ReadingRoom />
       <View style={styles.host}>
         <Character name={guide} mood="resting" size={76} />
         <Bubble>
-          <Title size={20} header>
-            {sandbox ? 'Answers written in advance' : 'The reading room'}
+          <Title size={22} header>
+            Ask Sabilo
           </Title>
           <Text style={styles.hostText} maxFontSizeMultiplier={1.5}>
-            {sandbox
-              ? 'Type a question and I will find the written ones that fit. You choose; I never guess.'
-              : 'Look up passages in Qaf’s library. Scholar-reviewed answers will appear here when available.'}
+            Look up passages in Qaf’s library. Start with a topic or a book.
           </Text>
         </Bubble>
       </View>
 
       <Card>
-        <Subheading>{sandbox ? 'Try a question' : 'Find a source'}</Subheading>
-        <Action
-          disabled={busy}
-          variant="secondary"
-          label={setup ? 'Close private search' : 'Open private beta search'}
-          onPress={() => {
-            setSetup(!setup);
-            setCode('');
-            setLinks(null);
-            setMessage('');
-            setLastError(null);
-          }}
-        />
-        {setup ? (
-          <View style={{ gap: 8 }}>
-            <Body>
-              Use the Worker address and tester code supplied with your beta. Never enter a Qaf API
-              key.
-            </Body>
-            <TextInput
-              editable={!busy}
-              accessibilityLabel="Sabilo Worker address"
-              autoCapitalize="none"
-              autoCorrect={false}
-              value={origin}
-              onChangeText={setOrigin}
-              placeholder="https://sabilo-ask-beta.…workers.dev"
-              style={styles.setting}
-            />
-            <TextInput
-              editable={!busy}
-              accessibilityLabel="Private tester code"
-              autoCapitalize="none"
-              autoCorrect={false}
-              secureTextEntry
-              value={code}
-              onChangeText={setCode}
-              style={styles.setting}
-              placeholder="Private tester code"
-            />
-            <Body>
-              Search sends your question to Qaf and its search providers. Leave out names and
-              personal details. Sabilo does not save your question.
-            </Body>
-          </View>
-        ) : null}
-
-        <View style={styles.chipWrap}>
-          {(sandbox ? WRITTEN_EXAMPLES : EXAMPLE_QUESTIONS).map((sample) => (
-            <Pressable
-              key={sample}
-              accessibilityRole="button"
-              disabled={busy}
-              onPress={() => {
-                setLinks(null);
-                setMessage('');
-                setQuestion(sample);
-                setLastError(null);
-              }}
-              style={({ pressed }) => [styles.promptChip, pressed && { opacity: 0.85 }]}
-            >
-              <Text style={styles.promptChipText}>{sample}</Text>
-            </Pressable>
-          ))}
-        </View>
-
+        <Subheading>What would you like to look up?</Subheading>
         <TextInput
           editable={!busy}
           ref={inputRef}
           onContentSizeChange={revealInput}
           accessibilityLabel="Question for Ask"
-          accessibilityHint="Enter a question between 1 and 1000 characters"
           multiline
           maxLength={1000}
-          placeholder="Type a question about a lesson or practice…"
+          placeholder="Ask about wudu, prayer or belief…"
           placeholderTextColor={colors.muted}
           value={question}
-          onChangeText={(text) => {
-            setLinks(null);
-            setMessage('');
-            setQuestion(text);
-            if (lastError) setLastError(null);
-          }}
+          onChangeText={changeQuestion}
           style={[
             styles.input,
             {
@@ -249,85 +175,123 @@ export default function AskScreen() {
             },
           ]}
         />
-
-        <View style={styles.inputMetaRow}>
-          <Text style={styles.charCount}>{question.trim().length}/1000 characters</Text>
-          <Text style={styles.charCount}>Not saved on device</Text>
+        <View style={styles.chipWrap}>
+          {EXAMPLES.map((sample) => (
+            <Pressable
+              key={sample}
+              accessibilityRole="button"
+              accessibilityState={{ disabled: busy }}
+              disabled={busy}
+              onPress={() => changeQuestion(sample)}
+              style={({ pressed }) => [styles.promptChip, pressed && { opacity: 0.85 }]}
+            >
+              <Text style={styles.promptChipText}>{sample}</Text>
+            </Pressable>
+          ))}
         </View>
-
-        {sandbox ? <AnswerSuggestions typed={question} /> : null}
-
-        {/* In the Sandbox the written answers above take the place of sending, unless the private search is set up. */}
-        {sandbox && !connected ? null : (
-          <Action
-            disabled={busy || (setup && !connected)}
-            label={busy ? 'Searching…' : connected ? 'Send question to Qaf' : 'Send question'}
-            onPress={() => void handleSubmit()}
-          />
-        )}
-        {message ? (
-          <Notice title="Search interrupted" tone="error">
-            {message}
-          </Notice>
-        ) : null}
-        {links ? (
-          <View style={{ gap: 10 }}>
-            <Subheading>{links.length ? 'Sources to explore' : 'No passages found'}</Subheading>
-            <Body>
-              {links.length
-                ? 'These links open the original passages on Qaf. They have not been reviewed as answers to your question.'
-                : 'Try a shorter topic or a book title.'}
+        {unsafe ? (
+          <SafetyNotice />
+        ) : (
+          <>
+            <Body muted>
+              Search sends your question to Qaf. Leave out names and personal details.
             </Body>
-            {links.map((link) => (
+            {isEditingCode ? null : (
               <Action
-                key={link.url}
-                variant="secondary"
-                label={link.title}
-                onPress={() =>
-                  void Linking.openURL(link.url).catch(() =>
-                    setMessage('Could not open this source.'),
-                  )
-                }
+                label={busy ? 'Searching…' : 'Search Qaf sources'}
+                disabled={busy}
+                onPress={() => void submit()}
               />
-            ))}
-          </View>
-        ) : null}
+            )}
+          </>
+        )}
 
-        {lastError ? (
-          <Notice
-            tone={lastError.error.code === 'invalid_request' ? 'error' : 'review'}
-            title={
-              lastError.error.code === 'invalid_request'
-                ? 'Please check your question'
-                : 'Ask is currently unavailable (503)'
-            }
-          >
-            {lastError.error.message}
-          </Notice>
+        <View ref={resultsRef} collapsable={false} style={styles.results}>
+          {isEditingCode && !unsafe ? (
+            <>
+              <Subheading>Enter your beta tester code</Subheading>
+              <Body muted>Use the private tester code supplied with your beta access.</Body>
+              {allowManualOrigin ? (
+                <TextInput
+                  accessibilityLabel="Sabilo Worker address"
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  value={origin}
+                  onChangeText={setOrigin}
+                  placeholder="Sabilo Worker address"
+                  style={styles.setting}
+                />
+              ) : null}
+              <TextInput
+                accessibilityLabel="Private tester code"
+                autoCapitalize="none"
+                autoCorrect={false}
+                secureTextEntry
+                value={code}
+                onChangeText={setCode}
+                placeholder="Private tester code"
+                style={styles.setting}
+              />
+              <Action
+                label="Search Qaf sources"
+                disabled={!code.trim() || !workerOrigin(origin)}
+                onPress={() => void submit()}
+              />
+              <Action label="Cancel" variant="secondary" onPress={() => setEditingCode(false)} />
+            </>
+          ) : null}
+
+          {message ? (
+            <Notice title="Source search" tone="error">
+              {message}
+            </Notice>
+          ) : null}
+
+          {links ? (
+            <>
+              <Subheading>{links.length ? 'Sources to explore' : 'No passages found'}</Subheading>
+              <Body muted>
+                {links.length
+                  ? 'Open a passage on Qaf to read it in context.'
+                  : 'Try a shorter topic or a book title.'}
+              </Body>
+              {links.map((link) => (
+                <Action
+                  key={link.url}
+                  variant="secondary"
+                  label={link.title}
+                  onPress={() =>
+                    void Linking.openURL(link.url).catch(() =>
+                      setMessage('Could not open this source.'),
+                    )
+                  }
+                />
+              ))}
+            </>
+          ) : null}
+        </View>
+        {code && !isEditingCode && !unsafe ? (
+          <Action
+            label="Change tester code"
+            variant="secondary"
+            disabled={busy}
+            onPress={() => setEditingCode(true)}
+          />
         ) : null}
       </Card>
 
-      {sandbox ? <AnswerBrowser /> : null}
-      {sandbox ? <ElsewhereCard /> : null}
-
-      {sandbox ? null : (
-        <Card tone="parchment">
-          <Subheading>In the meantime</Subheading>
-          <Body>Walk a chapter on Journey, or rehearse wudu, prayer and Ramadan in Practice.</Body>
-          <View style={styles.quickRow}>
-            <View style={{ flex: 1 }}>
-              <Action label="Journey" variant="secondary" onPress={() => router.navigate('/')} />
-            </View>
-            <View style={{ flex: 1 }}>
-              <Action
-                label="Practice"
-                variant="secondary"
-                onPress={() => router.navigate('/practice')}
-              />
-            </View>
-          </View>
-        </Card>
-      )}
+      {sandbox ? (
+        <>
+          <Card>
+            <Subheading>Written answers · Draft preview</Subheading>
+            <Body muted>These answers are available offline and awaiting scholarly review.</Body>
+            {unsafe ? null : <AnswerSuggestions typed={question} />}
+          </Card>
+          <AnswerBrowser />
+        </>
+      ) : null}
+      <ElsewhereCard />
+      <ReadingRoom />
     </Screen>
   );
 }
@@ -365,7 +329,5 @@ const styles = StyleSheet.create({
     padding: spacing.md,
     textAlignVertical: 'top',
   },
-  inputMetaRow: { flexDirection: 'row', justifyContent: 'space-between' },
-  charCount: { color: colors.muted, fontSize: 12 },
-  quickRow: { flexDirection: 'row', gap: spacing.sm },
+  results: { gap: spacing.sm },
 });

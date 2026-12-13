@@ -187,7 +187,7 @@ describe('practice guides', () => {
 
     await fireEvent.press(screen.getByText('Preview in Draft Review Sandbox'));
     expect((await screen.findAllByRole('checkbox')).length).toBeGreaterThan(0);
-    expect(screen.getByText(/DRAFT REVIEW SANDBOX/i)).toBeTruthy();
+    expect(screen.getByText('Draft preview')).toBeTruthy();
   });
 
   it.each([false, true])(
@@ -342,14 +342,35 @@ describe('animated demonstrations', () => {
 
 describe('onboarding', () => {
   it('opens Journey with its own scroll position', async () => {
-    await saveGuest({ startingPoint: null });
+    await saveGuest({
+      startingPoint: null,
+      preferences: { reviewSandboxEnabled: false } as never,
+    });
     await open('/');
-    await screen.findByText('Where would you like to start?');
+    expect(await screen.findByText('Welcome to Sabilo')).toBeTruthy();
     const onboarding = scrollView();
-
+    await fireEvent.press(screen.getByRole('button', { name: 'Get started' }));
+    await screen.findByText('Where would you like to start?');
     await fireEvent.press(screen.getByText('Exploring & curious'));
+    await screen.findByText('Ready to begin?');
+    await fireEvent.press(screen.getByRole('button', { name: 'Start with draft previews' }));
     await screen.findByText('Start lesson');
+    expect((await savedGuest()).preferences.reviewSandboxEnabled).toBe(true);
     expect(scrollView()).not.toBe(onboarding);
+  });
+
+  it('opens the selected practice path while keeping drafts gated when skipped', async () => {
+    await saveGuest({
+      startingPoint: null,
+      preferences: { reviewSandboxEnabled: false } as never,
+    });
+    await open('/');
+    await fireEvent.press(await screen.findByRole('button', { name: 'Get started' }));
+    await fireEvent.press(await screen.findByText('Preparing for Ramadan'));
+    await fireEvent.press(await screen.findByRole('button', { name: 'Continue without previews' }));
+    expect(await screen.findByText('Pending qualified scholarly review')).toBeTruthy();
+    expect((await savedGuest()).startingPoint).toBe('ramadan');
+    expect((await savedGuest()).preferences.reviewSandboxEnabled).toBe(false);
   });
 });
 
@@ -497,6 +518,31 @@ describe('rewards', () => {
 });
 
 describe('settings', () => {
+  it('starts with Hanafi practice and carries a session choice into a guide without saving it', async () => {
+    await saveGuest();
+    await open('/profile');
+    expect(
+      (await screen.findByRole('radio', { name: 'Hanafi' })).props.accessibilityState.checked,
+    ).toBe(true);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Maliki' }));
+    expect(screen.getByRole('radio', { name: 'Maliki' }).props.accessibilityState.checked).toBe(
+      true,
+    );
+    expect(JSON.stringify(await savedGuest())).not.toMatch(/maliki/i);
+
+    await testRouter.navigate('/practice/guided-wudu');
+    expect(
+      (await screen.findByRole('radio', { name: 'Maliki' })).props.accessibilityState.checked,
+    ).toBe(true);
+    await testRouter.navigate('/answer/ask-bleeding');
+    expect(
+      (await screen.findByRole('radio', { name: 'Maliki' })).props.accessibilityState.checked,
+    ).toBe(true);
+    expect(
+      await screen.findByText('No. Only what leaves the body by the usual way breaks wudu.'),
+    ).toBeTruthy();
+  });
+
   it('toggle from anywhere on the row', async () => {
     await saveGuest();
     await open('/profile');
@@ -518,16 +564,45 @@ describe('Support Sabilo', () => {
 });
 
 describe('Ask', () => {
-  it('rejects an empty question and never invents an answer', async () => {
+  it('opens tester setup from the main search and renders validated results', async () => {
     await saveGuest({ preferences: { reviewSandboxEnabled: false } as never });
-    await open('/ask');
-
-    await fireEvent.press(await screen.findByText(/^Send question/));
-    expect(await screen.findByText('Please check your question')).toBeTruthy();
-
-    await fireEvent.press(screen.getByText('What does Bismillah mean?'));
-    await fireEvent.press(screen.getByText(/^Send question/));
-    expect(await screen.findByText('Ask is currently unavailable (503)')).toBeTruthy();
+    const previousOrigin = process.env.EXPO_PUBLIC_ASK_ORIGIN;
+    const origin = 'https://sabilo-ask-beta.example.workers.dev';
+    process.env.EXPO_PUBLIC_ASK_ORIGIN = origin;
+    const fetch = jest.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        links: [
+          {
+            title: 'An example reading link',
+            url: 'https://qaf.ai/passages/00000000-0000-0000-0000-000000000000',
+          },
+        ],
+      }),
+    } as Response);
+    try {
+      await open('/ask');
+      await fireEvent.press(await screen.findByRole('button', { name: 'Search Qaf sources' }));
+      expect(await screen.findByText('Enter a question or choose an example.')).toBeTruthy();
+      await fireEvent.press(screen.getByText('What does Bismillah mean?'));
+      await fireEvent.press(screen.getByRole('button', { name: 'Search Qaf sources' }));
+      expect(screen.queryByLabelText('Sabilo Worker address')).toBeNull();
+      expect(fetch).not.toHaveBeenCalled();
+      await fireEvent.changeText(await screen.findByLabelText('Private tester code'), 'test-code');
+      await fireEvent.press(screen.getByRole('button', { name: 'Search Qaf sources' }));
+      expect(await screen.findByRole('button', { name: 'An example reading link' })).toBeTruthy();
+      expect(fetch).toHaveBeenCalledTimes(1);
+      expect(fetch).toHaveBeenCalledWith(
+        `${origin}/api/ask/sources`,
+        expect.objectContaining({
+          body: JSON.stringify({ question: 'What does Bismillah mean?', consent: true }),
+        }),
+      );
+    } finally {
+      if (previousOrigin === undefined) delete process.env.EXPO_PUBLIC_ASK_ORIGIN;
+      else process.env.EXPO_PUBLIC_ASK_ORIGIN = previousOrigin;
+      fetch.mockRestore();
+    }
   });
 
   it('offers written questions to choose from, and opens one school at a time', async () => {
@@ -549,7 +624,12 @@ describe('Ask', () => {
     );
 
     expect(await screen.findByText(/^The schools differ\./)).toBeTruthy();
-    expect(screen.getByText('Draft review sandbox')).toBeTruthy();
+    expect(screen.getByText(/Draft, not reviewed by a scholar/)).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Yes, if the blood flows from where it appears. A spot that stays in place does not.',
+      ),
+    ).toBeTruthy();
     expect(
       screen.queryByText('No. Only what leaves the body by the usual way breaks wudu.'),
     ).toBeNull();
