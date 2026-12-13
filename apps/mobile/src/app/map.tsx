@@ -8,14 +8,13 @@ import { Close } from '../design/icons';
 import { Scene } from '../design/scenes';
 import { Title } from '../design/text';
 import { colors } from '../design/tokens';
-import { SandboxBanner } from '../design/ui';
 import { useGame } from '../state/game-context';
 import { useGuest } from '../state/guest-context';
 
 /** Every chapter as one continuous country. Any of them can be opened at any time. */
 export default function MapScreen() {
   const insets = useSafeAreaInsets();
-  const { state, updatePreferences } = useGuest();
+  const { state } = useGuest();
   const { game, hostFor } = useGame();
   const sandbox = state.preferences.reviewSandboxEnabled;
   const visible = new Set(
@@ -40,9 +39,6 @@ export default function MapScreen() {
           Where to next?
         </Title>
       </View>
-      {sandbox ? (
-        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
-      ) : null}
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom }}>
         {CHAPTERS.map((chapter) => {
           const ids = chapter.units.flatMap((u) => u.lessonIds).filter((id) => visible.has(id));
@@ -75,7 +71,7 @@ export default function MapScreen() {
                 </View>
                 <View style={styles.tag}>
                   <Text style={styles.tagText} maxFontSizeMultiplier={1.3}>
-                    {status}
+                    {sandbox && ids.length ? `Drafts · ${status}` : status}
                   </Text>
                 </View>
               </Scene>

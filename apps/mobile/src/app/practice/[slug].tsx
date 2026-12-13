@@ -1,4 +1,5 @@
 import { router, useLocalSearchParams } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import {
   CHANGED_PRACTICE_PATHWAYS,
@@ -18,7 +19,7 @@ import {
   Eyebrow,
   Notice,
   ProgressBar,
-  SandboxBanner,
+  DraftStatus,
   Screen,
   SourceCitationCard,
 } from '../../design/ui';
@@ -27,6 +28,7 @@ import { useGuest } from '../../state/guest-context';
 
 export default function PracticeGuideScreen() {
   const { slug } = useLocalSearchParams<{ slug: string }>();
+  const { bottom } = useSafeAreaInsets();
   const { state, updatePreferences, toggleRehearsedStep, textMultiplier } = useGuest();
 
   const sandboxEnabled = state.preferences.reviewSandboxEnabled;
@@ -86,7 +88,7 @@ export default function PracticeGuideScreen() {
 
   const banner =
     guide.status !== 'published' ? (
-      <SandboxBanner
+      <DraftStatus
         onExit={() => {
           void updatePreferences({ reviewSandboxEnabled: false });
           router.replace('/practice');
@@ -99,7 +101,6 @@ export default function PracticeGuideScreen() {
 
   return (
     <View style={{ flex: 1 }}>
-      {banner}
       <Screen key="guide">
         <View style={[styles.hero, { backgroundColor: tone.fill, borderColor: tone.edge }]}>
           <PracticeArt kind={kind} height={150} />
@@ -188,6 +189,7 @@ export default function PracticeGuideScreen() {
           onPress={() => router.navigate('/practice')}
         />
       </Screen>
+      {banner ? <View style={{ paddingBottom: bottom }}>{banner}</View> : null}
     </View>
   );
 }

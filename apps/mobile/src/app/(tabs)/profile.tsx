@@ -17,7 +17,7 @@ import { Meter } from '../../design/game-ui';
 import { Spark, Tick } from '../../design/icons';
 import { Title } from '../../design/text';
 import { colors } from '../../design/tokens';
-import { Action, SandboxBanner } from '../../design/ui';
+import { Action } from '../../design/ui';
 import { OUTFITS } from '../../state/game';
 import { useGame } from '../../state/game-context';
 import { useGuest } from '../../state/guest-context';
@@ -68,9 +68,6 @@ export default function ProfileScreen() {
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.canvas }}>
-      {prefs.reviewSandboxEnabled ? (
-        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
-      ) : null}
       <ScrollView contentContainerStyle={styles.page}>
         <View style={{ gap: 10 }}>
           <Title size={30} header>{`Level ${level.number}: ${level.name}`}</Title>

@@ -17,7 +17,7 @@ import {
   Body,
   CollapsibleSection,
   Notice,
-  SandboxBanner,
+  DraftStatus,
   SourceCitationCard,
   type ScreenScrollRef,
 } from '../../design/ui';
@@ -129,7 +129,7 @@ function LessonPlayer({ lesson }: { lesson: Lesson }) {
   const close = () => (router.canGoBack() ? router.back() : router.replace('/'));
   const banner =
     lesson.status !== 'published' ? (
-      <SandboxBanner
+      <DraftStatus
         onExit={() => {
           void updatePreferences({ reviewSandboxEnabled: false });
           router.replace('/');

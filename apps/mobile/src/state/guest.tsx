@@ -67,10 +67,11 @@ export function GuestProvider({ children }: PropsWithChildren) {
   }, []);
 
   const choose = useCallback(
-    async (point: StartingPoint) => {
+    async (point: StartingPoint, preferences?: Partial<GuestPreferences>) => {
       await persist({
         ...stateRef.current,
         startingPoint: point,
+        preferences: { ...stateRef.current.preferences, ...preferences },
         updatedAt: new Date().toISOString(),
       });
     },

@@ -13,14 +13,14 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { mobileContentAdapter } from '../../content/adapter';
 import { CHAPTERS, chapterById, type Chapter, type Unit } from '../../content/world';
-import { CHARACTERS, Character } from '../../design/characters';
+import { Character } from '../../design/characters';
 import { haptic } from '../../design/feedback';
 import { SparkReward, StarBurst, Stat } from '../../design/game-ui';
 import { Chest, MapFold, Spark, Sunrise } from '../../design/icons';
 import { Scene } from '../../design/scenes';
 import { Title } from '../../design/text';
 import { colors } from '../../design/tokens';
-import { Action, Notice, SandboxBanner } from '../../design/ui';
+import { Action, Notice } from '../../design/ui';
 import { UnitPath, type PathLesson } from '../../features/journey-path';
 import { OUTFITS, chestReady } from '../../state/game';
 import { useGame } from '../../state/game-context';
@@ -71,6 +71,11 @@ const STARTS: {
   },
 ];
 
+const FIRST_CHAPTER: Partial<Record<StartingPoint, Chapter['id']>> = {
+  new_muslim: 'belief',
+  returning: 'obligations',
+};
+
 export default function JourneyScreen() {
   const { state } = useGuest();
   return state.startingPoint ? <Journey /> : <Onboarding />;
@@ -78,92 +83,112 @@ export default function JourneyScreen() {
 
 function Onboarding() {
   const insets = useSafeAreaInsets();
-  const { state, choose, updatePreferences, recoveryNotice } = useGuest();
+  const { choose, recoveryNotice } = useGuest();
   const { guide } = useGame();
-  const [previewDrafts, setPreviewDrafts] = useState(state.preferences.reviewSandboxEnabled);
-  const pick = async (point: StartingPoint) => {
-    haptic.select();
-    await updatePreferences({ reviewSandboxEnabled: previewDrafts });
-    await choose(point);
+  const [page, setPage] = useState<'welcome' | 'path' | 'preview'>('welcome');
+  const [point, setPoint] = useState<StartingPoint | null>(null);
+  const finishing = useRef(false);
+
+  const finish = async (reviewSandboxEnabled: boolean) => {
+    if (!point || finishing.current) return;
+    finishing.current = true;
+    await choose(point, { reviewSandboxEnabled });
     if (point === 'ramadan') router.push('/practice/first-ramadan');
     else if (point === 'direct_practice') router.navigate('/practice');
   };
   return (
-    <ScrollView style={styles.screen} contentContainerStyle={{ paddingBottom: 32 }}>
-      <Scene chapter={CHAPTERS[0]!} height={insets.top + 236}>
-        <View style={styles.welcomeHost}>
-          <Character name={guide} mood="encouraging" size={138} />
-        </View>
-      </Scene>
-      <View style={styles.askWrap}>
-        <Title size={32} header center>
-          Welcome to Sabilo
-        </Title>
-        <Text style={styles.askSub} maxFontSizeMultiplier={1.5}>
-          Learn Islam one step at a time. Explore lessons, practise at your own pace, and continue
-          where you left off.
-        </Text>
-        <View style={styles.welcomeFacts}>
-          <Text style={styles.welcomeFact} maxFontSizeMultiplier={1.5}>
-            No account needed · Progress stays on this phone
-          </Text>
-          <Text style={styles.welcomeFact} maxFontSizeMultiplier={1.5}>
-            This draft path starts with Hanafi practice and Maturidi belief. You can change the fiqh
-            school for Practice in Settings.
-          </Text>
-        </View>
-        <Notice tone="review" title="Content is still being reviewed">
-          Lessons and guides are drafts. Preview them only in the clearly marked Draft Review
-          Sandbox. A qualified scholar has not approved them yet.
-        </Notice>
-        <Title size={28} header center>
-          Where would you like to start?
-        </Title>
-        <Text style={styles.askSub} maxFontSizeMultiplier={1.5}>
-          {`I'm ${CHARACTERS[guide].name}. Pick a path and I'll ${guide === 'fanoos' ? 'light' : 'show you'} the way. Every path stays open.`}
-        </Text>
-        <Pressable
-          accessibilityRole="checkbox"
-          accessibilityLabel="Preview draft lessons in the Draft Review Sandbox"
-          accessibilityHint="Unreviewed content will be clearly marked on every draft screen"
-          accessibilityState={{ checked: previewDrafts }}
-          onPress={() => setPreviewDrafts((current) => !current)}
-          style={styles.previewChoice}
-        >
-          <View style={[styles.previewBox, previewDrafts && styles.previewBoxChecked]}>
-            {previewDrafts ? <Text style={styles.previewCheck}>✓</Text> : null}
+    <ScrollView key={page} style={styles.screen} contentContainerStyle={{ paddingBottom: 32 }}>
+      {page === 'welcome' ? (
+        <Scene chapter={CHAPTERS[0]!} height={insets.top + 210}>
+          <View style={styles.welcomeHost}>
+            <Character name={guide} mood="encouraging" size={128} />
           </View>
-          <Text style={styles.previewText} maxFontSizeMultiplier={1.5}>
-            Preview draft lessons in the Sandbox
-          </Text>
-        </Pressable>
-        {recoveryNotice ? (
-          <Notice tone="review" title="Saved progress recovered">
-            {recoveryNotice}
-          </Notice>
-        ) : null}
-        {STARTS.map((s) => (
-          <Pressable
-            key={s.id}
-            accessibilityRole="button"
-            accessibilityLabel={`${s.title}. ${s.description}`}
-            onPress={() => void pick(s.id)}
-            style={({ pressed }) => [
-              styles.start,
-              {
-                borderColor: s.fill,
-                backgroundColor: s.soft,
-                borderBottomWidth: pressed ? 2 : 6,
-                marginTop: pressed ? 4 : 0,
-              },
-            ]}
-          >
-            <Title size={19}>{s.title}</Title>
-            <Text style={styles.startSub} maxFontSizeMultiplier={1.5}>
-              {s.description}
+        </Scene>
+      ) : null}
+      <View style={[styles.askWrap, page !== 'welcome' && { paddingTop: insets.top + 18 }]}>
+        {page === 'welcome' ? (
+          <>
+            <Title size={32} header center>
+              Welcome to Sabilo
+            </Title>
+            <Text style={styles.askSub} maxFontSizeMultiplier={1.5}>
+              Build your understanding of Islam with short lessons and practice guides.
             </Text>
-          </Pressable>
-        ))}
+            <Text style={styles.welcomeFact} maxFontSizeMultiplier={1.5}>
+              Hanafi practice · Maturidi belief
+            </Text>
+            <Text style={styles.askSub} maxFontSizeMultiplier={1.5}>
+              Start as a guest. Your progress stays on this device. You can change the practice
+              school in Settings.
+            </Text>
+            {recoveryNotice ? (
+              <Notice tone="review" title="Saved progress recovered">
+                {recoveryNotice}
+              </Notice>
+            ) : null}
+            <Action label="Get started" onPress={() => setPage('path')} />
+          </>
+        ) : page === 'path' ? (
+          <>
+            <Title size={28} header center>
+              Where would you like to start?
+            </Title>
+            <Text style={styles.askSub} maxFontSizeMultiplier={1.5}>
+              Choose a starting point. You can explore the rest whenever you like.
+            </Text>
+            {STARTS.map((s) => (
+              <Pressable
+                key={s.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${s.title}. ${s.description}`}
+                onPress={() => {
+                  haptic.select();
+                  setPoint(s.id);
+                  setPage('preview');
+                }}
+                style={({ pressed }) => [
+                  styles.start,
+                  {
+                    borderColor: s.fill,
+                    backgroundColor: s.soft,
+                    borderBottomWidth: pressed ? 2 : 6,
+                    marginTop: pressed ? 4 : 0,
+                  },
+                ]}
+              >
+                <Title size={19}>{s.title}</Title>
+                <Text style={styles.startSub} maxFontSizeMultiplier={1.5}>
+                  {s.description}
+                </Text>
+              </Pressable>
+            ))}
+            <Action label="Back" variant="secondary" onPress={() => setPage('welcome')} />
+          </>
+        ) : (
+          <>
+            <Title size={28} header center>
+              Ready to begin?
+            </Title>
+            <Text style={styles.welcomeFact} maxFontSizeMultiplier={1.5}>
+              {STARTS.find((start) => start.id === point)?.title}
+            </Text>
+            <Text style={styles.askSub} maxFontSizeMultiplier={1.5}>
+              This beta has draft lessons, practice guides and written answers awaiting scholarly
+              review. Choose whether to preview them. You can change this in Settings.
+            </Text>
+            <Action label="Start with draft previews" onPress={() => void finish(true)} />
+            <Action
+              label="Continue without previews"
+              variant="secondary"
+              onPress={() => void finish(false)}
+            />
+            <Action
+              label="Change starting point"
+              variant="secondary"
+              onPress={() => setPage('path')}
+            />
+          </>
+        )}
       </View>
     </ScrollView>
   );
@@ -202,7 +227,11 @@ function Journey() {
     return lesson ? getLessonProgress(lesson.id, lesson.version) : undefined;
   };
   const unfinished = (id: string) => lessons.has(id) && recordOf(id)?.status !== 'completed';
-  const chapter = pickChapter(asked, unfinished);
+  const homeChapter =
+    state.startingPoint && state.records.length === 0
+      ? FIRST_CHAPTER[state.startingPoint]
+      : undefined;
+  const chapter = pickChapter(asked ?? homeChapter, unfinished);
   const c = chapter.colors;
   const ids = chapter.units.flatMap((u) => u.lessonIds).filter((id) => lessons.has(id));
   const nextId = ids.find((id) => recordOf(id)?.status === 'in_progress') ?? ids.find(unfinished);
@@ -246,9 +275,6 @@ function Journey() {
           onPress={() => router.push('/map')}
         />
       </View>
-      {sandbox ? (
-        <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
-      ) : null}
 
       <ScrollView
         key={chapter.id}
@@ -298,6 +324,9 @@ function Journey() {
           {next ? (
             <>
               <Title size={22}>{next.title}</Title>
+              {next.status !== 'published' ? (
+                <Text style={styles.draftLabel}>Draft lesson · Awaiting scholarly review</Text>
+              ) : null}
               <Text style={styles.panelText} maxFontSizeMultiplier={1.5}>
                 {`${next.durationMinutes} minutes. ${next.objective}`}
               </Text>
@@ -519,7 +548,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 6,
   },
-  welcomeFacts: { gap: 8, paddingVertical: 10 },
   welcomeFact: {
     color: colors.forest,
     fontSize: 16,
@@ -536,29 +564,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   startSub: { color: colors.ink, fontSize: 15, lineHeight: 21 },
-  previewChoice: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 12,
-    minHeight: 56,
-    paddingHorizontal: 14,
-    borderWidth: 2,
-    borderColor: colors.goldEdge,
-    borderRadius: 16,
-    backgroundColor: colors.goldSoft,
-  },
-  previewBox: {
-    width: 28,
-    height: 28,
-    borderRadius: 8,
-    borderWidth: 2,
-    borderColor: colors.forest,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  previewBoxChecked: { backgroundColor: colors.forest },
-  previewCheck: { color: colors.surface, fontSize: 20, fontWeight: '700', lineHeight: 24 },
-  previewText: { flex: 1, color: colors.ink, fontSize: 16, fontWeight: '700' },
+  draftLabel: { color: colors.muted, fontSize: 14, fontWeight: '700' },
   veil: {
     flex: 1,
     backgroundColor: 'rgba(7, 34, 29, 0.72)',

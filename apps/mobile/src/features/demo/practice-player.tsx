@@ -102,7 +102,6 @@ export function PracticePlayer({
 
   return (
     <View style={{ flex: 1, backgroundColor: colors.canvas }}>
-      {banner}
       <View style={styles.stage}>
         <Demo
           scene={step.scene}
@@ -297,6 +296,7 @@ export function PracticePlayer({
         </CollapsibleSection>
       </ScrollView>
 
+      {banner}
       <Footer>
         <View style={styles.nav}>
           <View style={{ flex: index === 0 ? 1.25 : 0.8 }}>

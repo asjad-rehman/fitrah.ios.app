@@ -18,22 +18,22 @@ The app is offline-first. Nothing it needs comes from a server, apart from the o
 
 ## Screens (`src/app`)
 
-| Route              | File                                               | What it does                                                                                                            |
-| ------------------ | -------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
-| `/`                | `(tabs)/index.tsx`                                 | Guest onboarding with an explicit draft preview choice, then Journey: the chapter scene, the next lesson, the unit path |
-| `/practice`        | `(tabs)/practice.tsx`                              | The guides as cards; "When things change" group                                                                         |
-| `/quests`          | `(tabs)/quests.tsx`                                | Daily and weekly quests, learning days                                                                                  |
-| `/ask`             | `(tabs)/ask.tsx`                                   | Written answers (Sandbox), browse by topic, private beta Qaf search                                                     |
-| `/profile`         | `(tabs)/profile.tsx`                               | Level, crew (choose your guide), outfits, badges, school and reading settings, reset                                    |
-| `/lesson/[slug]`   | `lesson/[slug].tsx`                                | The lesson player: read cards and exercises, feedback, completion, chest                                                |
-| `/practice/[slug]` | `practice/[slug].tsx`                              | An animated guide: step strip, school and figure pickers, sources                                                       |
-| `/answer/[id]`     | `answer/[id].tsx`                                  | One written answer, one school at a time, with its passages                                                             |
-| `/map`             | `map.tsx`                                          | All seven places with progress                                                                                          |
-| `/review`          | `review.tsx`                                       | Review rounds of finished lessons' exercises                                                                            |
-| `/support`         | `support.tsx`                                      | What a gift would pay for. Takes no money.                                                                              |
-| `/dev-*`           | `dev-scenes.tsx`, `dev-cast.tsx`, `dev-guides.tsx` | Development-only picture sheets                                                                                         |
+| Route              | File                                               | What it does                                                                                         |
+| ------------------ | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `/`                | `(tabs)/index.tsx`                                 | Guest welcome, starting point, and optional review preview, then the Journey chapter and next lesson |
+| `/practice`        | `(tabs)/practice.tsx`                              | The guides as cards; "When things change" group                                                      |
+| `/quests`          | `(tabs)/quests.tsx`                                | Daily and weekly quests, learning days                                                               |
+| `/ask`             | `(tabs)/ask.tsx`                                   | Written answers (Sandbox), browse by topic, private beta Qaf search                                  |
+| `/profile`         | `(tabs)/profile.tsx`                               | Level, crew (choose your guide), outfits, badges, school and reading settings, reset                 |
+| `/lesson/[slug]`   | `lesson/[slug].tsx`                                | The lesson player: read cards and exercises, feedback, completion, chest                             |
+| `/practice/[slug]` | `practice/[slug].tsx`                              | An animated guide: step strip, school and figure pickers, sources                                    |
+| `/answer/[id]`     | `answer/[id].tsx`                                  | One written answer, one school at a time, with its passages                                          |
+| `/map`             | `map.tsx`                                          | All seven places with progress                                                                       |
+| `/review`          | `review.tsx`                                       | Review rounds of finished lessons' exercises                                                         |
+| `/support`         | `support.tsx`                                      | What a gift would pay for. Takes no money.                                                           |
+| `/dev-*`           | `dev-scenes.tsx`, `dev-cast.tsx`, `dev-guides.tsx` | Development-only picture sheets                                                                      |
 
-Tabs are in `(tabs)/_layout.tsx`; the stack and fonts load in `_layout.tsx`.
+Tabs are in `(tabs)/_layout.tsx`. The stack and fonts load in `_layout.tsx`. Onboarding records the chosen path and review preview choice in one local write. Draft players show review status alongside their lower controls. List cards and written answers carry status at the point where the draft appears.
 
 ## State (`src/state`)
 
@@ -65,7 +65,7 @@ Qaf calls use the key in the macOS Keychain (`security find-generic-password -s 
 ## Ask
 
 - **Written answers** (Sandbox only): `features/assistant/match.ts` suggests answers for what is typed; `answer-finder.tsx` and `answer/[id].tsx` show them. The app never generates an answer.
-- **Private beta search**: `features/assistant/source-search.ts` sends `POST {origin}/api/ask/sources` with `Authorization: Bearer <tester code>`, a descriptive `User-Agent`, and `{question, consent: true}`. The origin must match `https://sabilo-ask-beta.<account>.workers.dev`. The Worker (`worker/src/beta.ts`, `qafLookup.ts`) checks the code, limits searches to 6 a minute, calls Qaf's search, and returns up to three links to original passages. Errors become plain messages: wrong code, busy, unavailable, no connection. The raw network error is never shown.
+- **Private beta search**: the primary search button opens tester code entry on first use and keeps the code in memory while Ask is open. Release builds use the configured Worker address. `features/assistant/source-search.ts` sends `POST {origin}/api/ask/sources` with `Authorization: Bearer <tester code>`, a descriptive `User-Agent`, and `{question, consent: true}`. The origin must match `https://sabilo-ask-beta.<account>.workers.dev`. The Worker (`worker/src/beta.ts`, `qafLookup.ts`) checks the code, limits searches to 6 a minute, calls Qaf's search, and returns up to three links to original passages. Errors become plain messages: wrong code, busy, unavailable, no connection. The raw network error is never shown.
 - The Worker's secrets (`QAF_API_KEY`, `BETA_ACCESS_CODE`) live in Cloudflare only. Its config is `wrangler.beta.jsonc`, which needs the `fetch_redirect_error` compatibility flag.
 
 ## Builds

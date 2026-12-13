@@ -12,7 +12,6 @@ import {
   Card,
   Eyebrow,
   Notice,
-  SandboxBanner,
   Screen,
   Subheading,
 } from '../../design/ui';
@@ -53,8 +52,6 @@ export default function AnswerScreen() {
 
   return (
     <Screen>
-      <SandboxBanner onExit={() => void updatePreferences({ reviewSandboxEnabled: false })} />
-
       <View style={styles.head}>
         <Eyebrow>{topic} · Draft, not reviewed by a scholar</Eyebrow>
         <Title size={28} header>

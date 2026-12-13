@@ -483,17 +483,17 @@ export function SourceCitationCard({ source }: { source: SourceRecord }) {
 }
 
 /**
- * Unmistakable persistent non-authoritative banner on every draft screen.
+ * Compact review status beside the controls of a draft player.
  */
-export function SandboxBanner({ onExit }: { onExit: () => void }) {
+export function DraftStatus({ onExit }: { onExit: () => void }) {
   return (
-    <View style={styles.sandboxBanner}>
-      <View style={styles.sandboxTextWrap} accessible accessibilityRole="alert">
+    <View style={styles.draftStatus}>
+      <View style={styles.sandboxTextWrap} accessible>
         <Text style={styles.sandboxTitle} maxFontSizeMultiplier={1.4}>
-          Draft review sandbox
+          Draft preview
         </Text>
         <Text style={styles.sandboxCopy} maxFontSizeMultiplier={1.4}>
-          No scholar has reviewed this. Not guidance.
+          Awaiting scholarly review
         </Text>
       </View>
       <Pressable
@@ -724,14 +724,14 @@ const styles = StyleSheet.create({
   },
   sourceWork: { color: colors.ink, fontWeight: '700', flex: 1 },
   sourceMeta: { color: colors.muted },
-  sandboxBanner: {
+  draftStatus: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: spacing.md,
-    backgroundColor: colors.gold,
-    paddingLeft: spacing.lg,
-    paddingRight: spacing.md,
-    paddingVertical: 6,
+    backgroundColor: colors.goldSoft,
+    borderTopWidth: 1,
+    borderColor: colors.goldEdge,
+    paddingHorizontal: spacing.md,
   },
   sandboxTextWrap: { flex: 1, gap: 2 },
   sandboxTitle: { color: colors.goldInk, fontFamily: fonts.display, fontSize: 16 },

@@ -19,7 +19,7 @@ export interface GuestContextValue {
   effectiveReduceMotion: boolean;
   textMultiplier: number;
   dismissRecovery: () => void;
-  choose: (point: StartingPoint) => Promise<void>;
+  choose: (point: StartingPoint, preferences?: Partial<GuestPreferences>) => Promise<void>;
   updatePreferences: (patch: Partial<GuestPreferences>) => Promise<void>;
   recordLessonStep: (
     lessonId: string,
