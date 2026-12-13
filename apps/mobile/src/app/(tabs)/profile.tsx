@@ -1,5 +1,14 @@
 import { router } from 'expo-router';
-import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import {
+  Alert,
+  Linking,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+} from 'react-native';
 import { CHAPTERS } from '../../content/world';
 import { SCHOOL_ORDER } from '../../content/guides/practice';
 import { CHARACTERS, Character, type CharacterName } from '../../design/characters';
@@ -17,6 +26,21 @@ import { SCHOOLS } from '../../features/demo/scene';
 
 const unitWith = (outfitId: string) =>
   CHAPTERS.flatMap((c) => c.units).find((u) => u.chest?.outfitId === outfitId)?.title;
+
+const OPEN_SOURCE_TEXTS = [
+  {
+    title: "Al-Maturidi's Kitab al-Tawhid · Arabic manuscript",
+    url: 'https://cudl.lib.cam.ac.uk/view/MS-ADD-03651/1',
+  },
+  {
+    title: "Al-Tahawi's creed · Arabic text",
+    url: 'https://ar.wikisource.org/wiki/متن_العقيدة_الطحاوية',
+  },
+  {
+    title: "Al-Quduri's Hanafi fiqh manual · Arabic text",
+    url: 'https://www.ihyaussunnah.co.uk/kutub/mukhtasar-al-quduri',
+  },
+] as const;
 
 export default function ProfileScreen() {
   const { state, school, chooseSchool, effectiveReduceMotion, updatePreferences, reset } =
@@ -70,8 +94,8 @@ export default function ProfileScreen() {
           </Title>
           <Title size={20}>Practice school</Title>
           <Text style={styles.small} maxFontSizeMultiplier={1.5}>
-            Guides start in the Hanafi school. Choose another Sunni school for this session. This
-            choice is kept off device storage.
+            Guides and school-specific Ask answers start in the Hanafi school. Choose another Sunni
+            fiqh school for this session. This choice is kept off device storage.
           </Text>
           <View
             accessibilityRole="radiogroup"
@@ -122,6 +146,31 @@ export default function ProfileScreen() {
             value={prefs.reviewSandboxEnabled}
             onChange={(v) => void updatePreferences({ reviewSandboxEnabled: v })}
           />
+          <Title size={20}>About this learning path</Title>
+          <Text style={styles.small} maxFontSizeMultiplier={1.5}>
+            Belief lessons begin with al-Tahawi’s Hanafi creed and al-Maydani’s commentary. They
+            explain Maturidi belief and note some Ash‘ari differences. Changing the fiqh school
+            changes Practice and school-specific Ask answers, not the belief lessons. All religious
+            lessons still await qualified review.
+          </Text>
+          <Title size={18}>Open Arabic source texts</Title>
+          {OPEN_SOURCE_TEXTS.map((source) => (
+            <Pressable
+              key={source.url}
+              accessibilityRole="link"
+              accessibilityLabel={source.title}
+              onPress={() =>
+                void Linking.openURL(source.url).catch(() =>
+                  Alert.alert('Link unavailable', 'Please try opening this source again later.'),
+                )
+              }
+              style={styles.sourceLink}
+            >
+              <Text style={styles.sourceLinkText} maxFontSizeMultiplier={1.5}>
+                {source.title} ↗
+              </Text>
+            </Pressable>
+          ))}
         </View>
 
         <View style={{ gap: 14 }}>
@@ -383,4 +432,16 @@ const styles = StyleSheet.create({
   },
   schoolOptionSelected: { borderColor: colors.forest, backgroundColor: colors.forest },
   schoolOptionText: { color: colors.surface },
+  sourceLink: {
+    minHeight: 48,
+    justifyContent: 'center',
+    paddingVertical: 10,
+  },
+  sourceLinkText: {
+    color: colors.forest,
+    fontSize: 16,
+    lineHeight: 23,
+    fontWeight: '700',
+    textDecorationLine: 'underline',
+  },
 });

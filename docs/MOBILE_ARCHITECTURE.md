@@ -42,7 +42,7 @@ Two stores, both in AsyncStorage, both versioned, both parsed defensively so a b
 - **Guest progress** (`storage.ts`, `guest.tsx`, `guest-context.ts`), key `PROGRESS_STORAGE_KEY`: starting point, lesson records (`lessonId`, `lessonVersion`, `status`, `currentStepIndex`), guide checklists, preferences (Sandbox, larger text, transliteration, reduced motion). Writes are idempotent; nothing is written before the saved state has loaded.
 - **Game** (`game.ts`, `game-context.tsx`, `milestones.ts`), key `sabilo.mobile.game.v1`, `schemaVersion: 1`: sparks, learning days (count only goes up), quests, chests opened, outfits, badges, the chosen guide (`guide`, one of the five characters). `parseGame` drops anything invalid. `resetGame` keeps the chosen guide.
 
-Practice and school-specific written answers start in the Hanafi school. Profile Settings, guides and those answers offer all four Sunni schools for the current app session. The school choice is **never** saved. Nothing typed into Ask is saved.
+Practice and school-specific written answers start in the Hanafi school. Profile Settings, guides and those answers offer all four Sunni fiqh schools for the current app session. The school choice is **never** saved. Belief lessons begin with al-Tahawi and al-Maydani and explain Maturidi belief while noting some Ash'ari differences; the fiqh picker does not rewrite those lessons. Nothing typed into Ask is saved.
 
 ## Content (`src/content`)
 
@@ -58,7 +58,7 @@ Practice and school-specific written answers start in the Hanafi school. Profile
 
 1. **Quoted passages** in lessons and answers carry book, volume and page. `tools/qaf.py check --save` compares each passage with Qaf's copy of the printed book and records the match.
 2. **School rulings** in guides: every line in a step's `schools` must have a matching entry in `tools/rulings.json`. `tools/rulings.py` holds one line per ruling (step, school, book, search query, first words, last words). It searches the book through Qaf, cuts the exact words from the book text, and fails if they are not there. The unit test `practice.test.ts` fails if a school rule has no ruling.
-3. **Review**: every lesson, guide and answer has a `review` field. Only a qualified person can approve. `npm run review-pack` writes the scholar's review document.
+3. **Review**: every lesson, guide and answer has a `review` field. Only a qualified person can approve. `npm run review-pack` writes the scholar's review document from the complete app catalog, including First Ramadan.
 
 Qaf calls use the key in the macOS Keychain (`security find-generic-password -s sabilo-qaf -w`). It is never written to a file or sent to the app. Searches are cached in `dist/qaf`.
 

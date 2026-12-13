@@ -108,7 +108,8 @@ function Onboarding() {
             No account needed · Progress stays on this phone
           </Text>
           <Text style={styles.welcomeFact} maxFontSizeMultiplier={1.5}>
-            Practice opens in the Hanafi school. You can change schools in Settings.
+            This draft path starts with Hanafi practice and Maturidi belief. You can change the fiqh
+            school for Practice in Settings.
           </Text>
         </View>
         <Notice tone="review" title="Content is still being reviewed">

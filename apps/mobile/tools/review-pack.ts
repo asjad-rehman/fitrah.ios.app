@@ -10,12 +10,11 @@ import type { Activity } from '../src/content/activities';
 import { mobileContentAdapter } from '../src/content/adapter';
 import { ASK_TOPICS, DRAFT_ANSWERS, type DraftAnswer } from '../src/content/ask/answers';
 import type { Lesson } from '../src/content/contracts';
-import { hardshipGuides } from '../src/content/guides/hardship';
-import { PRACTICE_STEPS, practiceGuides, type School } from '../src/content/guides/practice';
+import { PRACTICE_STEPS, type School } from '../src/content/guides/practice';
 import { CHAPTERS } from '../src/content/world';
 
 const DRAFTS = { includeDraftSandbox: true };
-const { lessons } = mobileContentAdapter.getCatalog(DRAFTS);
+const { lessons, guides } = mobileContentAdapter.getCatalog(DRAFTS);
 const lessonById = new Map(lessons.map((l) => [l.id, l]));
 
 /** Where each passage sits in a printed edition, recorded by tools/qaf.py. */
@@ -126,24 +125,24 @@ const NAMES: Record<School, string> = {
 const words = (w: { arabic: string; transliteration?: string; translation: string }, who = '') =>
   `<figure><figcaption>Words to say${who}</figcaption><p class="ar" lang="ar" dir="rtl">${esc(w.arabic)}</p>${w.transliteration ? `<p><i>${esc(w.transliteration)}</i></p>` : ''}<p>${esc(w.translation)}</p>${inPrint(w.arabic)}</figure>`;
 
-const guides = [...practiceGuides, ...hardshipGuides];
-function guidePage(guide: (typeof practiceGuides)[number]): string {
+function guidePage(guide: (typeof guides)[number]): string {
+  const hasAnimation = guide.steps.some((g) => PRACTICE_STEPS.has(g.id));
   return `<article id="${esc(guide.id)}"><h3>${esc(guide.title)}</h3>
 <p class="meta">${esc(guide.id)}, version ${guide.version}, ${esc(guide.status)}. ${esc(guide.schoolScope)}</p>
-<p class="ask"><b>Please check:</b> ${esc(guide.review.notes ?? '')} Every step is also animated. Open Practice in the app to check the movements themselves, once for each school, as a man and as a woman.</p>
+<p class="ask"><b>Please check:</b> ${esc(guide.review.notes ?? '')} ${hasAnimation ? 'The steps are animated. Open Practice in the app to check each movement for each school and figure.' : 'Open Practice in the app to check how these steps are displayed.'}</p>
 ${guide.steps
   .map((g, i) => {
-    const step = PRACTICE_STEPS.get(g.id)!;
-    const rules = Object.entries(step.schools ?? {}).map(
+    const step = PRACTICE_STEPS.get(g.id);
+    const rules = Object.entries(step?.schools ?? {}).map(
       ([k, v]) => `<b>${NAMES[k as School]}:</b> ${esc(v)}`,
     );
-    const women = Object.entries({ ...step.women, ...step.womenInstead }).map(
+    const women = Object.entries({ ...step?.women, ...step?.womenInstead }).map(
       ([k, v]) => `<b>${NAMES[k as School]}, for women:</b> ${esc(v)}`,
     );
-    const said = Object.entries(step.sayBySchool ?? {})
+    const said = Object.entries(step?.sayBySchool ?? {})
       .map(([k, w]) => words(w, `, ${NAMES[k as School]}`))
       .join('');
-    return `<div class="card long"><h4>${i + 1}. ${esc(step.title)}</h4><p>${esc(step.instruction)}</p>${step.say ? words(step.say) : ''}${said}${rules.length + women.length ? list([...rules, ...women]) : ''}${behind(g.id)}</div>`;
+    return `<div class="card long"><h4>${i + 1}. ${esc(g.title)}</h4><p>${esc(step?.instruction ?? g.instruction)}</p>${step?.say ? words(step.say) : ''}${said}${rules.length + women.length ? list([...rules, ...women]) : ''}${behind(g.id)}</div>`;
   })
   .join('')}
 <details open><summary>Sources</summary>${citations(guide.sourceIds)}</details>
