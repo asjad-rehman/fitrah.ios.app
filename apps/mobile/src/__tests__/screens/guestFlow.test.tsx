@@ -342,13 +342,22 @@ describe('animated demonstrations', () => {
 
 describe('onboarding', () => {
   it('opens Journey with its own scroll position', async () => {
-    await saveGuest({ startingPoint: null });
+    await saveGuest({
+      startingPoint: null,
+      preferences: { reviewSandboxEnabled: false } as never,
+    });
     await open('/');
+    expect(await screen.findByText('Welcome to Sabilo')).toBeTruthy();
+    expect(screen.getByText('Content is still being reviewed')).toBeTruthy();
     await screen.findByText('Where would you like to start?');
     const onboarding = scrollView();
 
+    await fireEvent.press(
+      screen.getByRole('checkbox', { name: 'Preview draft lessons in the Draft Review Sandbox' }),
+    );
     await fireEvent.press(screen.getByText('Exploring & curious'));
     await screen.findByText('Start lesson');
+    expect((await savedGuest()).preferences.reviewSandboxEnabled).toBe(true);
     expect(scrollView()).not.toBe(onboarding);
   });
 });
@@ -497,6 +506,31 @@ describe('rewards', () => {
 });
 
 describe('settings', () => {
+  it('starts with Hanafi practice and carries a session choice into a guide without saving it', async () => {
+    await saveGuest();
+    await open('/profile');
+    expect(
+      (await screen.findByRole('radio', { name: 'Hanafi' })).props.accessibilityState.checked,
+    ).toBe(true);
+    await fireEvent.press(screen.getByRole('radio', { name: 'Maliki' }));
+    expect(screen.getByRole('radio', { name: 'Maliki' }).props.accessibilityState.checked).toBe(
+      true,
+    );
+    expect(JSON.stringify(await savedGuest())).not.toMatch(/maliki/i);
+
+    await testRouter.navigate('/practice/guided-wudu');
+    expect(
+      (await screen.findByRole('radio', { name: 'Maliki' })).props.accessibilityState.checked,
+    ).toBe(true);
+    await testRouter.navigate('/answer/ask-bleeding');
+    expect(
+      (await screen.findByRole('radio', { name: 'Maliki' })).props.accessibilityState.checked,
+    ).toBe(true);
+    expect(
+      await screen.findByText('No. Only what leaves the body by the usual way breaks wudu.'),
+    ).toBeTruthy();
+  });
+
   it('toggle from anywhere on the row', async () => {
     await saveGuest();
     await open('/profile');
@@ -550,6 +584,11 @@ describe('Ask', () => {
 
     expect(await screen.findByText(/^The schools differ\./)).toBeTruthy();
     expect(screen.getByText('Draft review sandbox')).toBeTruthy();
+    expect(
+      screen.getByText(
+        'Yes, if the blood flows from where it appears. A spot that stays in place does not.',
+      ),
+    ).toBeTruthy();
     expect(
       screen.queryByText('No. Only what leaves the body by the usual way breaks wudu.'),
     ).toBeNull();

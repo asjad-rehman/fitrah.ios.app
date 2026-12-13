@@ -18,7 +18,11 @@ export async function searchSources(
     res = await fetch(url + '/api/ask/sources', {
       method: 'POST',
       redirect: 'error',
-      headers: { Authorization: 'Bearer ' + code.trim(), 'Content-Type': 'application/json' },
+      headers: {
+        Authorization: 'Bearer ' + code.trim(),
+        'Content-Type': 'application/json',
+        'User-Agent': 'Sabilo-Mobile/1.0',
+      },
       body: JSON.stringify({ question, consent: true }),
       signal,
     });

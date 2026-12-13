@@ -78,10 +78,12 @@ export default function JourneyScreen() {
 
 function Onboarding() {
   const insets = useSafeAreaInsets();
-  const { choose, recoveryNotice } = useGuest();
+  const { state, choose, updatePreferences, recoveryNotice } = useGuest();
   const { guide } = useGame();
+  const [previewDrafts, setPreviewDrafts] = useState(state.preferences.reviewSandboxEnabled);
   const pick = async (point: StartingPoint) => {
     haptic.select();
+    await updatePreferences({ reviewSandboxEnabled: previewDrafts });
     await choose(point);
     if (point === 'ramadan') router.push('/practice/first-ramadan');
     else if (point === 'direct_practice') router.navigate('/practice');
@@ -94,12 +96,46 @@ function Onboarding() {
         </View>
       </Scene>
       <View style={styles.askWrap}>
+        <Title size={32} header center>
+          Welcome to Sabilo
+        </Title>
+        <Text style={styles.askSub} maxFontSizeMultiplier={1.5}>
+          Learn Islam one step at a time. Explore lessons, practise at your own pace, and continue
+          where you left off.
+        </Text>
+        <View style={styles.welcomeFacts}>
+          <Text style={styles.welcomeFact} maxFontSizeMultiplier={1.5}>
+            No account needed · Progress stays on this phone
+          </Text>
+          <Text style={styles.welcomeFact} maxFontSizeMultiplier={1.5}>
+            Practice opens in the Hanafi school. You can change schools in Settings.
+          </Text>
+        </View>
+        <Notice tone="review" title="Content is still being reviewed">
+          Lessons and guides are drafts. Preview them only in the clearly marked Draft Review
+          Sandbox. A qualified scholar has not approved them yet.
+        </Notice>
         <Title size={28} header center>
           Where would you like to start?
         </Title>
         <Text style={styles.askSub} maxFontSizeMultiplier={1.5}>
-          {`I'm ${CHARACTERS[guide].name}. Pick one and I'll ${guide === 'fanoos' ? 'light' : 'show you'} the way. You can change it later, and you don't need an account.`}
+          {`I'm ${CHARACTERS[guide].name}. Pick a path and I'll ${guide === 'fanoos' ? 'light' : 'show you'} the way. Every path stays open.`}
         </Text>
+        <Pressable
+          accessibilityRole="checkbox"
+          accessibilityLabel="Preview draft lessons in the Draft Review Sandbox"
+          accessibilityHint="Unreviewed content will be clearly marked on every draft screen"
+          accessibilityState={{ checked: previewDrafts }}
+          onPress={() => setPreviewDrafts((current) => !current)}
+          style={styles.previewChoice}
+        >
+          <View style={[styles.previewBox, previewDrafts && styles.previewBoxChecked]}>
+            {previewDrafts ? <Text style={styles.previewCheck}>✓</Text> : null}
+          </View>
+          <Text style={styles.previewText} maxFontSizeMultiplier={1.5}>
+            Preview draft lessons in the Sandbox
+          </Text>
+        </Pressable>
         {recoveryNotice ? (
           <Notice tone="review" title="Saved progress recovered">
             {recoveryNotice}
@@ -482,6 +518,14 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: 6,
   },
+  welcomeFacts: { gap: 8, paddingVertical: 10 },
+  welcomeFact: {
+    color: colors.forest,
+    fontSize: 16,
+    lineHeight: 23,
+    textAlign: 'center',
+    fontWeight: '600',
+  },
   start: {
     minHeight: 68,
     borderWidth: 2,
@@ -491,6 +535,29 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   startSub: { color: colors.ink, fontSize: 15, lineHeight: 21 },
+  previewChoice: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    minHeight: 56,
+    paddingHorizontal: 14,
+    borderWidth: 2,
+    borderColor: colors.goldEdge,
+    borderRadius: 16,
+    backgroundColor: colors.goldSoft,
+  },
+  previewBox: {
+    width: 28,
+    height: 28,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: colors.forest,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  previewBoxChecked: { backgroundColor: colors.forest },
+  previewCheck: { color: colors.surface, fontSize: 20, fontWeight: '700', lineHeight: 24 },
+  previewText: { flex: 1, color: colors.ink, fontSize: 16, fontWeight: '700' },
   veil: {
     flex: 1,
     backgroundColor: 'rgba(7, 34, 29, 0.72)',

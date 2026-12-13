@@ -21,15 +21,12 @@ import { useGuest } from '../../state/guest-context';
 import { Footer } from '../player/player';
 import { Demo, DemoStill } from './demo';
 import type { Wear } from './look';
-import { SCHOOLS, type School } from './scene';
+import { SCHOOLS } from './scene';
 
 const THUMB = 92;
 
-/**
- * The last school and clothing looked at. Kept only while the app is open: which school
- * someone follows is theirs, so it is never written to storage.
- */
-const view: { school: School; wear: Wear } = { school: 'hanafi', wear: 'cap' };
+/** The last figure viewed is session-only, like the school selected in GuestProvider. */
+const view: { wear: Wear } = { wear: 'cap' };
 
 function Choice({
   label,
@@ -66,12 +63,11 @@ export function PracticePlayer({
   sources: SourceRecord[];
   banner: ReactNode;
 }) {
-  const { state, toggleRehearsedStep, textMultiplier } = useGuest();
+  const { state, school, chooseSchool, toggleRehearsedStep, textMultiplier } = useGuest();
   const { width, height } = useWindowDimensions();
   const { step: asked } = useLocalSearchParams<{ step?: string }>();
   const tone = PRACTICE_COLORS[guide.category];
   const caution = CAUTIONS[guide.id];
-  const [school, setSchool] = useState<School>(view.school);
   const [wear, setWear] = useState<Wear>(view.wear);
   const linked = Math.min(Math.max(1, Number(asked) || 1), guide.steps.length) - 1;
   const [index, setIndex] = useState(linked);
@@ -268,8 +264,7 @@ export function PracticePlayer({
                 on={s === school}
                 color={tone.fill}
                 onPress={() => {
-                  view.school = s;
-                  setSchool(s);
+                  chooseSchool(s);
                 }}
               />
             ))}

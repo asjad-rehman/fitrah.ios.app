@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
-import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { mobileContentAdapter } from '../../content/adapter';
 import { ASK_TOPICS, answerById } from '../../content/ask/answers';
-import { SCHOOL_ORDER, type School } from '../../content/guides/practice';
+import { SCHOOL_ORDER } from '../../content/guides/practice';
 import { Title } from '../../design/text';
 import { colors, radii, spacing } from '../../design/tokens';
 import {
@@ -20,13 +19,9 @@ import {
 import { SCHOOLS } from '../../features/demo/scene';
 import { useGuest } from '../../state/guest-context';
 
-/** The school chosen here is kept only while the app is open, and never saved. */
-let chosen: School | null = null;
-
 export default function AnswerScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
-  const { state, updatePreferences, textMultiplier } = useGuest();
-  const [school, setSchool] = useState<School | null>(chosen);
+  const { state, school, chooseSchool, updatePreferences, textMultiplier } = useGuest();
   const sandbox = state.preferences.reviewSandboxEnabled;
   const answer = id ? answerById(id) : undefined;
 
@@ -93,8 +88,7 @@ export default function AnswerScreen() {
                   accessibilityLabel={SCHOOLS[s]}
                   accessibilityState={{ checked: on }}
                   onPress={() => {
-                    chosen = s;
-                    setSchool(s);
+                    chooseSchool(s);
                   }}
                   style={[styles.choice, on && styles.choiceOn]}
                 >
@@ -108,16 +102,14 @@ export default function AnswerScreen() {
               );
             })}
           </View>
-          {school ? (
-            <View style={styles.rule} accessible accessibilityLiveRegion="polite">
-              <Text style={styles.ruleSchool} maxFontSizeMultiplier={1.6}>
-                {SCHOOLS[school]}
-              </Text>
-              <Text style={[styles.ruleText, paragraph]} maxFontSizeMultiplier={1.6}>
-                {answer.schools[school]}
-              </Text>
-            </View>
-          ) : null}
+          <View style={styles.rule} accessible accessibilityLiveRegion="polite">
+            <Text style={styles.ruleSchool} maxFontSizeMultiplier={1.6}>
+              {SCHOOLS[school]}
+            </Text>
+            <Text style={[styles.ruleText, paragraph]} maxFontSizeMultiplier={1.6}>
+              {answer.schools[school]}
+            </Text>
+          </View>
         </Card>
       ) : null}
 

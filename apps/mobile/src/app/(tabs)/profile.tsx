@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Alert, Pressable, ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
 import { CHAPTERS } from '../../content/world';
+import { SCHOOL_ORDER } from '../../content/guides/practice';
 import { CHARACTERS, Character, type CharacterName } from '../../design/characters';
 import { haptic } from '../../design/feedback';
 import { Meter } from '../../design/game-ui';
@@ -12,12 +13,14 @@ import { OUTFITS } from '../../state/game';
 import { useGame } from '../../state/game-context';
 import { useGuest } from '../../state/guest-context';
 import { computeLearningSummary } from '../../state/milestones';
+import { SCHOOLS } from '../../features/demo/scene';
 
 const unitWith = (outfitId: string) =>
   CHAPTERS.flatMap((c) => c.units).find((u) => u.chest?.outfitId === outfitId)?.title;
 
 export default function ProfileScreen() {
-  const { state, effectiveReduceMotion, updatePreferences, reset } = useGuest();
+  const { state, school, chooseSchool, effectiveReduceMotion, updatePreferences, reset } =
+    useGuest();
   const { game, sparks, level, owned, toggleOutfit, resetGame, guide, chooseGuide } = useGame();
   const { badges, earnedBadgesCount, completedLessons } = computeLearningSummary(state);
   const prefs = state.preferences;
@@ -59,6 +62,66 @@ export default function ProfileScreen() {
           <Text style={styles.small} maxFontSizeMultiplier={1.5}>
             {`${sparks} sparks, ${completedLessons} ${completedLessons === 1 ? 'lesson' : 'lessons'} finished, ${game.days.count} learning ${game.days.count === 1 ? 'day' : 'days'}. Kept only on this device.`}
           </Text>
+        </View>
+
+        <View style={{ gap: 4 }}>
+          <Title size={24} header>
+            Settings
+          </Title>
+          <Title size={20}>Practice school</Title>
+          <Text style={styles.small} maxFontSizeMultiplier={1.5}>
+            Guides start in the Hanafi school. Choose another Sunni school for this session. This
+            choice is kept off device storage.
+          </Text>
+          <View
+            accessibilityRole="radiogroup"
+            accessibilityLabel="Practice school"
+            style={styles.schoolOptions}
+          >
+            {SCHOOL_ORDER.map((option) => (
+              <Pressable
+                key={option}
+                accessibilityRole="radio"
+                accessibilityLabel={SCHOOLS[option]}
+                accessibilityState={{ checked: school === option }}
+                onPress={() => chooseSchool(option)}
+                style={[styles.schoolOption, school === option && styles.schoolOptionSelected]}
+              >
+                <Text style={[styles.settingTitle, school === option && styles.schoolOptionText]}>
+                  {SCHOOLS[option]}
+                </Text>
+                {school === option ? <Tick size={18} color={colors.surface} /> : null}
+              </Pressable>
+            ))}
+          </View>
+          <Setting
+            title="Larger reading text"
+            about="Makes lessons and Arabic bigger."
+            value={prefs.textScale === 'large'}
+            onChange={(v) => void updatePreferences({ textScale: v ? 'large' : 'default' })}
+          />
+          <Setting
+            title="Show transliteration"
+            about="Shows Arabic sounds in Latin letters."
+            value={prefs.showTransliteration}
+            onChange={(v) => void updatePreferences({ showTransliteration: v })}
+          />
+          <Setting
+            title="Reduce motion"
+            about={
+              effectiveReduceMotion && !prefs.reduceMotion
+                ? 'Already on for this device.'
+                : 'Keeps the characters still.'
+            }
+            value={prefs.reduceMotion}
+            onChange={(v) => void updatePreferences({ reduceMotion: v })}
+          />
+          <Setting
+            title="Draft Review Sandbox"
+            about="Shows lessons no scholar has reviewed yet."
+            value={prefs.reviewSandboxEnabled}
+            onChange={(v) => void updatePreferences({ reviewSandboxEnabled: v })}
+          />
         </View>
 
         <View style={{ gap: 14 }}>
@@ -193,40 +256,6 @@ export default function ProfileScreen() {
           <Character name="jamal" size={104} mood="happy" />
         </View>
 
-        <View style={{ gap: 4 }}>
-          <Title size={24} header>
-            Settings
-          </Title>
-          <Setting
-            title="Larger reading text"
-            about="Makes lessons and Arabic bigger."
-            value={prefs.textScale === 'large'}
-            onChange={(v) => void updatePreferences({ textScale: v ? 'large' : 'default' })}
-          />
-          <Setting
-            title="Show transliteration"
-            about="Shows Arabic sounds in Latin letters."
-            value={prefs.showTransliteration}
-            onChange={(v) => void updatePreferences({ showTransliteration: v })}
-          />
-          <Setting
-            title="Reduce motion"
-            about={
-              effectiveReduceMotion && !prefs.reduceMotion
-                ? 'Already on for this device.'
-                : 'Keeps the characters still.'
-            }
-            value={prefs.reduceMotion}
-            onChange={(v) => void updatePreferences({ reduceMotion: v })}
-          />
-          <Setting
-            title="Draft Review Sandbox"
-            about="Shows lessons no scholar has reviewed yet."
-            value={prefs.reviewSandboxEnabled}
-            onChange={(v) => void updatePreferences({ reviewSandboxEnabled: v })}
-          />
-        </View>
-
         <Action label="Reset local progress" variant="danger" onPress={confirmReset} />
       </ScrollView>
     </View>
@@ -340,4 +369,18 @@ const styles = StyleSheet.create({
     paddingVertical: 8,
   },
   settingTitle: { color: colors.ink, fontSize: 17, fontWeight: '700' },
+  schoolOptions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 16 },
+  schoolOption: {
+    minHeight: 48,
+    paddingHorizontal: 16,
+    borderRadius: 24,
+    borderWidth: 2,
+    borderColor: colors.borderStrong,
+    backgroundColor: colors.surface,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  schoolOptionSelected: { borderColor: colors.forest, backgroundColor: colors.forest },
+  schoolOptionText: { color: colors.surface },
 });

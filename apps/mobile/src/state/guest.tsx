@@ -2,6 +2,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { PropsWithChildren } from 'react';
 import { AccessibilityInfo } from 'react-native';
+import type { School } from '../content/guides/practice';
 import { GuestContext, type GuestContextValue } from './guest-context';
 import {
   createEmptyGuestStore,
@@ -20,6 +21,7 @@ export function GuestProvider({ children }: PropsWithChildren) {
   const [ready, setReady] = useState(false);
   const [recoveryNotice, setRecoveryNotice] = useState<string | null>(null);
   const [systemReduceMotion, setSystemReduceMotion] = useState(false);
+  const [school, chooseSchool] = useState<School>('hanafi');
   const stateRef = useRef<GuestProgressStore>(state);
   stateRef.current = state;
 
@@ -164,6 +166,8 @@ export function GuestProvider({ children }: PropsWithChildren) {
   const value = useMemo<GuestContextValue>(
     () => ({
       state,
+      school,
+      chooseSchool,
       ready,
       recoveryNotice,
       effectiveReduceMotion,
@@ -179,6 +183,7 @@ export function GuestProvider({ children }: PropsWithChildren) {
     }),
     [
       state,
+      school,
       ready,
       recoveryNotice,
       effectiveReduceMotion,

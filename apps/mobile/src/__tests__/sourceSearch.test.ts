@@ -48,4 +48,17 @@ describe('private source search', () => {
       /Worker address/,
     );
   });
+
+  it('identifies the app to Cloudflare and sends only the tester code to the Worker', async () => {
+    let request: RequestInit | undefined;
+    globalThis.fetch = ((_url, init) => {
+      request = init;
+      return Promise.resolve(new Response(JSON.stringify({ links: [] }), { status: 200 }));
+    }) as typeof fetch;
+    await search();
+    const headers = request?.headers as Record<string, string>;
+    assert.equal(headers['User-Agent'], 'Sabilo-Mobile/1.0');
+    assert.equal(headers.Authorization, 'Bearer tester-code');
+    assert.equal(JSON.parse(request?.body as string).consent, true);
+  });
 });

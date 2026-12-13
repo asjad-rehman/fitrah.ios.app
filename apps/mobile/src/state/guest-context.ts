@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react';
+import type { School } from '../content/guides/practice';
 import type {
   GuestPreferences,
   GuestProgressStore,
@@ -10,6 +11,9 @@ export type { GuestPreferences, GuestProgressStore, LessonProgressRecord, Starti
 
 export interface GuestContextValue {
   state: GuestProgressStore;
+  /** Practice view choice for this app session; never written with guest progress. */
+  school: School;
+  chooseSchool: (school: School) => void;
   ready: boolean;
   recoveryNotice: string | null;
   effectiveReduceMotion: boolean;
